@@ -66,7 +66,7 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
- centerSlider()
+ centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
  mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
@@ -112,10 +112,33 @@ window.onkeydown=e=>{
  }keys[e.code]=true
 }
 window.onkeyup=e=>keys[e.code]=false
-window.onblur=()=>{if(mode===3)$('#backMenu').click();else if(mode===1)state(2)}
-document.querySelectorAll('[data-k]').forEach(b=>{
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;b.classList.add('on')}
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=false;b.classList.remove('on')}
+// Mobile browsers can blur a visible window during a multi-touch gesture.
+// Only hiding the document should interrupt touch driving.
+window.onblur=()=>{keys={}}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)return
+ if(mode===3)$('#backMenu').click()
+ else if(mode===1)state(2)
+})
+const pad=$('#pad'),pedals=new Map()
+const heldPedal=key=>pedals.has(key)
+pad.addEventListener('touchstart',e=>{
+ if(mode===1&&e.cancelable)e.preventDefault()
+},{passive:false})
+document.querySelectorAll('#pad [data-k]').forEach(b=>{
+ const key=b.dataset.k
+ b.onpointerdown=e=>{
+  if(mode!==1||e.button!==0||pedals.has(key))return
+  e.preventDefault()
+  b.setPointerCapture(e.pointerId)
+  pedals.set(key,e.pointerId)
+  b.classList.add('on')
+ }
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+  if(pedals.get(key)!==e.pointerId)return
+  pedals.delete(key)
+  b.classList.remove('on')
+ }
 })
 window.oncontextmenu=e=>e.preventDefault()
 $('#lights').onclick=e=>{high=!high;e.currentTarget.classList.toggle('on',high)}
@@ -255,7 +278,7 @@ function frameSpin(worldYaw){
  camera.position.z+=radius*sin(tangent)
 }
 function brakeLights(){
- return keys.Space||(carState.reverse?(keys.KeyW||keys.ArrowUp):(keys.KeyS||keys.ArrowDown))
+ return (keys.Space||heldPedal('Space'))||(carState.reverse?(keys.KeyW||keys.ArrowUp||heldPedal('KeyW')):(keys.KeyS||keys.ArrowDown||heldPedal('KeyS')))
 }
 const race=$('#race'),sky=$('#weather'),introBox=$('#introOn')
 const chasing=()=>race.value==='police'||race.value==='night'
@@ -321,7 +344,7 @@ function driveFrame(dt){
  }
  runtime+=dt
  const carPose=road(z,x);carPose[3]+=angle
- const gas=keys.KeyW||keys.ArrowUp
+ const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW')
  fireDelay-=dt
  const fire=wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
  if(fire){fireDelay=.7;bang()}
@@ -441,7 +464,7 @@ function cockpit(){
  box('#1b1b20',s*232-52,28,104,30);label(s>0?'−18°C   22:36':'#DRYFTEM',s*232,48,12,'#ffa152')
  }
  poly(grad(-90,-50,'#3a4556','#020306'),-171,70,-159,-39,-130,-72,-102,-82,102,-82,130,-72,159,-39,171,70)
- let gear=min(5,1+Math.floor(v/9)),rpm=.9+(v-(gear-1)*9)*.54+(keys.KeyW?1:0)
+ let gear=min(5,1+Math.floor(v/9)),rpm=.9+(v-(gear-1)*9)*.54+(keys.KeyW||heldPedal('KeyW')?1:0)
  dial(-64,rpm,8,1,'×1000');dial(64,v*3.6,180,20,'km/h')
  label(carState.reverse?'R':v<.1?'N':gear,0,7,18,'#ffb268')
  if(high)label('≡D',0,-20,11,'#57c8ff')
@@ -456,12 +479,12 @@ function roadAngle(s){return trackMode?at(s)[3]:Math.atan(slope(s))}
 function step(dt){
  if(!dt){showTelemetry();return}
  const input=steeringPointer!==null?analog:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
- const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,car=carState
+ const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW'),brake=keys.KeyS||keys.ArrowDown||heldPedal('KeyS'),car=carState
  
  const oldZ=z,road=roadAngle(z)
  const before=car.turns
  const surface=weather()
- integrate(car,dt,input,gas,brake,keys.Space,assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1)
+ integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
