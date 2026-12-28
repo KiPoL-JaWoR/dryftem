@@ -14,7 +14,7 @@
 <button id="adult"><strong>18+</strong><b>BEZ CENZURY</b><span>Pełne dialogi i garaż „U Ziomka”. Wulgaryzmy i żarty o używkach.</span></button>
 </div></dialog>
 <section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>920 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
-<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button><div id="filmLinks"><button id="films" aria-haspopup="dialog">▶ FILMY</button><a id="igProfile" aria-label="Instagram @dryftem" title="@dryftem" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
@@ -28,6 +28,18 @@
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
 <div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
+<dialog id="gallery" aria-labelledby="galleryTitle">
+<div class="filmHead"><div><small>#DRYFTEM / WIDEO</small><h2 id="galleryTitle">Galeria filmów</h2></div><button id="filmClose" aria-label="Zamknij galerię">✕</button></div>
+<div id="filmList">
+<button id="filmIntro"><small>▶  00:30</small><strong>Letni drift</strong><small>INTRO GRY</small></button>
+</div>
+<div id="reelPlayer" hidden>
+<div class="filmHead"><button id="filmBack">‹ Lista</button><b id="filmNumber" aria-live="polite"></b><div><button id="filmPrev" aria-label="Poprzednia rolka">❮</button> <button id="filmNext" aria-label="Następna rolka">❯</button></div></div>
+<a id="openReel" target="_blank" rel="noopener noreferrer">Otwórz tę rolkę na Instagramie ↗</a>
+<iframe id="reelFrame" allow="fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Rolka z Instagrama"></iframe>
+</div>
+<a id="filmProfile" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer">Instagram · @dryftem ↗</a>
+</dialog>
 <dialog id="workshop" aria-label="U Ziomka">
 <canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
 <div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
@@ -293,4 +305,28 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 @media(orientation:portrait){#garage{width:94vw;right:3vw;bottom:2vh;grid-template-columns:repeat(4,minmax(0,1fr))}#garage button{padding:3px;font-size:clamp(10px,2.4vw,14px)}#garage button em{font-size:clamp(8px,2vw,11px);white-space:normal}}
 @media(max-height:550px) and (orientation:landscape){#garage{grid-template-columns:repeat(7,minmax(0,1fr))}#garage button{white-space:normal}}
 #workshop #visit{color:#86ffe0;border-color:#65d5bf}
-</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=8c66821f1a"></script></html>
+#filmLinks{display:flex;gap:6px;align-items:center}
+#films,#igProfile{height:clamp(36px,6vh,54px);display:inline-flex;align-items:center;justify-content:center;transform:skew(-8deg);border:1px solid #97c5eb88;color:white;background:#09172cee}
+#films{font:bold italic clamp(12px,1.15vw,16px) Arial;padding:0 12px}
+#igProfile{width:42px;border-radius:6px;background:linear-gradient(140deg,#5530a9,#a52b78 60%,#c75324)}
+#igProfile svg{transform:skew(8deg)}
+#gallery{padding:18px;width:min(470px,94vw);max-height:94dvh;border:1px solid #52617a;border-radius:16px;background:linear-gradient(150deg,#17263f,#070e1f);color:white;overflow:auto;overscroll-behavior:contain}
+#gallery::backdrop{background:#020817c9}
+#gallery,#gallery *{touch-action:pan-y}
+#gallery [hidden]{display:none}
+#gallery button{min-width:38px;min-height:38px;padding:6px 11px;font:bold 14px Arial}
+#gallery small{color:#ffbf59;font:bold 11px monospace;letter-spacing:1px}
+#gallery h2{margin:3px 0 0;font:italic 900 26px Arial}
+.filmHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#filmList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#filmList button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:5px;padding:16px;border-radius:10px;text-align:left;background:linear-gradient(120deg,#162645,#332552)}
+#filmList #filmIntro{grid-column:span 2;min-height:clamp(100px,24vh,175px);background:linear-gradient(80deg,#061126ee,transparent),url(./sea.webp) center/cover}
+#filmIntro strong{font:italic 900 24px Arial}
+#filmList .filmCard span{color:#fff;background:#a73679;border-radius:50%;padding:6px 8px;margin-bottom:8px}
+#gallery button:hover,#gallery button:focus-visible,#films:hover{border-color:#ffbf59;color:#ffbf59}
+#gallery a{display:block;color:#ffca73;text-align:center;padding:12px 0;font:bold 14px Arial}
+#filmProfile{margin-top:12px;border-top:1px solid #ffffff30}
+#reelFrame{display:block;width:100%;height:clamp(445px,66dvh,720px);border:0;border-radius:9px;background:#fff}
+@media(max-width:550px){#actions{flex-wrap:wrap;width:100%;row-gap:0}#filmLinks{flex-basis:100%}#films{padding:0 16px}#igProfile{width:38px}}
+@media(max-height:500px){#filmLinks{flex-basis:auto}#actions{gap:6px}#films{padding:0 8px}#igProfile{width:34px}#gallery{padding:10px}#gallery h2{font-size:20px}#filmList button{padding:10px}#filmList .filmCard span{display:none}}
+</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9ff1041ced"></script><script type="module" src="gallery.js?v=dd7f604906"></script></html>
