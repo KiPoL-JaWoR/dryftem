@@ -1,0 +1,263 @@
+const $=s=>document.querySelector(s)
+const track=$('#track'), radio=$('#music'), effects=$('#sound')
+const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
+const lines=['Lecę bokiem, mordy!','Całe życie bokiem, ziomeczki!','Tylko tor ASPAL, mordy!','Ale urwał!','Ziomek! Przemo! Teraz twoja kolej!','Maciek! Ale żeś się zjarał, mordeczko!','Ziomek, odpuść! Bo się porzygam!','Ale jazda!','Panie Wójcie! No co Pan! Niech Pan nie zamyka toru!']
+lines.push(...["Mamo, patrz! Bez kierownicy!", "Kto mi wyłączył kontrolę trakcji?! A, to ja!", "Przemo! Dzwoń po lawetę!", "Opony były prawie nowe!", "Nie po to kupiłem BMW, żeby jeździć prosto!", "Maciek, trzymaj kebaba!", "Panie władzo, mnie po prostu zarzuciło!", "To nie wyciek oleju! To BMW znaczy teren!"])
+const copLines=["Zaraz cię złapię, łobuzie!", "Kierowco BMW! Proszę przestać jechać bokiem!", "Centrala! On znowu robi bączki!", "Panie kierowco, to nie jest Fast and Furious!", "Zatrzymaj się, bo mi się paliwo kończy!", "Centrala! Potrzebuję wsparcia! Ten Compact ma chyba turbo!", "Ty bandyto! Dopiero co tu asfalt położyli!", "Panie wójcie! Mamy go! A nie... uciekł!"], copCues=[[0.17, 2.55], [3.27, 4.35], [8.07, 3.55], [12.17, 4.45], [17.17, 3.95], [21.77, 5.65], [28.07, 4.65], [33.37, 4.95]], copLine=shuffle(copLines)
+const proLines=["Skrzatu jestem! Okna wstawiam prosto, beemkę bokiem!", "Kurwa, trzymaj szybę! Jeszcze nie zapianowałem!", "Kto mi tu, do cholery, poziomicę do kierownicy przykręcił?!", "Ale mnie wyniosło! Daj dwa kliny pod lewe koło!", "Piwo po robocie, mordy! Najpierw odstawiam furę!", "Miało być jedno okno uchylne, a ja cały zakręt otworzyłem!", "Ja pierdzielę! Kto mi uszczelkę z okna na felgę założył?!", "Szef pyta, czy robię nadgodziny. Robię, kurwa, nadsterowność!"],proCues=[[0.14, 4.4], [5.24, 4.4], [10.34, 4.4], [15.34, 4.5], [20.54, 4.5], [25.74, 5], [31.44, 4.8], [36.74, 5.1]]
+const pilot=$('#pilot')
+const macLines=["Maciek z Zuzmatu! Automaty naprawiam, gumy palę!","Ziomeczku, co tak dymi? Opony czy Skrzatu?!","Skrzatu, zioło po jeździe! Teraz palimy gumę!","Wczoraj z Ziomeczkiem jaraliśmy zioło. Skrzatu podlewał popielniczkę!","Kurwa, kto mi wrzucił parking w środku zakrętu?!","Skrzatu mówi, że ma dobry skręt. A ja pytam, ile stopni?!","Ziomeczku, puść tę gałkę! To automat, do cholery!","Panie, ta skrzynia szarpie? To pan się trzymaj!"]
+const newLines={"maniek":["Maniek za kółkiem! Szerszeń Mańka! Mały, czerwony, a jak żądli!","Skrzatu, pamiętasz ten sedan? Klocki założyłem na odwrót!","Sprzedałem Skrzatowi beemkę. Dzwoni, że ręcznego nie ma!","Mówię mu, Skrzatu, spróbuj na wstecznym! Klocki są odwrotnie!","Ręczny był! Przecież sam widziałem dźwignię!","Skrzatu chciał zwrotu kasy. Odwróciłem banknoty i oddałem!","Na fakturze napisałem, montaż klocków. O kierunku ani słowa!","Trzysta dwadzieścia koni! I ani jeden nie umie parkować!","Kurwa, Skrzatu! Miałeś kupić sedana, a nie go sprawdzać!","Jak ja to, kurwa, złożyłem? Został mi jeszcze jeden klocek!"],"japczan":["Japczan za kierownicą! Dziś na trzeźwo. Odlot gwarantowany!","Moje ufo ma gałkę na kierownicy. Jedną ręką robimy orbitę!","W banku pytali o wkład własny. Pokazałem dwie łyse opony!","Zdolność kredytowa? Żadna. Zdolność do driftu? Proszę patrzeć!","Panie, rata jest stała! Tylko tył mi trochę pływa!","Skrzatu, zatwierdziłem ci kredyt! Pod zastaw ręcznego. O, cholera!","Ja pierdolę! To miał być przelew, a wyszedł przewrót!","Ziomek, debet na koncie, dym na torze. Kurwa, bilans się zgadza!"]}
+const recordings={}
+function loadPilot(id){
+ return recordings[id]??=clip(id).then(data=>{if(!data)delete recordings[id];return data})
+}
+let maciek,skrzatu,officerIndex=0
+try{if(['maciek','skrzatu','maniek','japczan'].includes(localStorage.beta_dryftemPilot))pilot.value=localStorage.beta_dryftemPilot}catch{}
+function shuffle(items){
+ let bag=[],last
+ return ()=>{
+  if(!bag.length){
+   bag=items.slice()
+   for(let i=bag.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    ;[bag[i],bag[j]]=[bag[j],bag[i]]
+   }
+   if(bag.at(-1)===last)bag.unshift(bag.pop())
+  }
+  return last=bag.pop()
+ }
+}
+const song=shuffle(songs)
+function pref(k){try{return localStorage['beta_'+k]!=='off'}catch{return true}}
+function save(k,on){try{localStorage['beta_'+k]=on?'on':'off'}catch{}}
+let playing=false,music=pref('dryftemRadio'),fx=pref('dryftemFX'),voice=pref('dryftemVoice')
+let current,failures=0,talk=null,elapsed=0,stamp=0
+const status=$('#voiceInfo'),test=$('#tryVoice')
+// Start and duration in seconds within a single preloaded recording.
+const cues=[[0.27,2.07],[3.22,2.97],[7.07,2.42],[10.37,1.82],[13.17,3.82],[17.87,3.77],[22.67,3.32],[26.87,1.87],[29.72,5.32]]
+cues.push(...[[0.17, 2.55], [3.37, 4.45], [8.57, 2.75], [12.07, 2.65], [15.37, 4.45], [20.57, 2.75], [24.17, 3.85], [28.77, 4.55]])
+let extra,police,previewIndex=0,recording,alarm,alarmGain,nextCall=3
+function clip(name){
+ return fetch('./'+name+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(()=>null)
+}
+function loadDriver(){
+ if(!recording){
+  recording=fetch('./driver.mp3').then(r=>{
+   if(!r.ok)throw Error('driver.mp3')
+   return r.arrayBuffer()
+  }).then(data=>ac.decodeAudioData(data)).catch(()=>{
+   recording=null
+   status.textContent='Błąd pobierania nagrań. Spróbuj ponownie.'
+   return null
+  })
+ }
+ return recording
+}
+function volume(){track.volume=talk?.045:.36}
+function playRadio(){
+ radio.setAttribute('aria-pressed',String(music))
+ if(!music||!playing){track.pause();return}
+ if(!current)choose()
+ volume()
+ track.play().catch(e=>{
+  if(e.name==='NotAllowedError'){music=false;playRadio()}
+ })
+}
+function choose(){
+ current=song()
+ track.src=current[0]+'.mp3'
+ radio.title='♫ '+current[1]+' · M – radio · N – następny utwór'
+ $('#titleSong').textContent=current[1]
+}
+track.onplaying=()=>{failures=0}
+track.onended=()=>{choose();playRadio()}
+track.onerror=()=>{
+ if(!playing||!music)return
+ if(++failures>=songs.length){music=false;current=null;playRadio();return}
+ choose();playRadio()
+}
+radio.onclick=()=>{music=!music;save('dryftemRadio',music);playRadio()}
+$('#nextSong').onclick=()=>{choose();music=true;save('dryftemRadio',true);playRadio()}
+function stopVoice(){
+ const old=talk
+ talk=null;volume()
+ if(old){
+  clearTimeout(old.timeout)
+  if(old.player){old.player.onended=null;old.player.stop()}
+ }
+}
+async function shout(preview=false,cop=false){
+ stopVoice()
+ const status=$('#setup').open?$('#line'):$('#voiceInfo')
+ const mac=!cop&&pilot.value==='maciek'
+ const pro=!cop&&pilot.value==='skrzatu'
+ const id=cop?'police':pilot.value,pool=pools[id]
+ const n=preview?(cop?officerIndex++:previewIndex++)%pool.ids.length:0
+ const index=preview?pool.ids[n]:pool.pick()
+ const job=talk={preview}
+ job.timeout=setTimeout(()=>{if(job===talk)stopVoice()},10000)
+ if(preview)status.textContent='Wczytywanie…'
+ const buffer=ac&&await (newLines[id]?loadPilot(id):cop?(police??=clip('patrol')):mac?(maciek??=clip('maciek')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
+ if(!buffer&&!newLines[id]){if(cop)police=null;else if(mac)maciek=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
+ if(job!==talk)return
+ if(!buffer||ac.state!=='running'){
+  status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
+  clearTimeout(job.timeout)
+  job.timeout=setTimeout(()=>{if(talk===job)stopVoice()},3500)
+  return
+ }
+ const player=job.player=ac.createBufferSource()
+ player.buffer=buffer
+ player.connect(ac.destination)
+ player.onended=()=>{
+  if(talk!==job)return
+  job.player=null
+  stopVoice()
+ }
+ volume()
+ const [offset,length]=newLines[id]?[index*6+.12,5.6]:mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
+ player.start(0,offset,length)
+ if(preview)status.textContent=(n+1)+' / '+pool.ids.length
+}
+function pilotLabel(){
+ for(const b of document.querySelectorAll('[data-pilot]'))b.setAttribute('aria-pressed',String(b.dataset.pilot===pilot.value))
+ const name=pilot.selectedOptions[0].textContent.split(' · ')[0]
+ const count=pools[pilot.value].ids.length
+ const bio={maniek:'Szerszeń i historia klocków.',japczan:'Bankowiec. Za kółkiem zawsze trzeźwy.',maciek:'Właściciel Zuzmatu. Naprawia automaty.',skrzatu:'Montażysta okien.',original:'Kierowca E36.'}
+ const label=count+(count===2||count===3?' kwestie':' kwestii')
+ $('#line').textContent=bio[pilot.value]+' '+label+'.'+(adultMode&&pilot.value!=='original'?' Bez cenzury.':'')
+ status.textContent=name+' · '+label+' · co 30 s'
+}
+const edition=$('#edition'),change=$('#changeEdition')
+let adultMode=false,pools={}
+function chooseEdition(adult){
+ stopVoice()
+ adultMode=adult;previewIndex=officerIndex=0
+ function pool(list,allowed){
+  const ids=adult||!allowed?list.map((_,i)=>i):allowed
+  return {ids,pick:shuffle(ids)}
+ }
+ pools={maniek:pool(newLines.maniek,[0,1,2,3,4,5,6,7]),japczan:pool(newLines.japczan,[0,1,2,3,4]),original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
+  skrzatu:pool(proLines,[0,3,5]),maciek:pool(macLines,[0,7]),police:pool(copLines)}
+ $('#hang').hidden=!adult
+ change.textContent=(adult?'18+ · Bez cenzury':'Poniżej 18 lat · Z cenzurą')+'   /   Zmień'
+ for(const b of document.querySelectorAll('[data-pilot]')){
+  const id=b.dataset.pilot
+  const n=pools[id].ids.length
+  const name={maniek:'Maniek',japczan:'Japczan',original:'Ziomek',maciek:'Maciek',skrzatu:'Skrzatu'}[id]
+  const tag=adult&&id!=='original'?' · 18+':''
+  pilot.querySelector('option[value="'+id+'"]').textContent=name+tag
+  b.querySelector('small').textContent=n+(n===2||n===3?' kwestie':' kwestii')+tag
+ }
+ pilotLabel()
+ edition.close()
+}
+edition.addEventListener('cancel',e=>e.preventDefault())
+$('#junior').onclick=()=>chooseEdition(false)
+$('#adult').onclick=()=>chooseEdition(true)
+change.onclick=()=>{stopVoice();edition.showModal()}
+chooseEdition(false)
+edition.showModal()
+pilot.onchange=()=>{previewIndex=0;pilotLabel();try{localStorage.beta_dryftemPilot=pilot.value}catch{}}
+for(const b of document.querySelectorAll('[data-pilot]'))b.onclick=()=>{
+ stopVoice();pilot.value=b.dataset.pilot;pilot.onchange()
+}
+$('#listen').onclick=()=>{startFX();shout(true)}
+$('#setup').onclose=()=>{if(talk?.preview)stopVoice();pilotLabel()}
+$('#tryCop').onclick=()=>{startFX();shout(true,true)}
+test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().catch(()=>{});if($('#settings').open)shout(true)}
+$('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
+$('#voiceOn').checked=voice
+$('#voiceOn').onchange=e=>{voice=e.target.checked;save('dryftemVoice',voice);if(!voice)stopVoice()}
+let ac,master,motor,skid,filter,source
+const ramp=(param,value,time=.055)=>param.setTargetAtTime(value,ac.currentTime,time)
+function startFX(){
+ const Context=window.AudioContext||window.webkitAudioContext
+ if(!Context)return
+ if(!ac){
+  ac=new Context()
+  master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
+  alarm=ac.createOscillator();alarm.type='triangle';alarmGain=ac.createGain();alarmGain.gain.value=0
+  alarm.connect(alarmGain).connect(master);alarm.start()
+  motor=ac.createGain();motor.gain.value=0;motor.connect(master)
+  filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.75;filter.connect(motor)
+  // Half-order rumble and the third-order firing pulses of a straight six.
+  source=ac.createOscillator()
+  const harmonics=[0,.06,.22,.07,.11,.08,1,.04,.12,.02,.08,.04,.54,0,.03,0,0,0,.28,0,0,0,0,0,.14]
+  source.setPeriodicWave(ac.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics)))
+  source.connect(filter);source.start()
+  skid=ac.createGain();skid.gain.value=0;skid.connect(master)
+  fetch('./tires.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buffer=>{
+   const player=ac.createBufferSource();player.buffer=buffer;player.loop=true
+   player.connect(skid);player.start();skid.player=player
+  }).catch(()=>{})
+ }
+ if(ac.state!=='running')ac.resume().catch(()=>{})
+}
+function syncFX(){
+ effects.setAttribute('aria-pressed',String(fx))
+ if(playing&&(fx||voice))startFX()
+ if(master)ramp(master.gain,playing&&fx?1:0,.012)
+}
+effects.onclick=()=>{fx=!fx;save('dryftemFX',fx);syncFX()}
+export function soundState(mode){
+ const now=performance.now()
+ if(playing&&voice)elapsed+=now-stamp
+ stamp=now
+ playing=mode===1
+
+ if(!playing)stopVoice()
+ if(alarmGain)alarmGain.gain.value=0
+ if(!mode){nextCall=3;current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
+ playRadio();syncFX()
+ if(playing&&voice&&ac){if(newLines[pilot.value])loadPilot(pilot.value);else if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
+}
+export function soundFrame(c,dt,dry,pursuit){
+ if(pursuit&&pursuit.time>=nextCall&&!talk&&voice&&elapsed<23500){
+  nextCall=pursuit.time+10+Math.random()*4;shout(false,true)
+ }
+ if(alarmGain){
+  const gap=pursuit?.gap??999
+  const loud=pursuit&&$('#sirenOn').checked?Math.min(.13,1.8/(gap+6)):0
+  ramp(alarmGain.gain,loud*(talk?.18:1))
+  ramp(alarm.frequency,845+285*Math.sin((pursuit?.time||0)*(gap<15?11:3.7)),.025)
+ }
+ const moving=c.speed>1
+ const slide=moving&&!c.reverse&&(c.drifting||c.circle>.48||c.rpm&&c.spin>.7)
+ // Count active game time, even at idle. Neither the throttle nor a slide resets it.
+ const now=performance.now()
+ if(playing&&voice)elapsed+=now-stamp
+ stamp=now
+ if(elapsed>=30000){
+  elapsed%=30000
+  if(voice&&playing)shout()
+ }
+ if(!ac||!fx)return
+ const load=c.reverse?.4:c.gas
+ const gear=Math.min(4,Math.floor(c.speed/9))
+ const rpm=c.rpm||Math.min(7200,850+(c.speed-gear*9)*460+gear*490+load*760+c.spin*2100)
+ ramp(source.frequency,rpm/120,.085)
+ ramp(filter.frequency,460+rpm*.19+load*750)
+ ramp(motor.gain,(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
+ const strength=slide?Math.min(1,.27+Math.abs(c.slip)*.78+c.spin*.17):0
+ ramp(skid.gain,strength*(dry?.62:.16)*(talk?.16:1),slide?.04:.105)
+ if(skid.player)ramp(skid.player.playbackRate,.88+strength*.14+c.speed*.004+.022*Math.sin(ac.currentTime*12))
+}
+
+export function ignition(sec){
+ if(!fx)return
+ if(!ac)startFX()
+ if(!ac)return
+ ramp(master.gain,1)
+ const rev=Math.max(0,1-Math.abs(sec-3.7)/.78)
+ ramp(source.frequency,sec<.52?3+Math.sin(sec*54)*2:8+rev*47,.04)
+ ramp(motor.gain,.15+.17*rev);ramp(filter.frequency,600+rev*1300)
+}
+export function bang(){
+ if(!fx||!ac)return
+ const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.16),ac.sampleRate),a=b.getChannelData(0)
+ for(let i=0;i<a.length;i++)a[i]=(Math.random()-.5)*Math.exp(-i/a.length*6)
+ const shot=ac.createBufferSource(),f=ac.createBiquadFilter();f.frequency.value=1350
+ shot.buffer=b;shot.connect(f).connect(master);shot.start()
+}

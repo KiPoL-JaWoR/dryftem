@@ -1,0 +1,245 @@
+import * as T from './three.js'
+import { garage } from './coupe.js'
+import { EnvironmentMaps } from './src/visual/EnvironmentMaps.js'
+import { LightingPipeline } from './src/visual/LightingPipeline.js'
+import { PostFXPipeline } from './src/visual/PostFXPipeline.js'
+function normals() {
+  let N = 256,
+    data = new Uint8Array(N * N * 4),
+    h = new Float32Array(N * N)
+  for (let i = 0; i < h.length; i++) h[i] = Math.sin(i * 432.548 + Math.cos(i * 17) * 55)
+  const f = (x, y) => h[(x & 255) + 256 * (y & 255)]
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      let n = new T.Vector3(
+        (f(x - 1, y) - f(x + 1, y)) * 0.36,
+        (f(x, y - 1) - f(x, y + 1)) * 0.36,
+        1,
+      ).normalize()
+      data.set([128 + n.x * 127, 128 + n.y * 127, 128 + n.z * 127, 255], 4 * (x + y * N))
+    }
+  let map = new T.DataTexture(data, N, N)
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.generateMipmaps = true
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+const vertexShader = `
+varying vec3 col,w;
+void main(){w=position;col=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+`
+const fragmentShader = `
+varying vec3 col,w;
+uniform vec3 sunDir,direct,fill,haze;
+uniform float texel,visibility;
+uniform float fx[14],beam,pass,concrete;
+uniform vec3 origin,front,patrolPos,beacon;
+uniform float wet,lightOn;
+uniform mat4 sunVP;
+uniform sampler2D norm,mirror,shadowTex;
+uniform vec2 size;
+float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float noise(vec2 p){
+ vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+}
+float shade(vec3 pos,float radius){
+ vec3 d=(sunVP*vec4(pos,1.)).xyz*.5+.5;
+ if(any(greaterThan(abs(d.xy-.5),vec2(.495))))return 1.;
+ float s=0.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(d.z-.0019,texture2D(shadowTex,d.xy+vec2(float(i),float(j))*radius).r);
+ return mix(s/9.,1.,smoothstep(.41,.49,max(abs(d.x-.5),abs(d.y-.5))));
+}
+float cone(vec3 p){
+ float s=dot(p,front);
+ float x=abs(dot(p,vec3(-front.z,0.,front.x)));
+ float r=length(vec2(x-.65,p.y-.65+s*.028));
+ return smoothstep(.5,2.,s)*(1.-smoothstep(.38,1.,r/(.69+s*.31)))*(1.-smoothstep(6.,43.+beam*55.,s));
+}
+void main(){
+ bool road=w.y<.012&&w.y>=0.;
+ if(pass>.5&&w.y<.012)discard;
+ vec3 ray=w-cameraPosition,P=w-origin;
+ float d=length(ray);ray/=max(.001,d);
+ vec3 N=normalize(cross(dFdx(w),dFdy(w)));
+ if(dot(N,ray)>0.)N=-N;
+ float patches=noise(w.xz*.78)+.37*noise(w.xz*4.2);
+ float ice=road?smoothstep(.33,1.,patches)*.68+.21:0.;
+ float snow=smoothstep(.25,.72,col.b);
+ vec3 nm=texture2D(norm,w.xz*.28).xyz*2.-1.;
+ N=normalize(N+fx[1]*snow*vec3(nm.x,0.,nm.y)*(.41-.25*ice));
+ vec3 sun=sunDir;
+ float shadow=fx[5]>.5?shade(w,texel*1.25):1.;
+ float light=cone(P)*lightOn;
+ float grain=(patches-.7)*.23+(noise(w.xz*69.)-.5)*.16;
+ vec3 base=col*(1.+grain*fx[0]*snow);
+ float diff=max(0.,dot(N,sun));
+ vec3 color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76));
+ if(fx[7]>.5&&snow>.1){
+ float spread=fx[5]>.5?shade(w+N*.085,.0045):1.;
+ float trans=pow(max(0.,dot(ray,sun)),4.)*(1.-diff);
+ color+=snow*vec3(.069,.145,.20)*(max(0.,spread-shadow)+.67*trans+light*.23);
+ }
+ if(road){
+ float gloss=mix(.14,ice,fx[2])*(1.-.84*concrete);
+ gloss=mix(gloss,.6+.35*ice,wet);
+ vec2 policeDelta=w.xz-patrolPos.xz;
+ color+=beacon*exp(-length(policeDelta)*.39)*(.45+.42*ice);
+ color+=beacon*.36*exp(-length(P.xz)*.38-length(origin.xz-patrolPos.xz)*.09);
+ color+=vec3(.65,.81,1.)*pow(max(0.,dot(reflect(ray,N),sun)),12.+gloss*115.)*gloss*shadow;
+ if(pass<.5&&fx[6]>.5){
+ vec2 uv=gl_FragCoord.xy/size;uv.y=1.-uv.y;
+ vec3 refl=texture2D(mirror,clamp(uv+N.xz*.044,.001,.999)).rgb;
+ color=mix(color,refl,gloss*(.14+.52*pow(1.-abs(ray.y),3.)));
+ }
+ float back=-dot(P,front),side=abs(dot(P,vec3(-front.z,0.,front.x)));
+ color+=vec3(.83,.041,.009)*exp(-abs(back-2.2)*1.24-abs(side-.63)*3.1);
+ color*=1.-.73*(1.-smoothstep(.71,1.29,side))*(1.-smoothstep(1.7,2.52,abs(back)));
+ }
+ if(col.r>1.)color=vec3(1.,.35,.052)*(1.+light);
+ color=mix(color,haze,smoothstep(visibility*.1,visibility,d));
+ if(fx[9]>.5){
+ float fog=0.,reach=min(d,54.);
+ for(int i=0;i<8;i++)fog+=cone(cameraPosition-origin+ray*reach*(float(i)+.5)/8.);
+ color+=vec3(.98,.91,.76)*fog*reach*.00079*lightOn;
+ }
+ gl_FragColor=vec4(color,1.);
+}`
+
+export function winter(scene, camera, renderer, settings) {
+  const fx = settings.fx,
+    env = new EnvironmentMaps(renderer),
+    choose = garage(env)
+  let car = choose(0)
+  scene.add(car)
+  let U = {
+    sunDir: new T.Vector3(),
+    direct: new T.Color(),
+    fill: new T.Color(),
+    haze: new T.Color(),
+    visibility: 160,
+    texel: 0,
+    aoSamples: 0,
+    blurSamples: 0,
+    bloomGain: 0,
+    wet: 0,
+    lightOn: 1,
+    beacon: new T.Vector3(),
+    patrolPos: new T.Vector3(),
+    fx,
+    concrete: 0,
+    origin: new T.Vector3(),
+    front: new T.Vector3(),
+    sunVP: new T.Matrix4(),
+    norm: normals(),
+    mirror: null,
+    shadowTex: null,
+    size: new T.Vector2(),
+    beam: 0,
+    pass: 0,
+    depthMap: null,
+    frame: null,
+    speed: 0,
+    turn: 0,
+  }
+  for (let k in U) U[k] = { value: U[k] }
+  const material = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    vertexColors: true,
+    uniforms: U,
+    vertexShader,
+    fragmentShader,
+  })
+
+  const lighting = new LightingPipeline(scene, renderer, settings, U)
+  const postFx = new PostFXPipeline(renderer, settings, camera, U, lighting)
+  const sprayPos = new Float32Array(360 * 3),
+    geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.BufferAttribute(sprayPos, 3))
+  let spray = new T.Points(
+    geo,
+    new T.PointsMaterial({
+      color: 0xd9edff,
+      size: 0.075,
+      transparent: true,
+      opacity: 0.57,
+      depthWrite: false,
+    }),
+  )
+  spray.castShadow = spray.receiveShadow = false
+  spray.frustumCulled = false
+  scene.add(spray)
+
+  function sampling() {
+    const n = Math.min(settings.get('anisotropy'), renderer.capabilities.getMaxAnisotropy())
+    function apply(map) {
+      if (map && map.anisotropy !== n) {
+        map.anisotropy = n
+        map.needsUpdate = true
+      }
+    }
+    apply(U.norm.value)
+    car.traverse((o) => apply(o.material?.map))
+  }
+  return {
+    material,
+    lighting,
+    env,
+    postFx,
+    look(weather, unit, dark) {
+      lighting.applyTimeOfDay(weather)
+      env.apply(scene, weather, settings, U)
+      U.wet.value = +(weather === 'rain')
+      U.patrolPos.value.copy(unit.car.position)
+      U.beacon.value
+        .set(unit.lamp.color.r, unit.lamp.color.g, unit.lamp.color.b)
+        .multiplyScalar(unit.lamp.intensity / 18)
+      U.lightOn.value = dark ? 0 : 1
+      car.userData.lights(!dark)
+    },
+    select(id) {
+      scene.remove(car)
+      car = choose(id)
+      scene.add(car)
+      sampling()
+    },
+    resize(w, h) {
+      lighting.onSettingsChanged()
+      postFx.setSize(w, h)
+      sampling()
+    },
+    draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion) {
+      car.position.set(X, 0, -z)
+      car.rotation.y = -yaw
+      car.userData.update(motion, brake, fx[2])
+      U.concrete.value = +track
+      U.origin.value.copy(car.position)
+      U.front.value.set(Math.sin(yaw), 0, -Math.cos(yaw))
+      U.beam.value = +high
+      U.speed.value = v / 43
+      U.turn.value = angle
+
+      const showSnow = !track && !!fx[8],
+        showSpray = !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2)
+      spray.material.opacity = track ? 0.22 : 0.57
+      if (showSpray) {
+        const count = settings.get('particles') * 90
+        geo.setDrawRange(0, count)
+        spray.position.copy(car.position)
+        spray.rotation.y = -yaw
+        for (let i = 0; i < count; i++) {
+          let a = (t * 1.95 + i * 0.371) % 1,
+            s = i % 2 ? 1 : -1
+          sprayPos[i * 3] = s * (0.78 + a * Math.sin(i * 22) * 0.68) + angle * a * 3
+          sprayPos[i * 3 + 1] = 0.07 + a * (1 - a) * (1 + Math.cos(i) * 0.77) * (1 + Math.abs(angle) * 2)
+          sprayPos[i * 3 + 2] = 1.57 + a * v * 0.215
+        }
+        geo.attributes.position.needsUpdate = true
+      }
+
+      postFx.render(scene, camera, car, inside, snow, spray, showSnow, showSpray)
+    },
+  }
+}

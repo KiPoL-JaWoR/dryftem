@@ -1,0 +1,257 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="canonical" href="https://kipol-jawor.github.io/dryftem/beta/"><meta name="robots" content="noindex"><title>BETA · Tor ASPAL | #DRYFTEM</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#101829;color:white;font: bold 14px Arial;overflow:hidden}#glass,#world,#menu,#hud{position:absolute;inset:0;width:100%;height:100%}#menu{background:linear-gradient(90deg,#061125d9,transparent 71%),linear-gradient(transparent 65%,#071121aa);padding:5vh 6vw;display:flex;flex-direction:column;justify-content:flex-start;padding-top:17vh;align-items:flex-start}b,.lime{color:#ffb749}h1{font:italic 1000 min(9vw,13vh) Arial;letter-spacing:-.04em;margin:1vh 0 2vh;transform:scaleX(.88) skew(-4deg);transform-origin:left;-webkit-text-stroke:.013em}small,.label{font:bold clamp(10px,1vw,15px) monospace;letter-spacing:.14em;text-transform:uppercase}button{background:#101a2bbd;color:white;border:1px solid #ffffff50;border-radius:6px;cursor:pointer;font:bold 16px Arial;min-width:44px;height:44px}button:hover,button.on{color:#101826;background:white}#go{background:#ffb749;color:#101622;transform:skew(-9deg);padding:0 32px;height:clamp(46px,8vh,70px);font:italic 1000 clamp(16px,1.6vw,24px) Arial;margin:3vh 1vw 2vh 0;border:none;border-radius:2px;letter-spacing:-.03em}#go:hover{background:white}#top{position:absolute;right:4vw;top:4vh;display:flex;gap:8px}#help{position:absolute;bottom:3vh;left:6vw;font-size:13px;color:#e3eaf3;display:flex;gap:2vw}kbd{padding:5px 8px;border:1px solid #ffffff66;border-radius:4px;color:white}#hud{padding:4vh 4vw;pointer-events:none;text-shadow:0 2px 6px #051423}strong{font:italic 1000 clamp(26px,4vw,60px) Arial;letter-spacing:-.06em}#meter{position:absolute;bottom:5vh;right:5vw}#combo{position:absolute;top:16%;left:0;width:100%;text-align:center;color:#ffb749;font:italic 900 24px Arial}#pad{-webkit-touch-callout:none;-webkit-user-select:none;display:none;position:absolute;bottom:4vh;width:100%;justify-content:space-between;padding:0 3vw}#pad button{width:clamp(49px,10vw,90px);height:clamp(56px,13vh,90px);font-size:14px}#pad div{display:flex;gap:5px}#pad button.on{background:#ffb749}body.play #menu,body:not(.play) #hud,body:not(.play) #pause{display:none}
+@media(pointer:coarse),(max-width:760px){body.play #pad{display:flex}#meter{bottom:22vh}#help{display:none}}
+@media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
+</style>
+<canvas id="world"></canvas><canvas id="glass"></canvas>
+<dialog id="edition" aria-labelledby="editionTitle">
+<small> #DRYFTEM &nbsp; / &nbsp; BETA</small>
+<h2 id="editionTitle">Wybierz wersję gry</h2>
+<p>Wszystkie wypowiedzi postaci są fikcyjne.</p>
+<div>
+<button id="junior" autofocus><strong>Poniżej 18 lat</strong><b>Z CENZURĄ</b><span>Jazda i pościgi. Bez wulgaryzmów i żartów o używkach.</span></button>
+<button id="adult"><strong>18+</strong><b>BEZ CENZURY</b><span>Pełne dialogi i garaż „U Ziomka”. Wulgaryzmy i żarty o używkach.</span></button>
+</div></dialog>
+<section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>920 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="garage" role="group" aria-label="Wybierz samochód">
+<button><span>1</span>E36 Compact<em>Czarny</em></button>
+<button><span>2</span>E46 Coupé<em>Czarny</em></button>
+<button><span>3</span>E46 Coupé<em>Czerwony</em></button>
+<button><span>4</span>E36 Touring<em>Srebrny · Zuzmat</em></button>
+<button><span>5</span>E46 Compact T<em>Maniek</em></button>
+<button><span>6</span>UFO Japczana<em>Japczan</em></button>
+</div>
+<div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
+<div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
+<div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
+<div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
+<dialog id="workshop" aria-label="U Ziomka">
+<canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
+<div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
+<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
+</dialog><dialog id="setup" aria-labelledby="setupTitle">
+<header><small class="lime">#DRYFTEM / BETA</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
+<div id="carTune"></div><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option><option value="maniek">Maniek</option><option value="japczan">Japczan</option></select>
+<div id="crew" role="group" aria-label="Kierowca">
+<button data-pilot="original">Ziomek<small>17 kwestii</small></button>
+<button data-pilot="skrzatu">Skrzatu<small>Okna · 18+</small></button>
+<button data-pilot="maciek">Maciek<small>Zuzmat · 18+</small></button>
+<button data-pilot="maniek">Maniek<small>10 kwestii</small></button>
+<button data-pilot="japczan">Japczan<small>8 kwestii</small></button></div>
+<div id="demo"><button id="listen">▶ ODSŁUCH</button><span id="line" aria-live="polite"></span></div>
+<div class="field">Trasa</div><div id="routes"><button id="original">ASPAL<br>ORYGINALNY</button><button id="aspal">ASPAL<br>KLASYCZNY</button><button id="sudety">SUDETY</button></div><canvas id="routeMap" width="600" height="154" aria-label="Podgląd wybranego toru"></canvas>
+<div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
+<option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
+<div id="rule"></div><div id="physics" role="group" aria-label="Fizyka jazdy"><span>FIZYKA</span><button id="classicDrive">Klasyczna</button><button id="proDrive">Superrealistyczna</button></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
+</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / BETA · OPCJE</small><h2>Jazda</h2><button id="changeEdition">Zmień wersję gry</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
+<div style="font:14px Arial;margin:10px 0">
+<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
+<div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button></div><div id="options"></div><p id="details"></p></dialog>
+<div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
+<div id="top"><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka" title="Muzyka (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
+<div id="pad"><div id="steering" role="slider" tabindex="0" aria-label="Skręt kierownicy" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span><i></i></span></div><div><button data-k="Space">RĘCZ.</button><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="KeyW">GAZ</button></div></div>
+<style>
+#meter{top:4vh;left:45%;bottom:auto;right:auto}#lights{font: bold 11px monospace;padding:0 12px}#lights.on{background:#96ddff}#help{background:#070a10ab;padding:13px;border-radius:6px}#info{text-shadow:0 1px 5px black}#top{top:3vh}#combo{top:14%}
+@media(max-width:780px){#meter{top:11vh;left:4vw}#lights{font-size:9px;padding:4px}#top{gap:3px}#combo{top:19%;font-size:16px}}
+#optionsBtn,#view,#profiles button{font:bold 11px monospace;padding:0 12px}
+#settings{background:#0b1525f7;color:white;padding:26px;width:min(460px,94vw);max-height:90dvh;border:1px solid #536381;border-radius:12px;touch-action:pan-y;overflow:auto}
+#settings *{touch-action:pan-y}#settings::backdrop{background:#04091966}form{float:right}h2{font:italic 900 29px Arial;margin:7px 0 18px}#profiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#profiles button{flex:1 1 62px;padding:0 4px;height:35px}#profiles .on{background:#ffb749;color:#091322}
+#options label{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff20;cursor:pointer;font:14px Arial}input{accent-color:#ffb749;width:17px;height:17px}#details{color:#bacde5;font:12px/1.45 Arial;margin-bottom:0}
+@media(max-width:850px){#top button{font-size:10px;min-width:28px;height:33px;padding:0 6px}#top{right:2vw;gap:3px}#hud{padding-top:10vh}#meter{top:10vh;left:auto;right:4vw}#combo{top:22%}}
+@media(max-height:500px){#menu{padding-top:16vh}#help{display:none}#go{margin-top:2vh}}
+#music,#sound{font:700 11px monospace;padding:0 10px}
+#music[aria-pressed=true]{color:#ffbf58;border-color:#ffc06299;background:#171d28ed}
+#top [aria-pressed=false]{text-decoration:line-through;color:#b1bbcb;background:#121b2c}
+@media(max-width:850px){#top #sound,#top #music{padding:0 5px;font-size:10px}}
+@media(max-width:380px){#top button,#top #sound,#top #music{padding:0 3px;min-width:24px;font-size:9px}}
+#menu{padding-top:10vh}#routes{display:flex;gap:7px;margin:0 0 1.6vh}#routes button{font:700 12px monospace;padding:0 18px;height:36px}#routes button.on{background:#ffb749;border-color:#ffb749}
+#preview,#lap{background:#061225bd;border:1px solid #ffffff30;border-radius:8px;padding:10px 14px;font:bold 12px monospace;letter-spacing:1px}
+#preview{width:min(310px,80vw);margin-bottom:1.75vh}#preview canvas,#lap canvas{width:100%;display:block;margin-bottom:6px}
+#lap{position:absolute;right:4vw;top:calc(3vh + 58px);width:clamp(195px,19vw,285px);text-align:center}
+#pb{color:#ffbf58;margin-top:5px;font-size:11px}
+#venue{color:#e0e9fb;margin-top:1.4vh;font:13px monospace}
+#go{margin:2vh 0 1.5vh}
+body.paused #routes,body.paused #preview{display:none}
+@media(max-height:740px){#menu{padding-top:11vh}#preview{width:225px;padding:6px 10px}#help{display:none}}
+@media(max-height:550px){#preview{display:none}#menu{padding-top:14vh}#routes{margin:0 0 5px}#routes button{height:28px}#info{font-size:11px}#go{height:36px;margin:6px 0}#venue{margin-top:5px}}
+@media(max-width:850px){#lap{top:calc(10vh + 46px);width:159px;font-size:10px;padding:5px;letter-spacing:0}#pb{font-size:9px}#menu{padding-top:max(12vh,58px)}}
+@media(max-height:500px){#lap{top:56px;width:152px;padding:5px;font-size:10px}#meter{left:40%;right:auto}#pb{font-size:9px}}
+#drive{position:absolute;left:6vw;top:3vh;width:118px}
+#assist{font:bold 12px monospace;letter-spacing:.04em;width:100%;height:36px;background:#111b2bee;color:white}
+#assist[aria-pressed=true]{color:#10231f;background:#80e7c7;border-color:#adffe9}
+#assist[aria-pressed=false]{border-color:#ffb749;color:#ffbf58}
+#assist:hover{filter:brightness(1.13)}
+#gauge{display:none;margin-top:5px;padding:8px 10px 12px;background:#091320cd;border-radius:6px;font:700 11px monospace;line-height:20px}
+body.play #gauge{display:block}body.play #drive{left:4vw;top:calc(4vh + 112px)}
+#slip{float:right;font-size:15px}
+#scale{height:5px;position:relative;background:linear-gradient(90deg,#ff6047 4%,#e0ad5b 6% 42%,#556c7e 42% 58%,#e0ad5b 58% 94%,#ff6047 96%);margin-top:5px}
+#needle{position:absolute;left:50%;top:-4px;width:3px;height:13px;background:white;box-shadow:0 0 3px black}
+@media(max-width:1100px){#help{gap:1vw;font-size:11px}}
+@media(max-width:850px){#drive,body.play #drive{width:98px;left:4vw;top:calc(10vh + 78px)}#assist{font-size:10px;height:31px}#gauge{padding:4px 6px 9px;font-size:10px}#slip{font-size:13px}body:not(.play) #drive{position:absolute;top:auto;bottom:4vh;left:6vw}#help{display:none}}
+@media(max-height:550px){body:not(.play) #drive{left:auto;right:4vw;bottom:4vh}body.play #drive{top:calc(8vh + 77px)}}
+@media(max-height:410px){body.play #drive{top:calc(8vh + 70px)}#gauge{margin-top:2px}}
+#garage{position:absolute;bottom:11vh;right:4vw;display:flex;gap:5px}
+body.paused #garage{display:none}
+#garage button{position:relative;text-align:left;width:clamp(124px,11vw,168px);height:66px;background:#081325ed;color:#f9fbff;font:bold 15px Arial;padding:9px 10px 9px 12px;border:1px solid #90abce66;border-radius:6px;box-shadow:0 3px 14px #0003}
+#garage span{position:absolute;top:7px;right:7px;color:#a6b0c1;font:11px monospace}
+#garage em{display:flex;align-items:center;color:#c6d6e5;font:12px Arial;gap:6px;margin-top:6px}
+#garage em:before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:#090a0d;border:1px solid #7d8ca3}
+#garage button:nth-child(3) em:before{background:#e81422;border-color:#f75961}
+#garage button:nth-child(4) em:before{background:#bed0df}
+#garage button:hover{border-color:white}
+#garage button[aria-pressed=true]{border-color:#ffb749;background:#241e14ed;box-shadow:inset 0 -3px #ffb749}
+#garage button[aria-pressed=true] span,#garage button[aria-pressed=true] em{color:#ffbd59}
+@media(max-width:1180px){#garage button{font-size:13px;padding:8px}#garage em{font-size:11px}#garage span{font-size:9px;right:4px}}
+@media(max-height:740px){#garage{bottom:3vh}}
+@media(max-width:850px){#garage{bottom:3vh;right:3vw;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}#garage button{height:48px;width:117px;padding:5px}#garage span{display:none}#garage em{margin-top:3px}}
+@media(orientation:portrait){#garage{bottom:3vh;right:4vw;width:min(60vw,280px)}#garage button{width:100%;font-size:clamp(11px,3vw,14px)}#garage em{font-size:clamp(9px,2.4vw,11px);gap:3px}#preview{width:50vw;padding:4px;font-size:9px}#info{font-size:12px}#menu{padding-top:10vh}#location{letter-spacing:.04em}}
+@media(max-height:550px) and (orientation:landscape){#garage{bottom:3vh;right:25vw;display:flex}#garage button{width:clamp(79px,12vw,123px);height:44px;font-size:clamp(10px,1.45vw,13px);padding:4px}#garage em{font-size:10px}#garage span,#garage em:before{display:none}#menu{padding-top:15vh}#location{font-size:9px;letter-spacing:0}}
+#raceSelect,.choice{display:flex;gap:7px;margin-bottom:10px}
+.choice{align-items:center;justify-content:space-between;font:14px Arial}
+#raceSelect select{font:700 clamp(11px,1vw,14px) Arial;border:1px solid #ffffff50;border-radius:6px;color:white;background:#0a1427ec;padding:9px;max-width:45vw;cursor:pointer}
+#raceSelect select:first-child{border-color:#ffb749;color:#ffca78}
+#info{max-width:min(420px,86vw)}
+#opening,#finish{position:absolute;inset:0;z-index:9;text-align:center;background:linear-gradient(#03070e 0 7%,transparent 7% 92%,#03070e 92%)}
+#opening{animation:lightup 1.15s ease-out}
+@keyframes lightup{from{background-color:#000}to{background-color:transparent}}
+#sceneTitle{position:absolute;bottom:15%;width:100%;font:italic 1000 min(13vw,14vh)/1 Arial;letter-spacing:-.06em;text-shadow:0 4px 20px #000;color:white}
+#sceneTitle small{display:block;font:700 clamp(10px,1.35vw,19px) monospace;letter-spacing:.25em;color:#ffb749;margin:9px}
+#skip{position:absolute;right:4%;bottom:2vh;padding:0 14px;font:700 12px monospace;height:36px}
+#finish{background:#030918d9;padding-top:29vh}
+#finish h2{font-size:min(9vw,10vh);text-transform:uppercase}
+#finish button{padding:0 18px;margin:6px}#retry{background:#ffb749;color:#121824}
+#pursuit,#challenge{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);background:#071221ef;border:1px solid #ffffff60;border-radius:9px;overflow:hidden;font:700 13px monospace;letter-spacing:.06em;text-align:center;box-shadow:0 4px 14px #0005}
+#pursuit{width:min(28vw,325px)}#mirror{width:100%;display:block}
+#distance,#challenge{padding:7px;color:white}#danger{height:4px;background:#ff473b}
+body.paused #raceSelect,body.intro #menu,body.intro #top,body.intro #drive,body.intro #help,body.intro #pad{display:none!important}
+
+@media(max-height:680px){#preview{display:none}#raceSelect{margin-bottom:4px}#raceSelect select{padding:5px}}
+@media(max-width:850px),(pointer:coarse){#pursuit,#challenge{bottom:19vh;font-size:10px}#pursuit{width:min(36vw,210px)}#distance{padding:3px;letter-spacing:0}}
+@media(max-height:480px){#pursuit{width:145px;bottom:2vh}#raceSelect{max-width:55vw}#raceSelect select{max-width:28vw}#info{max-width:44vw}#menu h1{font-size:10vh;margin:1vh 0}#best,#venue{display:none}}
+@media(max-width:480px){#pursuit{width:48vw}#raceSelect select{padding:7px 4px}#preview{display:none}#menu{padding-top:14vh}#pursuit,#challenge{bottom:16vh}}
+#raceSelect{flex-wrap:wrap;max-width:92vw}
+#raceSelect select{min-width:0}
+#raceSelect select:last-child{color:#c6e8ff}
+@media(max-width:700px){#raceSelect{max-width:90vw;gap:4px}#raceSelect select{font-size:11px;padding:6px 1px;max-width:29vw}#raceSelect select:first-child{max-width:34vw}}
+@media(max-height:500px) and (orientation:landscape){#raceSelect{max-width:64vw}#raceSelect select{padding:4px 2px;font-size:10px;max-width:20vw}}
+#pursuit{left:auto;right:4vw;top:calc(3vh + 58px);bottom:auto;transform:none;width:clamp(195px,19vw,285px)}
+#pursuit:not([hidden])~#lap{display:none}
+
+#challenge{bottom:12vh}
+@media(max-width:850px){#pursuit{top:calc(10vh + 46px);width:155px}}
+@media(max-width:760px),(pointer:coarse){#challenge{bottom:30vh}}
+@media(max-height:480px){#pursuit{top:55px;width:134px}#challenge{bottom:4vh}}
+@media(orientation:portrait){#combo{top:30%}#pursuit{width:39vw}}
+#pad button{padding:0 2px;font-size:clamp(11px,2.7vw,14px)}
+#setup{width:min(510px,95vw);max-height:94dvh;padding:22px;border-radius:14px;color:#fff;border:1px solid #536381;background:linear-gradient(145deg,#17263e,#07101f 70%);box-shadow:0 20px 70px #0009;overflow:auto}
+#setup,#setup *{touch-action:pan-y}
+#setup::backdrop{background:#010710ab;backdrop-filter:blur(4px)}
+#setup header,#demo,#crew{display:flex;align-items:center;gap:8px}
+#setup header{justify-content:space-between}
+#setup button{padding:0 9px;height:40px;font:bold 13px Arial;color:white;background:#0b1528;border:1px solid #475771;border-radius:7px}
+#setup #leave{font-size:21px;height:30px;width:32px}
+#crew button{height:63px;flex:1;font:bold 16px Arial;min-width:0}
+#crew small{display:block;font:12px Arial;margin-top:5px;letter-spacing:0}
+#setup button:hover{border-color:#ffb749}
+#setup button[aria-pressed=true],#setup #launch{background:#ffb749;color:#091527;border-color:#ffc870}
+#demo{min-height:62px;font:13px/1.3 Arial;color:#d4dfef}
+#setup #listen{flex:none;font:700 12px monospace;white-space:nowrap;color:#ffca78;height:34px}
+#setup .field,#setup label{font:700 12px monospace;color:#adc3df;text-transform:uppercase;letter-spacing:1px}
+#setup #routes{display:flex;margin:7px 0 15px}
+#setup #routes button,#setup label{flex:1;min-width:0}
+#setup #raceSelect{display:flex;max-width:none;gap:10px}
+#setup #raceSelect select{display:block;margin-top:7px;width:100%;max-width:none;height:39px;font-size:13px;padding:4px;color:#fff}
+#rule{font:14px/1.35 Arial;min-height:45px;padding:4px 0 10px}
+#setup #launch{width:100%;height:48px;font:italic 900 19px Arial}
+@media(max-width:440px),(max-height:530px){#setup{padding:12px}#setup h2{font-size:22px;margin:2px 0 10px}#setup #crew{gap:4px}#crew button{font-size:14px;padding:0 2px;height:51px}#crew small{font-size:11px}#setup #raceSelect select{font-size:12px}}
+@media(max-height:650px) and (orientation:landscape){#setup[open]{width:min(750px,96vw);display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#setup header,#setup h2,#crew,#demo{grid-column:1}#setup .field,#setup #routes,#setup #raceSelect,#rule{grid-column:2}#setup .field{grid-row:1}#setup #routes{grid-row:2;margin:0 0 6px}#setup #raceSelect{grid-row:3}#rule{grid-row:4;font-size:12px}#setup #launch{grid-column:1/-1;height:38px}}
+body.play #pad{display:flex;align-items:center;gap:10px;pointer-events:none}
+#pad>*{pointer-events:auto}
+#pad #steering{width:min(44vw,340px);min-width:0;height:clamp(56px,13vh,84px);padding:0 22px;align-items:center;cursor:ew-resize;touch-action:none;border-radius:16px;background:#071427c9;border:1px solid #fff5;box-shadow:0 3px 14px #0004}
+#steering span{position:relative;width:100%;height:6px;border-radius:4px;background:linear-gradient(to right,#ffb749 0%,#bac9dc 20%,#bac9dc 80%,#ffb749 100%);pointer-events:none}
+#steering span:before{content:"";position:absolute;inset:-9px 0;background:linear-gradient(90deg,transparent 49%,#fff 49% 51%,transparent 51%),repeating-linear-gradient(90deg,#fffa 0 2px,transparent 2px 12.5%)}
+#steering i{position:absolute;top:50%;left:var(--pos,50%);transform:translate(-50%,-50%);width:38px;height:42px;border-radius:12px;background:#ffb749;border:2px solid #ffe1a6;box-shadow:0 2px 8px #0008}
+#steering i:after{content:"";position:absolute;inset:11px 10px;background:repeating-linear-gradient(90deg,#583607 0 2px,transparent 2px 6px)}
+@media(pointer:fine) and (min-width:761px) and (not (any-pointer:coarse)){#pad>div:last-child{display:none}#pad #steering{width:260px;height:55px}}
+@media(max-width:360px){#pad button{width:44px;font-size:10px}#pad #steering{padding:0 18px}#steering i{width:34px}}
+#setup #routes button{font:800 clamp(10px,2.7vw,12px)/1.2 Arial;padding:0 2px}
+#setup #routes{margin-bottom:8px;gap:5px}
+#routeMap{width:100%;height:clamp(54px,10vh,90px);object-fit:contain;background:#050e1d;border-radius:8px;margin-bottom:12px}
+@media(max-height:650px) and (orientation:landscape){#routeMap{display:none}}
+@media(min-height:501px) and (max-height:610px){#setup{padding:10px 16px}#setup h2{margin:0 0 6px;font-size:22px}#crew button{height:48px}#demo{min-height:44px}#routeMap{margin-bottom:5px}#rule{min-height:34px}}
+#actions{display:flex;align-items:center;gap:12px}
+#hang{background:#0b1528dc;border:1px solid #ffc067;color:white;transform:skew(-9deg);font:italic 900 clamp(12px,1.3vw,18px) Arial;padding:0 16px}
+#hang small{color:#ffb749;font:700 11px monospace}
+body.paused #hang{display:none}
+#workshop{position:fixed;inset:0;margin:0;padding:0;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;background:#070e20;color:white;overflow:hidden}
+#workshop[open]{display:grid;place-items:center}
+#yard{display:block;width:100vw;height:100dvh;object-fit:contain}
+#yardHead,#yardFoot{position:absolute;display:flex;align-items:center;gap:9px;justify-content:center;left:0;right:0}
+#yardHead{top:max(12px,env(safe-area-inset-top));justify-content:space-between;padding:0 3vw;text-align:right;font:bold 14px monospace;text-shadow:0 2px 6px black}
+#yardHead small{display:block;font:12px Arial}
+#yardFoot{bottom:max(12px,env(safe-area-inset-bottom));flex-wrap:wrap}
+#crewStatus:not(:empty){width:100%;text-align:center}
+#workshop button{font:700 clamp(10px,1.5vw,14px) monospace;padding:0 12px;background:#0a1427ec}
+#workshop [aria-pressed=true]{color:#ffbf62;border-color:#ffbf62}
+#workshop #crewNext{background:#ffb749;color:#111927}
+@media(max-width:480px){#actions{gap:7px}#actions #go,#hang{padding:0 12px}#hang{font-size:12px}#yardFoot{gap:4px}#workshop button{padding:0 8px}}
+@media(max-height:500px){#workshop button,#hang{height:34px}#yardFoot{bottom:4px}}
+#carTune{font:700 13px Arial;color:#ffc666;margin:5px 0}
+#garage button em{white-space:nowrap;gap:3px;font-size:clamp(10px,.92vw,12px)}
+@media(max-height:650px) and (orientation:landscape){#garage button em{font-size:clamp(8px,1.05vw,11px)}#garage em:before{display:none}#setup #carTune{grid-column:1;grid-row:2;font-size:11px;align-self:start}#setup #setupTitle{grid-row:2;align-self:end;margin:19px 0 2px;font-size:17px}}
+@media(max-width:440px){#workshop #yardFoot button{padding:0 5px;font-size:10px}}
+#setup #lotChoice:not([hidden]){display:flex;align-items:center;gap:8px;color:#80ffda;margin:0 0 10px;cursor:pointer;min-height:31px;background:#14403488;padding:5px 8px;border-radius:6px;letter-spacing:0}
+#lotStart{margin:0;width:19px;height:19px;accent-color:#73f5cf}
+@media(max-height:650px) and (orientation:landscape){#setup #lotChoice{grid-column:1/-1}#setup #lotChoice:not([hidden]){margin:0 0 4px;padding:3px 8px}}
+#hang[hidden]{display:none}
+#edition{width:min(590px,94vw);max-height:94dvh;padding:clamp(16px,4vw,32px);border:1px solid #495a75;border-radius:17px;color:white;background:linear-gradient(130deg,#16283f,#091323 80%);box-shadow:0 25px 80px #020713aa}
+#edition,#edition *{touch-action:pan-y}
+#edition::backdrop{background:#030b19ac;backdrop-filter:blur(6px)}
+#edition small,#edition b{font:800 12px monospace;letter-spacing:1px;color:#ffbe5a}
+#edition h2{margin:9px 0;font-size:clamp(23px,5vw,36px)}
+#edition p,#edition span{font:normal 14px/1.4 Arial;color:#cedbed}
+#edition p{margin:0 0 20px}
+#edition div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#edition button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;height:auto;padding:17px;background:#ffffff06;color:white;border:1px solid #526379;border-radius:10px;white-space:normal}
+#edition strong{font:italic 900 24px Arial}
+#edition #junior b{color:#80ffda}
+#edition button:hover,#edition button:focus-visible{background:#ffbb4920;border-color:#ffbe5a;outline:none}
+#edition #junior:hover,#edition #junior:focus-visible{background:#47f9cd14;border-color:#80ffda}
+#changeEdition{width:100%;margin-bottom:10px;color:#ffcb78;font:bold 13px Arial}
+@media(max-width:500px){#edition div{grid-template-columns:1fr}#edition button{padding:12px}}
+@media(max-height:390px){#edition{padding:12px}#edition h2,#edition p{margin:4px 0}#edition button{padding:10px}}
+#physics{grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-bottom:9px;color:#bed3ef;font:700 12px monospace}
+#setup #physics button{height:35px;flex:1;font-size:clamp(11px,2.7vw,13px);padding:0 6px}
+#setup #physics #proDrive{flex:1.55}
+#setup #proDrive[aria-pressed=true]{background:#78f3cd;border-color:#78f3cd}
+@media(max-height:650px){#physics{margin-bottom:4px}#setup #physics button{height:30px}}
+@media(max-width:350px){#physics span{display:none}}
+#garage button:nth-child(5) em:before{background:#ff2526;border-color:#ffb84c}
+#garage button:nth-child(6) em:before{background:#7229ff;border-color:#50ffeb}
+#garage button{font-size:clamp(12px,1vw,15px)}
+#garage span{display:none}
+#setup #crew{gap:4px}
+#setup #crew button{font-size:clamp(11px,2.9vw,14px);padding:0 1px}
+#crew small{font-size:10px}
+#pad #steering.adapt{position:relative;border-color:#55ffe9}
+#steering.adapt:after{content:"↑ GAZ · ↓ HAMULEC";position:absolute;bottom:100%;margin-bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 10px monospace;color:#61fff3;background:#071427e8;padding:4px;border-radius:4px}
+#steering.adapt[data-lever]:after{content:attr(data-lever)}
+#steering.adapt i{background:#55ffe9}
+@media(min-width:761px) and (min-height:551px){#garage{display:grid;grid-template-columns:repeat(3,1fr);bottom:10vh}#garage button{height:55px;padding:7px}}
+@media(max-width:760px) and (orientation:portrait){#garage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:94vw;right:3vw;bottom:3vh}#garage button{width:100%;font-size:clamp(10px,2.75vw,13px);padding:3px}#garage em:before{display:none}#garage button em{font-size:clamp(9px,2.6vw,11px)}}
+@media(max-height:550px) and (orientation:landscape){#garage{right:23vw;width:75vw;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}#garage button{width:100%;font-size:clamp(9px,1.35vw,13px);padding:2px;line-height:1.04}#garage button em{font-size:clamp(8px,1.05vw,11px);white-space:normal;margin-top:3px}}
+body.paused #garage{display:none}
+@media(max-width:760px) and (orientation:portrait){body:not(.play) #drive{top:auto;left:auto;right:4vw;bottom:calc(3vh + 112px)}}
+@media(max-height:650px) and (orientation:landscape){#setup #crew button{font-size:clamp(10px,1.55vw,13px)}#setup #crew small{font-size:9px}}
+
+@media(min-width:851px) and (max-width:1230px){
+ #meter{left:23%;right:auto}
+ #meter strong{font-size:30px}
+}
+@media(min-width:851px) and (max-width:930px){
+ #top{gap:4px;right:2vw}
+ #top button{padding:0 7px}
+}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=411ee169a7","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=f95200f89a","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=ad62159f9f","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=d0c0c40bbe","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=c10a1c5b29","./sound.js":"./sound.js?v=f56f154ac9","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=f4dbe4de19"}}</script><script type="module" src="game.js?v=9febc32c1e"></script></html>
