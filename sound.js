@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s)
-const track=$('#track'), radio=$('#music'), effects=$('#sound'), caption=$('#driver')
+const track=$('#track'), radio=$('#music'), effects=$('#sound')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
 const lines=['Lecę bokiem, mordy!','Całe życie bokiem, ziomeczki!','Tylko tor ASPAL, mordy!','Ale urwał!','Ziomek! Przemo! Teraz twoja kolej!','Maciek! Ale żeś się zjarał, mordeczko!','Ziomek, odpuść! Bo się porzygam!','Ale jazda!','Panie Wójcie! No co Pan! Niech Pan nie zamyka toru!']
 lines.push(...["Mamo, patrz! Bez kierownicy!", "Kto mi wyłączył kontrolę trakcji?! A, to ja!", "Przemo! Dzwoń po lawetę!", "Opony były prawie nowe!", "Nie po to kupiłem BMW, żeby jeździć prosto!", "Maciek, trzymaj kebaba!", "Panie władzo, mnie po prostu zarzuciło!", "To nie wyciek oleju! To BMW znaczy teren!"])
@@ -76,7 +76,7 @@ radio.onclick=()=>{music=!music;save('dryftemRadio',music);playRadio()}
 $('#nextSong').onclick=()=>{choose();music=true;save('dryftemRadio',true);playRadio()}
 function stopVoice(){
  const old=talk
- talk=null;caption.hidden=true;volume()
+ talk=null;volume()
  if(old){
   clearTimeout(old.timeout)
   if(old.player){old.player.onended=null;old.player.stop()}
@@ -97,7 +97,6 @@ async function shout(preview=false,cop=false){
  if(job!==talk)return
  if(!buffer||ac.state!=='running'){
   status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
-  if(!preview){caption.textContent=(cop?"POLICJA · ":mac?"MACIEK · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
   clearTimeout(job.timeout)
   job.timeout=setTimeout(()=>{if(talk===job)stopVoice()},3500)
   return
@@ -113,8 +112,7 @@ async function shout(preview=false,cop=false){
  volume()
  const [offset,length]=mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
  player.start(0,offset,length)
- if(preview)status.textContent=(index+1)+' / '+list.length+' · '+list[index]
- else{caption.textContent=(cop?"POLICJA · ":mac?"MACIEK · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
+ if(preview)status.textContent=(index+1)+' / '+list.length
 }
 function pilotLabel(){
  for(const b of document.querySelectorAll('[data-pilot]'))b.setAttribute('aria-pressed',String(b.dataset.pilot===pilot.value))

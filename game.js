@@ -33,7 +33,40 @@ function record(){
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
 const radio=$('#music')
+const slider=$('#steering')
+let steeringPointer=null,analog=0
+function centerSlider(){
+ const id=steeringPointer
+ steeringPointer=null;analog=0
+ slider.style.setProperty('--pos','50%')
+ slider.setAttribute('aria-valuenow','0')
+ if(id!==null&&slider.hasPointerCapture(id))slider.releasePointerCapture(id)
+}
+function dragSteering(e){
+ if(e.pointerId!==steeringPointer)return
+ const rail=slider.firstElementChild.getBoundingClientRect()
+ const raw=clamp(2*(e.clientX-rail.left)/rail.width-1,-1,1)
+ // Small centre dead zone, finer control around straight ahead.
+ const amount=Math.max(0,(abs(raw)-.035)/.965)
+ analog=Math.sign(raw)*amount*(.68+.32*amount)
+ slider.style.setProperty('--pos',(50+50*raw)+'%')
+ slider.setAttribute('aria-valuenow',String(Math.round(100*analog)))
+}
+slider.onpointerdown=e=>{
+ if(mode!==1||steeringPointer!==null||e.button!==0)return
+ e.preventDefault()
+ steeringPointer=e.pointerId
+ slider.setPointerCapture(e.pointerId)
+ dragSteering(e)
+}
+slider.onpointermove=dragSteering
+slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
+ if(e.pointerId===steeringPointer)centerSlider()
+}
+slider.oncontextmenu=e=>e.preventDefault()
+window.addEventListener('resize',centerSlider)
 function state(m){
+ centerSlider()
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
  mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
@@ -404,7 +437,7 @@ function cockpit(){
 function roadAngle(s){return trackMode?at(s)[3]:Math.atan(slope(s))}
 function step(dt){
  if(!dt){showTelemetry();return}
- const input=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ const input=steeringPointer!==null?analog:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,car=carState
  
  const oldZ=z,road=roadAngle(z)
