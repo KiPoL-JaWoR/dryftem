@@ -31,8 +31,81 @@ function shuffleScenes(skipFirst=false){
   const j=Math.floor(Math.random()*(i+1))
   ;[bag[i],bag[j]]=[bag[j],bag[i]]
  }
+ if(!skipFirst&&buffers?.warp)bag.splice(Math.floor(Math.random()*bag.length),0,WARP)
  if(bag.at(-1)===scene)bag.unshift(bag.pop())
 }
+// The same workshop clock drives speech, camera cuts and both flybys.
+const WARP=order.length
+let warpStart=0,flyer
+function warpTime(){return audio.currentTime-warpStart}
+function speakWarp(){
+ if(!buffers.warp){next();return}
+ who='U';level()
+ warpStart=audio.currentTime
+ const clip=source=audio.createBufferSource()
+ clip.buffer=buffers.warp
+ clip.connect(audio.destination)
+ clip.onended=()=>{
+  if(clip!==source)return
+  source=null;next();until=audio.currentTime+1.4
+ }
+ clip.start(warpStart)
+}
+function makeFlyer(draw){
+ const car=garage(null)(5)
+ const cam=new T.PerspectiveCamera(36,1440/810,.1,100)
+ cam.position.set(0,1.8,14)
+ cam.lookAt(0,.7,0)
+ const motion={wheelAngles:[0,0,0,0],roll:[0,0,0,0],reverse:false}
+ const local=new T.Vector3()
+ return (g,u,returning)=>{
+  const dir=returning?-1:1,arc=Math.sin(Math.PI*u)
+  car.position.set(dir*14*(2*u-1),.22+1.36*arc,-3+arc*5)
+  car.rotation.set(.16*arc,-dir*(1.12+.94*u),dir*(u-.5)*.49,'YXZ')
+  motion.roll.fill(u*60)
+  car.userData.update(motion,false,true)
+  car.updateMatrixWorld()
+  cam.updateMatrixWorld()
+  const {glow,line}=tools(g)
+  for(const s of [-1,1]){
+   local.set(s*.62,.66,2.08).applyMatrix4(car.matrixWorld).project(cam)
+   const x=(1+local.x)*720,y=(1-local.y)*405
+   const len=330+180*arc
+   const trail=g.createLinearGradient(x,y,x-dir*len,y)
+   trail.addColorStop(0,'#efffff');trail.addColorStop(.24,'#45eaffcc');trail.addColorStop(1,'#1173ff00')
+   line(x,y,x-dir*len,y+(1-2*u)*52,trail,7)
+   glow(x,y,103,42,'#16ccffcb')
+  }
+  g.save();draw(g,car,cam,1440,810,true);g.restore()
+ }
+}
+function flyby(g,back,t,elapsed,start,duration,returning){
+ const clamp=x=>Math.min(1,Math.max(0,x))
+ const ease=x=>x*x*(3-2*x)
+ const u=(elapsed-start)/duration
+ const pan=ease(clamp((elapsed-start+.48)/.58))*ease(clamp((start+duration+.48-elapsed)/.58))
+ const y=pan*438
+ const {box,grad}=tools(g)
+ g.save()
+ box(0,0,1440,y+1,grad(0,y+1,'#020617','#091535'))
+ for(let i=1;i<=180;i++){
+  const h=(i*173)%445
+  if(h<y)box((i*643)%1440,y-h,1+i%3,1+i%3,'#d7f0ffbf')
+ }
+ g.translate(0,y)
+ paint(g,back,t)
+ g.restore()
+ if(u>=0&&u<=1)flyer(g,u,returning)
+}
+function warpShot(g,back,t){
+ const a=warpTime()
+ if(a>=1.8&&a<6.35)return flyby(g,back,t,a,2.28,3.59,false)
+ if(a>=23.45&&a<27.75)return flyby(g,back,t,a,23.93,3.34,true)
+ if(cameraAuto&&(a<1.8||(a>=6.35&&a<11.1)||(a>=16.55&&a<23.45)||a>=27.75)){
+  cutaway(g,t,'U')
+ }else paint(g,back,t)
+}
+
 function next(){
  cancel();turn=0;shot='';shotTime=performance.now()/1000
  if(!bag.length)shuffleScenes()
@@ -43,6 +116,7 @@ function next(){
 const bankLines={0:2,3:5,6:7}
 let extraLine=false
 function speak(){
+ if(scene===WARP)return speakWarp()
  extraLine=turn===order[scene].length
  who=extraLine?'U':order[scene][turn++];level()
  shotTime=performance.now()/1000
@@ -75,11 +149,16 @@ let loading
 function loadVoices(){
  if(buffers||loading)return
  $('#crewStatus').textContent='Ładowanie rozmów…'
+ const warp=fetch('./warp.mp3').then(r=>{
+  if(!r.ok)throw Error()
+  return r.arrayBuffer()
+ }).then(data=>audio.decodeAudioData(data)).catch(()=>null)
  loading=Promise.all(['Z','S','M','U'].map(async k=>{
   const r=await fetch('./crew'+k+'.mp3')
   if(!r.ok)throw Error()
   return [k,await audio.decodeAudioData(await r.arrayBuffer())]
- })).then(entries=>{
+ })).then(async entries=>{
+  entries.push(['warp',await warp])
   buffers=Object.fromEntries(entries);fetch('./japczan.mp3').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(b=>buffers.bank=b).catch(()=>{});$('#crewStatus').textContent=''
  }).catch(()=>{$('#crewStatus').textContent='Brak nagrań. Kliknij „Następna”, by spróbować ponownie.'}).finally(()=>loading=null)
 }
@@ -93,7 +172,8 @@ export function workshop(drawCar){
   last=now
   if(buffers&&!source&&audio.currentTime>=until)speak()
   if(!back)back=background(drawCar)
-  paint(g,back,now/1000)
+  if(scene===WARP&&source)warpShot(g,back,now/1000)
+  else paint(g,back,now/1000)
  }
  function exit(){
   active=false;cancelAnimationFrame(frame);cancel()
@@ -104,7 +184,8 @@ export function workshop(drawCar){
   if($('#hang').hidden||panel.open)return
   panel.showModal();active=true
   if(!audio)initAudio()
-  audio.resume();loadVoices();scene=0;turn=0;shot="";shuffleScenes(true);until=audio.currentTime+.6
+  audio.resume();loadVoices();scene=WARP;turn=0;shot="";shuffleScenes(true);bag.push(0);
+  flyer??=makeFlyer(drawCar);until=audio.currentTime+.6
   level();songNext()
   if(!back)back=background(drawCar)
   frame=requestAnimationFrame(tick)
@@ -212,7 +293,7 @@ function sign(g,x,y,w,h){
 }
 function group(g,t,x,y,k,shirt,cap,dir){
  const {box,oval,word,line}=tools(g)
- const speaking=who===k,v=speaking?Math.sin(17*t):0
+ const speaking=who===k&&!(scene===WARP&&warpTime()>2.12&&warpTime()<3.93),v=speaking?Math.sin(17*t):0
  g.save();g.translate(x,y);g.scale(dir,1)
  oval(0,1,53,10,'#0008')
  for(let side of [-1,1]){
@@ -262,7 +343,7 @@ function cutaway(g,t,k){
  const {box,glow,word,line,grad,oval}=tools(g)
  const left=k==='Z'||k==='S',focus=left?430:1010,opposite=left?1060:380
  const dir=left?1:-1
- const listener=order[scene][Math.max(0,turn-2)]
+ const listener=scene===WARP?'Z':order[scene][Math.max(0,turn-2)]
  box(0,0,1440,810,grad(0,810,'#132336','#050c17'))
  for(let i=0;i<1440;i+=54)box(i,0,3,565,'#0004')
  box(0,540,1440,270,grad(540,265,'#394460','#080e1d'))
