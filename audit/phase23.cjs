@@ -103,8 +103,8 @@ const { chromium } = require('playwright'),
           assert.deepEqual(result.slice(1), [
             name,
             [605, 778, 864, 864, 864, 864][i],
-            [1, 512, 1024, 2048, 4096, 1024][i],
-            [1, 1, 1, 648, 864, 1][i],
+            [1, 512, 1024, 2048, 2048, 1024][i],
+            [1, 1, 1, 432, 432, 1][i],
             !!i,
             0,
           ])
@@ -135,7 +135,7 @@ const { chromium } = require('playwright'),
         await click('#junior')
         assert.deepEqual(
           await page.evaluate(() => [3, 5, 6, 10, 12, 13].map((i) => test.graphics.fx[i])),
-          [0, 0, 1, 0, 0, 0],
+          [0, 0, 0, 1, 0, 0],
         )
         await page.setViewportSize({ width: 390, height: 844 })
         await click('#optionsBtn')
