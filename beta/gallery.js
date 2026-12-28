@@ -20,7 +20,7 @@ function stop() {
 function show(index) {
   current = (index + reels.length) % reels.length
   const url = 'https://www.instagram.com/reel/' + reels[current][0] + '/'
-  title.textContent = 'Rolka ' + (current + 1) + ' / ' + reels.length
+  title.textContent = current===4 ? 'Maniek i klocki' : 'Podgląd · ' + reels[current][1].slice(0,6)
   frame.title = title.textContent
   dialog.classList.add('watching')
   list.hidden = true
@@ -32,11 +32,18 @@ function show(index) {
 reels.forEach(([,date], i) => {
   const button = document.createElement('button')
   button.className = 'filmCard'
-  const number=String(i+1).padStart(2,'0')
-  button.setAttribute('aria-label','Rolka '+number+' · '+date)
-  button.innerHTML = '<strong>'+number+'</strong><span aria-hidden="true">▶</span><small>'+date+'</small>'
+  const number=String(i<4?i+1:i).padStart(2,'0')
+  button.setAttribute('aria-label',i===4?'Maniek i klocki · Odtwórz w grze':'Podgląd '+number+' · '+date)
+  button.dataset.reel=i
+  if(i===4){
+    button.id='filmManiek'
+    button.innerHTML='<small>▶ &nbsp; ROLKA</small><strong>Maniek i klocki</strong><small>28 WRZ 2026</small>'
+  } else {
+    button.innerHTML='<strong>'+number+'</strong><small>'+date+'</small>'
+  }
   button.onclick = () => show(i)
-  list.append(button)
+  if(i===4) list.insertBefore(button,list.querySelector('.filmSection'))
+  else list.append(button)
 })
 
 by('films').onclick = () => {dialog.showModal();dialog.scrollTop=0}
@@ -46,7 +53,7 @@ by('filmNext').onclick = () => show(current+1)
 by('filmPrev').onclick = () => show(current-1)
 by('filmBack').onclick = () => {
   stop()
-  list.querySelectorAll('.filmCard')[current].focus()
+  list.querySelector('[data-reel="'+current+'"]').focus()
 }
 dialog.oncancel = event => {
   if (!player.hidden) {

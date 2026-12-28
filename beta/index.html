@@ -31,7 +31,7 @@
 <dialog id="gallery" aria-labelledby="galleryTitle">
 <div class="filmHead"><div><small>#DRYFTEM &nbsp; / &nbsp; WIDEO</small><h2 id="galleryTitle">Galeria filmów</h2></div><button id="filmClose" aria-label="Zamknij galerię">✕</button></div>
 <div id="filmList">
-<button id="filmIntro"><small>▶  00:30</small><strong>Letni drift</strong><small>INTRO GRY</small></button><div class="filmSection">ROLKI <b>@dryftem</b><i></i>2026</div>
+<button id="filmIntro"><small>▶  00:30</small><strong>Letni drift</strong><small>INTRO GRY</small></button><div class="filmSection">PODGLĄDY <b>@dryftem</b><i></i>2026</div>
 </div>
 <div id="reelPlayer" hidden>
 <div class="filmHead"><button id="filmBack">‹ Lista</button><b id="filmNumber" aria-live="polite"></b><div><button id="filmPrev" aria-label="Poprzednia rolka">❮</button> <button id="filmNext" aria-label="Następna rolka">❯</button></div></div>
@@ -318,16 +318,18 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 #gallery small,.filmSection{color:#ffbf59;font:bold 11px monospace;letter-spacing:1px}
 #gallery h2{margin:3px 0 0;font:italic 900 26px Arial}
 .filmHead,.filmSection{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-#filmList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#filmList #filmIntro{grid-column:1/-1;min-height:clamp(98px,19vh,166px);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:end;gap:4px;background:linear-gradient(80deg,#061126f5,#06112622),url(./sea.webp) center/cover}
-#filmIntro strong{font:italic 900 25px Arial}
-.filmSection{grid-column:1/-1;margin:10px 0 4px;gap:9px;color:#99aecb}
+#filmList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#filmList button{height:auto;min-width:0;text-align:left;border:1px solid #ffffff24;border-radius:10px}
+#filmList #filmIntro,#filmList #filmManiek{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:5px;height:clamp(120px,18vh,162px);padding:clamp(10px,2.4vw,16px);background:linear-gradient(15deg,#061126fa,#06112633),url(./sea.webp) center/cover}
+#filmList #filmManiek{background:linear-gradient(15deg,#061126fa,#06112655),url(./parked.webp) center/cover}
+#filmList button strong{font:italic 900 clamp(18px,4vw,23px)/1.07 Arial}
+.filmSection{grid-column:1/-1;display:flex;margin:12px 0 4px;gap:9px;color:#99aecb}
 .filmSection i{height:1px;flex:1;background:#37445b}
 .filmSection b{color:#ffbc53;letter-spacing:0;font:700 14px Arial}
-#filmList .filmCard{border:1px solid #ffffff24;background:linear-gradient(125deg,#20324e,#111c30);display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;text-align:left;padding:clamp(8px,2.4vw,14px);border-radius:10px}
-#filmList .filmCard strong{font:italic 900 clamp(20px,5vw,29px) Arial}
-#filmList .filmCard span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#ffbc53;color:#091327;font:12px Arial}
-#filmList .filmCard small{grid-column:1/-1;letter-spacing:0;font-size:clamp(9px,2.6vw,12px);color:#c6d6ef}
+#filmList .filmCard:not(#filmManiek){display:flex;align-items:center;gap:8px;padding:11px;background:linear-gradient(125deg,#20324e,#111c30)}
+#filmList .filmCard:not(#filmManiek) strong{font-size:17px;color:#ffbf59}
+#filmList .filmCard:not(#filmManiek) small{letter-spacing:0;font-size:clamp(9px,2.6vw,12px);color:#c6d6ef}
+#filmNumber{font:700 clamp(10px,2.8vw,13px) Arial;text-align:center}
 #gallery button:hover,#gallery button:focus-visible,#films:hover,#filmList .filmCard:is(:hover,:focus-visible){border-color:#ffbf59;color:#ffbf59}
 #gallery.watching{padding:10px;width:min(410px,96vw)}
 #gallery.watching>.filmHead{position:absolute;right:10px;top:10px}
@@ -336,14 +338,13 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 #reelFrame{display:block;width:100%;height:min(78dvh,720px);border:0;border-radius:10px;background:#fff;touch-action:auto}
 @media(max-height:540px) and (orientation:landscape){
  #gallery:not(.watching){width:min(740px,96vw)}
- #filmList{grid-template-columns:30% repeat(3,minmax(0,1fr));gap:5px}
- #filmList #filmIntro{grid-area:1/1/5/2}
- .filmSection{grid-column:2/-1;margin:0}
- #filmList .filmCard{padding:5px 9px;gap:1px}
- #filmList .filmCard strong{font-size:19px}
+ #filmList{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #filmList #filmIntro,#filmList #filmManiek{grid-column:span 2;height:85px;padding:9px}
+ .filmSection{margin:3px 0}
+ #filmList .filmCard:not(#filmManiek){padding:6px;gap:5px}
  #gallery.watching{width:min(520px,96vw)}
  #reelFrame{height:calc(94dvh - 70px)}
 }
 @media(max-width:550px){#actions{flex-wrap:wrap;width:100%;row-gap:0}#filmLinks{flex-basis:100%}#films{padding:0 16px}#igProfile{width:38px}}
 @media(max-height:500px){#filmLinks{flex-basis:auto}#actions{gap:6px}#films{padding:0 8px}#igProfile{width:34px}#gallery{padding:10px}#gallery h2{font-size:20px}#filmList button{padding:10px}}
-</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9ff1041ced"></script><script type="module" src="gallery.js?v=bc2dced5e7"></script><script type="module" src="menuMusic.js?v=f3dc1da738"></script></html>
+</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9ff1041ced"></script><script type="module" src="gallery.js?v=4a54998cf3"></script><script type="module" src="menuMusic.js?v=f3dc1da738"></script></html>
