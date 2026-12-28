@@ -27,7 +27,8 @@ void main(){w=position;col=color;gl_Position=projectionMatrix*modelViewMatrix*ve
 const fragmentShader=`
 varying vec3 col,w;
 uniform float fx[12],beam,pass,concrete;
-uniform vec3 origin,front;
+uniform vec3 origin,front,patrolPos,beacon;
+uniform float wet,lightOn;
 uniform mat4 sunVP;
 uniform sampler2D norm,mirror,shadowTex;
 uniform vec2 size;
@@ -63,7 +64,7 @@ void main(){
  N=normalize(N+fx[1]*snow*vec3(nm.x,0.,nm.y)*(.41-.25*ice));
  vec3 sun=normalize(vec3(.44,.42,-.9));
  float shadow=fx[5]>.5?shade(w,.00124):1.;
- float light=cone(P);
+ float light=cone(P)*lightOn;
  float grain=(patches-.7)*.23+(noise(w.xz*69.)-.5)*.16;
  vec3 base=col*(1.+grain*fx[0]*snow);
  float diff=max(0.,dot(N,sun));
@@ -75,6 +76,10 @@ void main(){
  }
  if(road){
  float gloss=mix(.14,ice,fx[2])*(1.-.84*concrete);
+ gloss=mix(gloss,.6+.35*ice,wet);
+ vec2 policeDelta=w.xz-patrolPos.xz;
+ color+=beacon*exp(-length(policeDelta)*.39)*(.45+.42*ice);
+ color+=beacon*.36*exp(-length(P.xz)*.38-length(origin.xz-patrolPos.xz)*.09);
  color+=vec3(.65,.81,1.)*pow(max(0.,dot(reflect(ray,N),sun)),12.+gloss*115.)*gloss*shadow;
  if(pass<.5&&fx[6]>.5){
  vec2 uv=gl_FragCoord.xy/size;uv.y=1.-uv.y;
@@ -119,6 +124,14 @@ void main(){
  color=mix(color,accum/6.,.76);
  }
  if(fx[11]>.5){
+ vec3 bloom=vec3(0.);
+ for(int j=0;j<8;j++){
+ float a=float(j)*.785398;
+ vec2 dir=vec2(cos(a),sin(a));
+ bloom+=max(texture2D(frame,uv+dir*4./size).rgb-.77,vec3(0.));
+ bloom+=max(texture2D(frame,uv+dir*11./size).rgb-.84,vec3(0.));
+ }
+ color+=bloom*.083;
  color=(color-.32)*1.115+.312;
  color*=vec3(.98,1.025,1.064);
  color+=vec3(.045,.018,-.028)*smoothstep(.55,1.,color.r);
@@ -133,7 +146,7 @@ export function winter(Tscene,camera,renderer,fx){
  let key=new T.DirectionalLight(0xffedcd,3.8);key.position.set(.44,.42,-.9);scene.add(key)
  function target(n){let r=new T.WebGLRenderTarget(n,n);r.depthTexture=new T.DepthTexture(n,n);return r}
  let shadow=target(1024),frame=target(1),mirror=new T.WebGLRenderTarget(1,1),depth=new T.MeshDepthMaterial({side:T.DoubleSide})
- let U={fx,concrete:0,origin:new T.Vector3(),front:new T.Vector3(),sunVP:new T.Matrix4(),norm:normals(),mirror:null,shadowTex:shadow.depthTexture,size:new T.Vector2(),beam:0,pass:0,depthMap:frame.depthTexture,frame:frame.texture,speed:0,turn:0}
+ let U={wet:0,lightOn:1,beacon:new T.Vector3(),patrolPos:new T.Vector3(),fx,concrete:0,origin:new T.Vector3(),front:new T.Vector3(),sunVP:new T.Matrix4(),norm:normals(),mirror:null,shadowTex:shadow.depthTexture,size:new T.Vector2(),beam:0,pass:0,depthMap:frame.depthTexture,frame:frame.texture,speed:0,turn:0}
  for(let k in U)U[k]={value:U[k]}
  const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:U,vertexShader,fragmentShader})
  const post=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -141,7 +154,14 @@ export function winter(Tscene,camera,renderer,fx){
  const sprayPos=new Float32Array(360*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(sprayPos,3))
  let spray=new T.Points(geo,new T.PointsMaterial({color:0xd9edff,size:.075,transparent:true,opacity:.57,depthWrite:false}));spray.frustumCulled=false;scene.add(spray)
  const plain=new T.Color(0x40567a)
- return {material,select(id){scene.remove(car);car=choose(id);scene.add(car)},resize(w,h,ultra){
+ return {material,look(weather,unit,dark){
+ U.wet.value=+(weather==='rain')
+ U.patrolPos.value.copy(unit.car.position)
+ U.beacon.value.set(unit.lamp.color.r,unit.lamp.color.g,unit.lamp.color.b).multiplyScalar(unit.lamp.intensity/18)
+ U.lightOn.value=dark?0:1;car.userData.lights(!dark)
+ key.intensity=weather==='night'?1.1:weather==='day'?4.7:3.8
+ key.color.set(weather==='sunset'?0xffa464:0xffedcd)
+ },select(id){scene.remove(car);car=choose(id);scene.add(car)},resize(w,h,ultra){
  U.size.value.set(w,h);frame.setSize(w,h);mirror.setSize(Math.ceil(w*(ultra?.75:.4)),Math.ceil(h*(ultra?.75:.4)));let n=ultra?2048:1024;shadow.setSize(n,n)
  },draw(X,z,yaw,inside,v,steer,angle,t,high,brake,snow,track,motion){
  car.position.set(X,0,-z);car.rotation.y=-yaw;car.userData.update(motion,brake,fx[2])
