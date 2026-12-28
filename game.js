@@ -23,7 +23,7 @@ aid.onclick=()=>{
 }
 showAid()
 function straighten(){
- carState=chassis();x=v=angle=vel=steer=chain=accumulator=0
+ carState=chassis();v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
  best=max(best,Math.floor(points));try{localStorage.dryftem3d=best}catch{}
@@ -55,10 +55,10 @@ function state(m){
  mode=m;syncRadio();if(!m&&track.currentTime)track.currentTime=0;keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JEDŹ  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
- $('#restart').hidden=!m;record();if(m===1)audio();else if(gain)gain.gain.value=0
+ $('#backMenu').hidden=!m;record();if(m===1)audio();else if(gain)gain.gain.value=0
 }
 $('#go').onclick=()=>state(1);$('#pause').onclick=()=>state(2)
-$('#restart').onclick=()=>{record();straighten();z=points=lapTime=lastLap=laps=0;state(0);step(0)}
+$('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 $('#sound').onclick=e=>{mute=!mute;e.currentTarget.setAttribute('aria-pressed',String(!mute));audio()}
 window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
@@ -71,7 +71,7 @@ window.onkeydown=e=>{
  if(!e.repeat){
  if(e.code==='KeyP'||e.code==='Escape'){if(mode)state(mode===1?2:1)}
  if(mode!==1&&['Enter','KeyW','ArrowUp'].includes(e.code))state(1)
- if(e.code==='KeyM')radio.click();if(e.code==='KeyL')$('#lights').click();if(e.code==='KeyR')$('#restart').click()
+ if(e.code==='KeyM')radio.click();if(e.code==='KeyL')$('#lights').click();if(mode&&e.code==='KeyR')$('#backMenu').click()
  }keys[e.code]=true
 }
 window.onkeyup=e=>keys[e.code]=false
@@ -102,7 +102,7 @@ function selectRoute(aspal){
  showLocation()
  $('#aspal').classList.toggle('on',aspal);$('#sudety').classList.toggle('on',!aspal)
  $('#lap').hidden=$('#preview').hidden=$('#venue').hidden=!aspal
- $('#restart').click()
+ $('#backMenu').click()
 }
 $('#aspal').onclick=()=>selectRoute(true);$('#sudety').onclick=()=>selectRoute(false)
 mapDraw($('#layout'),0)
@@ -190,11 +190,21 @@ function resize(){
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
 window.onresize=resize;resize()
+// Keep the centre of the power slide in view without moving the chassis.
+function frameSpin(worldYaw){
+ const c=carState
+ if(inside||c.circle<.001)return
+ const tangent=worldYaw-c.slip
+ const radius=c.circle**2*clamp(v*c.yaw/(c.yaw*c.yaw+.35),-2,2)
+ camera.position.x+=radius*cos(tangent)
+ camera.position.z+=radius*sin(tangent)
+}
 function renderCircuit(){
  const [X,,Z,yaw]=at(z,x),heading=yaw+carState.cam
  let back=(W<H?6.6:5.7)+carState.circle*1.15
  camera.rotation.order='YXZ'
  camera.position.set(X-back*sin(heading),2.65+carState.circle*2.15,Z+back*cos(heading))
+ frameSpin(yaw+angle)
  camera.rotation.set(-.19-.24*carState.circle,-heading,-vel*.002,'YXZ')
  if(inside){
  camera.position.set(X,1.32,Z);camera.rotation.set(-.058,-yaw-angle+carState.slip*.13,-vel*.003,'YXZ')
@@ -205,7 +215,7 @@ function renderCircuit(){
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
  if(mode===1){
- mapDraw($('#minimap'),(z%720+720)%720)
+ mapDraw($('#minimap'),(z%720+720)%720,x,angle)
  $('#clock').textContent='OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
  $('#pb').textContent=lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*720-z)+' m'
  }
@@ -221,6 +231,7 @@ function render(){
  if(!inside){
  let back=(W<H?6.6:5.7)+carState.circle*1.15,heading=Math.atan(slope(z))+carState.cam
  camera.position.set(X-back*sin(heading),2.48+carState.circle*2.15+.012*sin(z*2),-z+back*cos(heading))
+ frameSpin(Math.atan(slope(z))+angle)
  camera.rotation.set(-.178-.24*carState.circle,-heading,-vel*.002,'YXZ')
  if(!mode&&W>H){
  camera.position.set(X-4.1,1.42,-z+4.05);camera.lookAt(X-1.42,1.02,-z-1.21)
@@ -340,7 +351,7 @@ function step(dt){
 }
 function showTelemetry(){
  const car=carState
- $('#combo').textContent=car.circle>.5?'BĄCZEK':car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
+ $('#combo').textContent=car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'

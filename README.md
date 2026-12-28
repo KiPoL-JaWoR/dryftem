@@ -17,8 +17,8 @@ Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru A
 | G | Ustawienia grafiki |
 | P | Pauza |
 | H | Asysta driftu włączona lub wyłączona |
-| F | Ustawienie auta na trasie (+2 s na torze) |
-| R | Powrót do wyboru trasy |
+| F | Wyprostowanie auta w miejscu (+2 s na torze) |
+| R | Powrót do menu (także przyciskiem ← MENU) |
 
 ## Uruchamianie
 
@@ -30,4 +30,4 @@ Asysta pomaga kontrować i ogranicza nadmiar gazu. Bez niej po rozpoczęciu poś
 
 ## Bączki
 
-Z miejsca lub przy małej prędkości przytrzymaj W i A albo W i D. Aby wyjść z obrotu, odpuść gaz i wyprostuj koła. Po obrocie auto pozostaje na trasie w miejscu zakończenia manewru. Jeśli chcesz ustawić je ponownie na środku, naciśnij F.
+Z miejsca lub przy małej prędkości przytrzymaj W i A albo W i D. Aby wyjść z obrotu, odpuść gaz i wyprostuj koła. Po obrocie auto pozostaje na trasie w miejscu zakończenia manewru. Licznik 360° wskazuje liczbę pełnych obrotów w serii.

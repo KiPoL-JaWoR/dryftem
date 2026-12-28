@@ -9,10 +9,10 @@ export function at(s,u=0,y=0){
  return [p.x-u*f.z,y,p.z+u*f.x,Math.atan2(f.x,-f.z)]
 }
 export function delta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
-export function mapDraw(canvas,s){
+export function mapDraw(canvas,s,offset=0,heading=0){
  let c=canvas.getContext('2d')
  c.clearRect(0,0,600,154);c.lineJoin=c.lineCap='round'
- function point(i){let [x,,z]=at(i);return [300+x*.675/scale,76+z*.675/scale]}
+ function point(i,u=0){let [x,,z]=at(i,u);return [300+x*.675/scale,76+z*.675/scale]}
  c.beginPath()
  for(let i=0;i<=720;i+=2)c.lineTo(...point(i))
  c.closePath();c.strokeStyle='#657790';c.lineWidth=13;c.stroke()
@@ -20,7 +20,8 @@ export function mapDraw(canvas,s){
  c.beginPath();for(let i=0;i<s%720;i+=2)c.lineTo(...point(i))
  c.lineTo(...point(s));c.strokeStyle='#ffae30';c.stroke()
  let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
- c.beginPath();c.arc(...point(s),10,0,Math.PI*2);c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke()
+ c.save();c.translate(...point(s,offset));c.rotate(at(s)[3]+heading)
+ c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
 }
 export function circuit(material){
  const faces=[],pos=[],rgb=[],red=[.94,.115,.08],white=[.92,.94,.98],dark=[.088,.107,.144],gray=[.365,.401,.46]
