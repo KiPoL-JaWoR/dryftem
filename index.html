@@ -16,7 +16,7 @@
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
-<div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="driver" hidden lang="pl"></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
+<div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
 <dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / START</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
 <h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option></select>
@@ -29,13 +29,13 @@
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
 <div id="rule"></div><button id="launch">START ❯❯</button>
-</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Okrzyki kierowcy i napisy<input type="checkbox" id="voiceOn"></label>
+</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
 <div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button>LOW</button><button>HIGH</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
 <div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
 <div id="top"><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka" title="Muzyka (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
-<div id="pad"><div><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button></div><div><button data-k="Space">RĘCZ.</button><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="KeyW">GAZ</button></div></div>
+<div id="pad"><div id="steering" role="slider" tabindex="0" aria-label="Skręt kierownicy" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span><i></i></span></div><div><button data-k="Space">RĘCZ.</button><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="KeyW">GAZ</button></div></div>
 <style>
 #meter{top:4vh;left:45%;bottom:auto;right:auto}#lights{font: bold 11px monospace;padding:0 12px}#lights.on{background:#96ddff}#help{background:#070a10ab;padding:13px;border-radius:6px}#info{text-shadow:0 1px 5px black}#top{top:3vh}#combo{top:14%}
 @media(max-width:780px){#meter{top:11vh;left:4vw}#lights{font-size:9px;padding:4px}#top{gap:3px}#combo{top:19%;font-size:16px}}
@@ -110,7 +110,7 @@ body.paused #garage{display:none}
 #pursuit{width:min(28vw,325px)}#mirror{width:100%;display:block}
 #distance,#challenge{padding:7px;color:white}#danger{height:4px;background:#ff473b}
 body.paused #raceSelect,body.intro #menu,body.intro #top,body.intro #drive,body.intro #help,body.intro #pad{display:none!important}
-#driver{z-index:3}
+
 @media(max-height:680px){#preview{display:none}#raceSelect{margin-bottom:4px}#raceSelect select{padding:5px}}
 @media(max-width:850px),(pointer:coarse){#pursuit,#challenge{bottom:19vh;font-size:10px}#pursuit{width:min(36vw,210px)}#distance{padding:3px;letter-spacing:0}}
 @media(max-height:480px){#pursuit{width:145px;bottom:2vh}#raceSelect{max-width:55vw}#raceSelect select{max-width:28vw}#info{max-width:44vw}#menu h1{font-size:10vh;margin:1vh 0}#best,#venue{display:none}}
@@ -122,11 +122,11 @@ body.paused #raceSelect,body.intro #menu,body.intro #top,body.intro #drive,body.
 @media(max-height:500px) and (orientation:landscape){#raceSelect{max-width:64vw}#raceSelect select{padding:4px 2px;font-size:10px;max-width:20vw}}
 #pursuit{left:auto;right:4vw;top:calc(3vh + 58px);bottom:auto;transform:none;width:clamp(195px,19vw,285px)}
 #pursuit:not([hidden])~#lap{display:none}
-#driver{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);padding:7px 12px;width:max-content;max-width:80vw;text-align:center;background:#051122da;border-radius:6px;letter-spacing:normal;font:bold clamp(12px,1.3vw,18px)/1.3 Arial}
+
 #challenge{bottom:12vh}
 @media(max-width:850px){#pursuit{top:calc(10vh + 46px);width:155px}}
-@media(max-width:760px),(pointer:coarse){#driver{bottom:21vh}#challenge{bottom:30vh}}
-@media(max-height:480px){#pursuit{top:55px;width:134px}#driver{bottom:23vh}#challenge{bottom:4vh}}
+@media(max-width:760px),(pointer:coarse){#challenge{bottom:30vh}}
+@media(max-height:480px){#pursuit{top:55px;width:134px}#challenge{bottom:4vh}}
 @media(orientation:portrait){#combo{top:30%}#pursuit{width:39vw}}
 #pad button{padding:0 2px;font-size:clamp(11px,2.7vw,14px)}
 #setup{width:min(510px,95vw);max-height:94dvh;padding:22px;border-radius:14px;color:#fff;border:1px solid #536381;background:linear-gradient(145deg,#17263e,#07101f 70%);box-shadow:0 20px 70px #0009;overflow:auto}
@@ -151,4 +151,13 @@ body.paused #raceSelect,body.intro #menu,body.intro #top,body.intro #drive,body.
 #setup #launch{width:100%;height:48px;font:italic 900 19px Arial}
 @media(max-width:440px),(max-height:530px){#setup{padding:12px}#setup h2{font-size:22px;margin:2px 0 10px}#setup #crew{gap:4px}#crew button{font-size:14px;padding:0 2px;height:51px}#crew small{font-size:11px}#setup #raceSelect select{font-size:12px}}
 @media(max-height:500px) and (orientation:landscape){#setup[open]{width:min(750px,96vw);display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#setup header,#setup h2,#crew,#demo{grid-column:1}#setup .field,#setup #routes,#setup #raceSelect,#rule{grid-column:2}#setup .field{grid-row:1}#setup #routes{grid-row:2;margin:0 0 6px}#setup #raceSelect{grid-row:3}#rule{grid-row:4;font-size:12px}#setup #launch{grid-column:1/-1;height:38px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=686968f8b1","./drift.js":"./drift.js?v=7fb74635ab","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=e8650a2503","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=5967faf39e"></script></html>
+body.play #pad{display:flex;align-items:center;gap:10px;pointer-events:none}
+#pad>*{pointer-events:auto}
+#pad #steering{width:min(44vw,340px);min-width:0;height:clamp(56px,13vh,84px);padding:0 22px;align-items:center;cursor:ew-resize;touch-action:none;border-radius:16px;background:#071427c9;border:1px solid #fff5;box-shadow:0 3px 14px #0004}
+#steering span{position:relative;width:100%;height:6px;border-radius:4px;background:linear-gradient(to right,#ffb749 0%,#bac9dc 20%,#bac9dc 80%,#ffb749 100%);pointer-events:none}
+#steering span:before{content:"";position:absolute;inset:-9px 0;background:linear-gradient(90deg,transparent 49%,#fff 49% 51%,transparent 51%),repeating-linear-gradient(90deg,#fffa 0 2px,transparent 2px 12.5%)}
+#steering i{position:absolute;top:50%;left:var(--pos,50%);transform:translate(-50%,-50%);width:38px;height:42px;border-radius:12px;background:#ffb749;border:2px solid #ffe1a6;box-shadow:0 2px 8px #0008}
+#steering i:after{content:"";position:absolute;inset:11px 10px;background:repeating-linear-gradient(90deg,#583607 0 2px,transparent 2px 6px)}
+@media(pointer:fine) and (min-width:761px) and (not (any-pointer:coarse)){#pad>div:last-child{display:none}#pad #steering{width:260px;height:55px}}
+@media(max-width:360px){#pad button{width:44px;font-size:10px}#pad #steering{padding:0 18px}#steering i{width:34px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=f45178fb35","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=e8650a2503","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=221d89a04d"></script></html>

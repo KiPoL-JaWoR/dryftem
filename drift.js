@@ -37,8 +37,9 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const loadF=limit(b/L-.49*c.ax/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)
  // A sustained throttle and steering input can break rear grip at low speed.
- const power=throttle&&!braking&&!hand&&input!==0
- if(power&&input!==c.driveDir){c.hold=c.arc=c.turns=0;c.driveDir=input}
+ // Full lock starts a donut. Allow small thumb movements once committed.
+ const power=throttle&&!braking&&!hand&&abs(input)>=(c.circle>.4?.72:.88)
+ if(power&&sign(input)!==c.driveDir){c.hold=c.arc=c.turns=0;c.driveDir=sign(input)}
  c.hold=power?min(1.5,c.hold+h):0
  const tight=power&&c.hold>.52&&(v<10||abs(beta)>.83||c.circle>.4)
  c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
