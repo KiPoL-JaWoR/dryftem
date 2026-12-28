@@ -1,5 +1,5 @@
 import * as T from './three.js'
-import {compact} from './coupe.js'
+import {garage} from './coupe.js'
 function panorama(){
  const w=1024,h=512,data=new Float32Array(w*h*4)
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -127,7 +127,8 @@ void main(){
  gl_FragColor=vec4(color,1.);
 }`
 export function winter(Tscene,camera,renderer,fx){
- const scene=Tscene,env=panorama(),car=compact(env),mirrorCam=camera.clone(),sunCam=new T.OrthographicCamera(-32,32,32,-32,1,160)
+ const scene=Tscene,env=panorama(),choose=garage(env),mirrorCam=camera.clone(),sunCam=new T.OrthographicCamera(-32,32,32,-32,1,160)
+ let car=choose(0)
  scene.add(car,new T.HemisphereLight(0xd0e9ff,0x6979aa,1.7))
  let key=new T.DirectionalLight(0xffedcd,3.8);key.position.set(.44,.42,-.9);scene.add(key)
  function target(n){let r=new T.WebGLRenderTarget(n,n);r.depthTexture=new T.DepthTexture(n,n);return r}
@@ -140,7 +141,7 @@ export function winter(Tscene,camera,renderer,fx){
  const sprayPos=new Float32Array(360*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(sprayPos,3))
  let spray=new T.Points(geo,new T.PointsMaterial({color:0xd9edff,size:.075,transparent:true,opacity:.57,depthWrite:false}));spray.frustumCulled=false;scene.add(spray)
  const plain=new T.Color(0x40567a)
- return {material,resize(w,h,ultra){
+ return {material,select(id){scene.remove(car);car=choose(id);scene.add(car)},resize(w,h,ultra){
  U.size.value.set(w,h);frame.setSize(w,h);mirror.setSize(Math.ceil(w*(ultra?.75:.4)),Math.ceil(h*(ultra?.75:.4)));let n=ultra?2048:1024;shadow.setSize(n,n)
  },draw(X,z,yaw,inside,v,steer,angle,t,high,brake,snow,track=false,travel=z){
  car.position.set(X,0,-z);car.rotation.y=-yaw;car.userData.update(travel,steer,brake,fx[2])
