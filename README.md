@@ -4,7 +4,16 @@ Przeglądarkowa gra driftowa z dwiema trasami. Na torze w Tomaszowie możesz bi�
 
 Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru ASPAL](https://aspal.pl/tor). Gra jest niezależnym projektem.
 
-## Garaż\n\nW menu wybierz samochód przyciskiem lub klawiszem 1–4. Gra zapamięta wybór na urządzeniu.\n\n1. BMW E36 Compact – czarny\n2. BMW E46 Coupé – czarny\n3. BMW E46 Coupé – czerwony\n4. BMW E36 Touring – srebrny z napisem „Zuzmat”\n\n## Sterowanie
+## Garaż
+
+W menu wybierz samochód przyciskiem lub klawiszem 1–4. Gra zapamięta wybór na urządzeniu.
+
+1. BMW E36 Compact – czarny
+2. BMW E46 Coupé – czarny
+3. BMW E46 Coupé – czerwony
+4. BMW E36 Touring – srebrny z napisem „Zuzmat”
+
+## Sterowanie
 
 | Klawisz | Działanie |
 | --- | --- |
@@ -14,7 +23,8 @@ Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru A
 | C | Zmiana kamery |
 | L | Światła drogowe |
 | M | Radio |
-| G | Ustawienia grafiki |
+| N | Następny utwór |
+| G | Ustawienia grafiki i dźwięku |
 | P | Pauza |
 | H | Asysta driftu włączona lub wyłączona |
 | F | Wyprostowanie auta w miejscu (+2 s na torze) |
@@ -35,3 +45,7 @@ Z miejsca lub przy małej prędkości przytrzymaj W i A albo W i D. Aby wyjść 
 ## Wsteczny
 
 Przytrzymaj S, strzałkę w dół lub STOP/R przez 0,75 s po zatrzymaniu. Gdy pojawi się R, trzymaj hamulec, aby cofać (do 18 km/h). Puść, by zwolnić, lub trzymaj gaz, aby wyhamować i ruszyć do przodu.
+
+## Dźwięk
+
+Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć okrzyki kierowcy i napisy. Odtwarzanie głosu korzysta z polskiej syntezy mowy w przeglądarce. Jeżeli w systemie brakuje polskiego głosu, dostępne są napisy.

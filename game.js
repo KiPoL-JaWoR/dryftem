@@ -1,10 +1,11 @@
+import {soundState,soundFrame} from "./sound.js"
 import {chassis,integrate} from './drift.js'
 import {at,delta,circuit,mapDraw} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
 const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos,abs,min,max,exp,PI}=Math,clamp=(x,l,h)=>max(l,min(x,h)),rnd=i=>abs(sin(i*132.92+91)*7531%1)
-let W,H,mode=0,z=0,x=0,v=0,vel=0,angle=0,points=0,chain=0,best=0,keys={},t=0,ac,gain,engine,mute=false,high=false,steer=0
+let W,H,mode=0,z=0,x=0,v=0,vel=0,angle=0,points=0,chain=0,best=0,keys={},t=0,high=false,steer=0
 try{best=+localStorage.dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 try{lapBest=Number(localStorage.aspalLap)||0}catch{}
@@ -29,38 +30,17 @@ function record(){
  best=max(best,Math.floor(points));try{localStorage.dryftem3d=best}catch{}
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
-const track=$('#track'),radio=$('#music')
-let musicOn=true
-try{musicOn=localStorage.dryftemRadio!=='off'}catch{}
-track.volume=.36
-function syncRadio(){
- radio.setAttribute('aria-pressed',String(musicOn))
- if(!musicOn||mode!==1){track.pause();return}
- track.play().catch(err=>{
-  if(err.name==='AbortError'||mode!==1||!musicOn)return
-  musicOn=false;syncRadio();radio.title='Włącz ponownie muzykę (M)'
- })
-}
-radio.onclick=()=>{
- musicOn=!musicOn
- try{localStorage.dryftemRadio=musicOn?'on':'off'}catch{}
- syncRadio()
-}
-function audio(){
- if(!ac&&window.AudioContext){ac=new AudioContext();engine=ac.createOscillator();engine.type='triangle';gain=ac.createGain();gain.gain.value=0;engine.connect(gain).connect(ac.destination);engine.start()}
- ac?.resume();if(gain)gain.gain.value=mode===1&&!mute?.09:0
-}
+const radio=$('#music')
 function state(m){
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
- mode=m;syncRadio();if(!m&&track.currentTime)track.currentTime=0;keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
+ mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JEDŹ  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
- $('#backMenu').hidden=!m;record();if(m===1)audio();else if(gain)gain.gain.value=0
+ $('#backMenu').hidden=!m;record()
 }
 $('#go').onclick=()=>state(1);$('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
-$('#sound').onclick=e=>{mute=!mute;e.currentTarget.setAttribute('aria-pressed',String(!mute));audio()}
 window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
@@ -72,6 +52,7 @@ window.onkeydown=e=>{
  if(!e.repeat){
  if(e.code==='KeyP'||e.code==='Escape'){if(mode)state(mode===1?2:1)}
  if(mode!==1&&['Enter','KeyW','ArrowUp'].includes(e.code))state(1)
+ if(e.code==='KeyN')$('#nextSong').click()
  if(e.code==='KeyM')radio.click();if(e.code==='KeyL')$('#lights').click();if(mode&&e.code==='KeyR')$('#backMenu').click()
  }keys[e.code]=true
 }
@@ -363,7 +344,6 @@ function showTelemetry(){
  $('#score').textContent=Math.floor(points);$('#km').textContent=(max(0,z)/1000).toFixed(2)+' km'
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
- if(engine)engine.frequency.setTargetAtTime(38+(v%9)*9+v*1.35+car.spin*39,ac.currentTime,.065)
 }
 let last=performance.now()
 function loop(now){
@@ -372,6 +352,7 @@ function loop(now){
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h)}
+  soundFrame(carState,dt,trackMode)
   showTelemetry()
  }
  render();requestAnimationFrame(loop)
