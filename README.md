@@ -6,7 +6,7 @@ Układ klasycznej pętli o długości 720 m jest przybliżony i oparty na [schem
 
 ## Trasy
 
-Po naciśnięciu JAZDA wybierz ASPAL Oryginalny, ASPAL Klasyczny lub Sudety. Domyślna pętla ASPAL Oryginalny odwzorowuje grafikę TOR ASPAL TOMASZOWO dostarczoną przez autora projektu. Na potrzeby gry powiększyliśmy pętlę do 920 m. Na plac 96 × 88 m można wjechać przez dwie turkusowe bramy, pierwszą po prawej za startem. Poza pościgami można też zaznaczyć „Start na placu”. Po wyjeździe pomiar czasu wraca przy następnym przejeździe przez linię startu. Szary łącznik jest dekoracyjny. Obie pętle mają osobne rekordy okrążenia.
+Po naciśnięciu JAZDA wybierz ASPAL Oryginalny, ASPAL Klasyczny lub Sudety. Domyślna pętla ASPAL Oryginalny odwzorowuje grafikę TOR ASPAL TOMASZOWO dostarczoną przez autora projektu. Na potrzeby gry powiększyliśmy pętlę do 920 m. Na plac 96 × 88 m można wjechać przez dwie turkusowe bramy, pierwszą po prawej za startem. Poza pościgami można też zaznaczyć „Start na placu”. Po wyjeździe pomiar czasu wraca przy następnym przejeździe przez linię startu. Za szykanami można skręcić w prawo na 85-metrowy łącznik, który wraca na dolną prostą i zamyka krótką pętlę (około 555 m). W lewo biegnie pełna trasa wokół placu. Przejazdy krótką pętlą w kierunku jazdy są liczone osobno, bez zapisu czasu do rekordu. ASPAL Oryginalny i Klasyczny mają osobne rekordy okrążenia.
 
 ## Garaż
 
