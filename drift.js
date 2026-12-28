@@ -4,7 +4,7 @@ const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
 const limit=(n,a,b)=>max(a,min(b,n))
 const mix=(from,to,rate,h)=>from+(to-from)*(1-exp(-rate*h))
 export function chassis(){
- return {speed:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
+ return {speed:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,turns:0,arc:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
 }
 export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  const a=1.28,b=1.42,L=a+b, mass=1280,inertia=2010,g=9.81
@@ -17,7 +17,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)
  // A sustained throttle and steering input can break rear grip at low speed.
  const power=throttle&&!braking&&!hand&&input!==0
- if(power&&input!==c.driveDir){c.hold=0;c.driveDir=input}
+ if(power&&input!==c.driveDir){c.hold=c.arc=c.turns=0;c.driveDir=input}
  c.hold=power?min(1.5,c.hold+h):0
  const tight=power&&c.hold>.52&&(v<10||abs(beta)>.83||c.circle>.4)
  c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
@@ -70,6 +70,14 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  c.yaw=limit(r,-3.6,3.6)
  c.slip=limit(beta,-1.62,1.62)
  c.heading+=c.yaw*h
+ // Count signed world rotation before the road tangent changes.
+ if(c.circle>.01||power&&v<10){
+  c.arc+=c.yaw*h
+  if(abs(c.arc)>=2*Math.PI){
+   c.turns++
+   c.arc-=sign(c.arc)*2*Math.PI
+  }
+ }else c.arc=c.turns=0
  c.spin=mix(c.spin,max(0,drive/rear-.85)+abs(beta)*c.gas+grip*.6,8,h)
  // Each tyre rolls about its own axle. Account for the different turn radii.
  const fwd=c.speed*cos(c.slip), lateral=-c.speed*sin(c.slip)
