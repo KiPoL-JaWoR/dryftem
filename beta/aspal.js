@@ -94,12 +94,20 @@ export function approach(s,margin=0){
  const local=((s%lapLength)+lapLength)%lapLength
  return gates.find(g=>local>=g.s+margin&&local<=g.end-margin)
 }
+// Shared service yard, north of the western esses.
+const yard=[[-112,-88,70,40],[-99,-49,10,39],[-64,-49,10,46]]
 export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
  let c=canvas.getContext('2d')
  c.clearRect(0,0,600,154);c.lineJoin=c.lineCap='round'
- const factor=curve===photo?.208:.675
- const plot=(x,z)=>curve===photo?[300+(x-23)*factor/scale,76+(z+23)*factor/scale]:[300+x*factor/scale,76+z*factor/scale]
+ const factor=curve===photo?.208:.55
+ const plot=(x,z)=>curve===photo?[300+(x-23)*factor/scale,76+(z+23)*factor/scale]:[300+x*factor/scale,97+z*factor/scale]
  function point(i,u=0){let [x,,z]=at(i,u);return plot(x,z)}
+ for(const [x,z,w,h] of yard){
+  const [a,b]=plot(x,z),[r,d]=plot(x+w,z+h)
+  c.fillStyle='#be9055';c.fillRect(a,b,r-a,d-b)
+ }
+ const [gx,gy]=plot(-77,-68)
+ c.fillStyle='#151b25';c.font='bold 14px Arial';c.textAlign='center';c.fillText('G',gx,gy+5)
  if(curve===photo){
   const [a,b]=plot(apron.left,apron.top),[d,e]=plot(apron.right,apron.bottom)
   c.fillStyle='#126961';c.fillRect(a,b,d-a,e-b)
@@ -122,7 +130,7 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
  function xz(i){const [x,,z]=bypass(i);return [x,z]}
  c.lineTo(...(short?plot(...xz(s)):point(s)));c.strokeStyle='#ffae30';c.stroke()
  let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
- const pose=short?bypass(s,offset):free
+ const pose=free||(short?bypass(s,offset):null)
  c.save();c.translate(...(pose?plot(pose[0],pose[2]):point(s,offset)));c.rotate((pose?pose[3]:at(s)[3])+heading)
  c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
 }
@@ -141,7 +149,39 @@ export function circuit(material){
  }
  quad(p(-1,-1,1),p(-1,1,1),p(1,1,1),p(1,-1,1),col,3)
  }
- quad([-235,-.05,-175],[235,-.05,-175],[235,-.05,175],[-235,-.05,175],[.125,.22,.186],-1)
+ quad([-450,-.025,-450],[450,-.025,-450],[450,-.025,450],[-450,-.025,450],[.105,.18,.069],-1)
+ function slab(x,z,w,d,y,col,l){
+  quad([x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d],col,l)
+ }
+ const dirt=[.24,.159,.087]
+ for(const [x,z,w,d] of yard){
+  slab(x-4,z-4,w+8,d+8,-.019,dirt,-2)
+  for(let i=0;i<w;i+=5)for(let j=0;j<d;j+=5)
+   slab(x+i,z+j,Math.min(w-i,5),Math.min(d-j,5),-.003,[.42,.43,.45],0)
+ }
+ for(let i=0;i<10;i++)slab(-108+i*3,-84,.12,6,.003,white,1)
+ for(const x of [-91,-63])for(let i=0;i<60;i++){
+  const arc=(j,r)=>[x+Math.cos(j*Math.PI/30)*r,.004,-65+Math.sin(j*Math.PI/30)*r]
+  if(i%3)quad(arc(i,10),arc(i+1,10),arc(i+1,10.15),arc(i,10.15),white,1)
+ }
+ // Workshop frontage and roller doors.
+ function panel(x,y,z,w,h,col){
+  quad([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],col,3)
+ }
+ panel(-76,0,-88,30,7,dark)
+ panel(-76,6.65,-87.88,30,.32,red)
+ for(let i=0;i<4;i++){
+  const x=-75+i*7.4
+  panel(x,0,-87.94,5.8,4.35,gray)
+  for(let j=1;j<10;j++)panel(x,j*.43,-87.91,5.8,.038,dark)
+  panel(x+.15,3.06,-87.9,5.5,.58,[.15,.23,.28])
+ }
+ for(const x of [-76,-46])quad([x,0,-88],[x,0,-98],[x,7,-98],[x,7,-88],dark,3)
+ panel(-76,0,-98,30,7,dark);slab(-76,-98,30,10,7,dark,3)
+ if(curve===photo)slab(89,-71,104,96,-.02,dirt,-2)
+ for(let i=0;i<lapLength;i+=2)
+  quad(at(i,-11,-.016),at(i,11,-.016),at(i+2,11,-.016),at(i+2,-11,-.016),dirt,-2)
+
  if(curve===photo){
  // Subdivide the slab so the software camera can clip nearby tiles.
  function tile(x,z,w,d,col,h=0){
@@ -171,6 +211,7 @@ export function circuit(material){
  for(let i=0;i<n;i++){
   const a=first+i*length/n,b=first+(i+1)*length/n
   function strip(u,v,h,col,layer){quad(bypass(a,u,h),bypass(a,v,h),bypass(b,v,h),bypass(b,u,h),col,layer)}
+  quad(bypass(a,-11,-.017),bypass(a,11,-.017),bypass(b,11,-.017),bypass(b,-11,-.017),dirt,-2)
   strip(-6,6,-.004,i%4?[.512,.537,.57]:[.49,.514,.55],0)
   for(const k of [-1,1]){
    const [x,,z]=bypass((a+b)/2,k*5.7)
@@ -195,9 +236,7 @@ export function circuit(material){
  band(k*5.33,k*5.5,.004,white);band(k*5.55,k*6,.006,i%4?red:white)
  let a=k*.8+1.6*Math.sin(i*.039)
  band(a,a+.19,.003,gray)
- if(i%10===0){
- block(i,k*6.38,0,.32,.49,.32,[1.6,.33,.06]);block(i,k*6.38,.49,.22,.14,.22,white)
- }
+ 
  if(i%40===0&&k===-1){
  block(i,-8,0,.14,7,.14,dark);block(i,-8,7,.45,.55,2,[.99,1,1])
  }
@@ -234,7 +273,7 @@ export function circuit(material){
    const a=i*2.39996,x=Math.cos(a),z=Math.sin(a)
    // Superellipse around both layouts, including the corners of the eastern loop.
    const k=Math.pow(x**8+z**8,-1/8)
-   const R=k*(curve===photo?228:179),D=k*(curve===photo?112:70)
+   const R=k*(curve===photo?228:179),D=k*119
    tree(x*(R+8*Math.sin(i*9)),z*(D+7*Math.cos(i*13)),8+4*Math.sin(i*17),a)
   }
  }else for(let i=0;i<80;i++){
@@ -245,17 +284,86 @@ export function circuit(material){
  if(material){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- mesh=new T.Mesh(geo,material)
+ mesh=new T.Mesh(geo,material);mesh.frustumCulled=false
+ const board=document.createElement('canvas');board.width=1024;board.height=96
+ const ctx=board.getContext('2d')
+ ctx.fillStyle='#101419';ctx.fillRect(0,0,1024,96)
+ ctx.fillStyle='white';ctx.font='italic 900 51px sans-serif'
+ ctx.fillText('CLASSIC CUSTOMS',115,65)
+ ctx.fillStyle='#ffae35';ctx.fillText('GARAGE  /  ZIOMEK',615,65,390)
+ const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace
+ const logo=new Image()
+ logo.onload=()=>{ctx.drawImage(logo,8,2,92,92);map.needsUpdate=true}
+ logo.src='./ccg.png'
+ const sign=new T.Mesh(new T.PlaneGeometry(19,1.78),new T.MeshBasicMaterial({map}))
+ sign.position.set(-61,5.5,-87.83);mesh.add(sign)
  }
- return {mesh,paint(ctx,cam,W,H){
+ // Bucket the actual paved triangles, including the apron, both links and the bypass.
+ const grid=new Map(),cell=(x,z)=>Math.floor(x/8)+1024*Math.floor(z/8)
+ function index(points,entry,pad=0){
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[2])
+  for(let i=Math.floor((Math.min(...xs)-pad)/8);i<=Math.floor((Math.max(...xs)+pad)/8);i++)
+   for(let j=Math.floor((Math.min(...zs)-pad)/8);j<=Math.floor((Math.max(...zs)+pad)/8);j++){
+    const k=i+j*1024
+    if(!grid.has(k))grid.set(k,[])
+    grid.get(k).push(entry)
+   }
+ }
+ for(const f of faces)if(f.layer===0||f.layer===-2)index(f.pts,f)
+ for(const fn of curve===photo?[at,bypass]:[at]){
+  for(let i=fn===at?0:first;i<(fn===at?lapLength:forkEnd);i+=1){
+   const point=fn(i)
+   index([point],{fn,i,point},6)
+  }
+ }
+ function surface(x,z){
+  const list=grid.get(cell(x,z))
+  let kind=2 // grass, sand or pavement
+  if(!list)return kind
+  for(const f of list){
+   if(!f.pts)continue
+   let pos=false,neg=false
+   for(let i=0;i<4;i++){
+    const a=f.pts[i],b=f.pts[(i+1)%4]
+    const cross=(x-a[0])*(b[2]-a[2])-(z-a[2])*(b[0]-a[0])
+    if(cross>.00001)pos=true
+    if(cross<-.00001)neg=true
+   }
+   if(pos!==neg){if(f.layer===0)return 0;kind=1}
+  }
+  return kind
+ }
+ function rejoin(x,z){
+  let nearest,best=5.8**2
+  for(const e of grid.get(cell(x,z))||[]){
+   if(!e.point)continue
+   const d=(x-e.point[0])**2+(z-e.point[2])**2
+   if(d<best){best=d;nearest=e}
+  }
+  if(!nearest)return
+  const {fn,i}=nearest
+  let q=i
+  for(let j=0;j<6;j++){
+   const [X,,Z,a]=fn(q)
+   const along=(x-X)*Math.sin(a)-(z-Z)*Math.cos(a)
+   if(Math.abs(along)<.001)break
+   q+=along
+  }
+  const [X,,Z,a]=fn(q),u=(x-X)*Math.cos(a)+(z-Z)*Math.sin(a)
+  const p=fn(q,u)
+  if(Math.abs(u)>5.7||Math.hypot(p[0]-x,p[2]-z)>.015)return
+  if(fn===bypass&&(q<first||q>forkEnd))return
+  return [(q+lapLength)%lapLength,u,fn===bypass]
+ }
+ return {mesh,surface,rejoin,paint(ctx,cam,W,H){
  let yaw=-cam.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw),pitch=cam.rotation.x,cp=Math.cos(pitch),sp=Math.sin(pitch),F=H*.5/Math.tan(cam.fov*Math.PI/360)
  let sky=ctx.createLinearGradient(0,0,0,H*.51);sky.addColorStop(0,'#061327');sky.addColorStop(.7,'#405f87');sky.addColorStop(1,'#ffb48c')
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)
  let hy=H*.5+F*Math.tan(pitch)
- ctx.fillStyle='#223c39';ctx.fillRect(0,hy,W,H)
+ ctx.fillStyle='#334826';ctx.fillRect(0,hy,W,H)
  let list=[]
  for(let face of faces){
- if(face.layer<0)continue
+ if(face.layer===-1)continue
  let dx=face.x-cam.position.x,dz=face.z-cam.position.z,d=dx*sn-dz*cs
  if(d< -9||d>185||Math.abs(dx*cs+dz*sn)>d*W/F*.5+14)continue
  list.push({face,d})

@@ -28,17 +28,39 @@ export function effects(scene,g,camera,cpu){
   }
   return canvas
  })
+ let grit=[],kick=0
  let particles=[],marks=[],last=null,burn=0,emit=0,index=0
  const mat=new T.MeshBasicMaterial({color:0x101217,transparent:true,opacity:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  const strips=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),mat,900),tmp=new T.Object3D()
  strips.count=0;strips.frustumCulled=false
  if(!cpu)scene.add(strips)
- function reset(){particles=[];marks=[];last=null;burn=index=emit=strips.count=0}
+ function reset(){grit=[];kick=0;particles=[];marks=[];last=null;burn=index=emit=strips.count=0}
  function update(dt,pose,c,quality,fire,rev){
   let [X,,Z,a]=pose
   burn=fire?.16:max(0,burn-dt)
-  const slide=c.drifting||c.circle>.32||c.lock>.6&&c.speed>3
+  const slide=!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&c.speed>3)
   const p=[-1,1].map(side=>[X+.8*side*cos(a)-1.37*sin(a),Z+.8*side*sin(a)+1.37*cos(a)])
+  // Ballistic grains and a slower dust wake, emitted only at unpaved contact patches.
+  kick-=dt
+  if(c.sandMask&&c.speed>.45&&kick<=0){
+   kick=.042/(1+.24*(quality||1))
+   const speed=min(1,c.speed/17+.32*abs(c.slip)),dir=a-c.slip+(c.reverse?PI:0)
+   for(let i=0;i<4;i++){
+    if(!(c.sandMask&(1<<i)))continue
+    const side=i%2?1:-1,back=i<2?1.37:-1.27
+    const x=X+.8*side*cos(a)-back*sin(a),z=Z+.8*side*sin(a)+back*cos(a)
+    for(let j=0;j<2+speed*(quality||1);j++){
+     const out=side*(.65+random()*2.9),trail=(.7+random()*4)*speed
+     grit.push({x,z,y:.07,age:0,dx:out*cos(a)-trail*sin(dir),dz:out*sin(a)+trail*cos(dir),
+      vy:(1.3+random()*3.2)*(.42+.58*speed),dust:j===0,green:c.grass>.5&&j===1})
+    }
+   }
+  }
+  for(const b of grit){
+   b.x+=b.dx*dt;b.z+=b.dz*dt;b.age+=dt
+   b.y+=dt*(b.dust?.72:b.vy);b.vy-=dt*12
+  }
+  grit=grit.filter(b=>b.y>0&&b.age<.78)
   if(slide&&last){
    for(let j=0;j<2;j++){
     const [x,z]=last[j],[u,v]=p[j],d=Math.hypot(u-x,v-z)
@@ -115,6 +137,22 @@ export function effects(scene,g,camera,cpu){
     }
    }
    g.globalCompositeOperation='source-over'
+   for(const b of grit){
+    const hit=project(b.x,b.y,b.z)
+    if(!hit)continue
+    const [x,y,k]=hit
+    if(k>H*.83)continue
+    const wet=weather==='rain',fade=1-b.age/.78
+    if(b.dust){
+     glow(hit,.33+b.age*1.55,wet?'#342315':'#5c412a',fade*(wet?.19:.45),.72)
+    }else{
+     const r=min(5,max(1,k*(wet?.044:.028)))
+     g.globalAlpha=fade
+     g.fillStyle=b.green?'#455022':wet?'#241911':'#392819'
+     g.fillRect(x,y,r,r*1.28)
+    }
+   }
+   g.globalAlpha=1
    for(const p of particles){
     const screen=project(p.x,p.y,p.z)
     if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/1.65));continue}

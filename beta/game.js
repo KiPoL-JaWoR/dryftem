@@ -4,7 +4,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate,tunes,builds} from './drift.js'
-import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,apron,portal,gates,approach} from './aspal.js'
+import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -335,27 +335,30 @@ function spawnLot(){
   lot=[141,0,1,0];untimed=true
  }
 }
-function moveLot(distance,bearing,car){
- const X=lot[0]+distance*sin(bearing),Z=lot[2]-distance*cos(bearing)
- let low=apron.top+1,high=apron.bottom-1
- let left=apron.left+1,right=apron.right-1
- for(const gate of gates){
-  const q=portal(gate),south=gate.side>0
-  if(south?lot[2]>high:lot[2]<low){left=q.left+.5;right=q.right-.5}
-  if((X<q.left+.5||X>q.right-.5)&&!(south?lot[2]>high:lot[2]<low))continue
-  if(south)high=q.edge
-  else low=q.edge
-  if((Z-q.edge)*gate.side>=0){
-   z=laps*lapLength+gate.mid+(q.X-clamp(X,q.left+.5,q.right-.5))*gate.side
-   x=(q.axis-Z)*gate.side
-   lot=null
-   return
+// Once outside a ribbon, integrate in world space until a lane is under the car again.
+function moveLot(distance,bearing){
+ lot[0]+=distance*sin(bearing);lot[2]-=distance*cos(bearing)
+ lotDistance+=Math.abs(distance)
+ const join=stage.rejoin(lot[0],lot[2])
+ if(!join)return
+ const [s,u,branch]=join
+ base=laps*lapLength
+ shift+=z-(base+s)
+ z=base+s;x=u;short=branch;lot=null
+}
+function sampleGround(car){
+ const [X,,Z,a]=lot||lane(z,x),yaw=a+car.heading
+ const cs=cos(yaw),sn=sin(yaw)
+ let mask=0,count=0,grass=0
+ for(let i=0;i<4;i++){
+  const side=i%2?.8:-.8,back=i<2?1.37:-1.27
+  const kind=stage.surface(X+side*cs-back*sn,Z+side*sn+back*cs)
+  if(kind===2)grass++
+  if(kind){
+   mask|=1<<i;count++
   }
  }
- const u=clamp(X,left,right),w=clamp(Z,low,high)
- lotDistance+=Math.hypot(u-lot[0],w-lot[2])
- if(u!==X||w!==Z)car.speed=Math.max(0,car.speed-5*Math.abs(distance))
- lot[0]=u;lot[2]=w
+ car.sandMask=mask;car.sand=count/4;car.grass=grass/4
 }
 let short=false,base=0,shift=0,shortLaps=0,checkpoint=false
 const trail=[]
@@ -403,7 +406,7 @@ function describe(){
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  const accessible=route==='original'&&!chasing()
  $('#lotChoice').hidden=!accessible
- if(accessible&&race.value==='free')$('#info').textContent=lotStart.checked?'Start na placu. Przez turkusowe bramy wrócisz na tor.':'Po szykanach skręć w prawo na krótką pętlę lub jedź w lewo wokół placu.'
+ if(trackMode&&race.value==='free')$('#info').textContent='G na mapie to garaż Ziomka. Możesz zjechać na pobocze. Po wyjeździe poza tor pomiar wróci od linii startu.'
  $('#rule').textContent=$('#info').textContent
  if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
@@ -459,8 +462,8 @@ function driveFrame(dt){
  vfx.update(dt,carPose,car,fx[13]?graphics.state.particles:0,fire,false)
  const police=chasing()
  if(police){
-  const result=unit.update(dt,z+shift,x,v)
-  unit.mirror(z+shift,x)
+  const result=unit.update(dt,z+shift,x,v,lot)
+  unit.mirror(z+shift,x,lot?carPose:null)
   $('#distance').textContent=Math.ceil(60-runtime)+' s  ·  '+Math.round(unit.gap)+' m'+(unit.risk>0?' · GAZ!':'')
   $('#danger').style.width=unit.risk*100+'%'
   if(result){finish(result);return}
@@ -502,7 +505,7 @@ function renderCircuit(){
  overlay(X,Z,yaw+angle)
  if(mode===1){
  mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
- $('#clock').textContent=lot?'PLAC DRIFTU':short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
+ $('#clock').textContent=lot?(carState.off?'POBOCZE':lot[0]<0?'U ZIOMKA':'PLAC DRIFTU'):short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
  $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
@@ -597,14 +600,17 @@ function step(dt){
  const oldZ=z,road=lot?0:roadAngle(z)
  const before=car.turns
  const surface=weather()
- integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1,activeCar,realistic)
+ const loose=car.sand||0,turf=car.grass||0
+ const grip=({rain:.75,snow:.57,fog:.94})[surface]||1
+ const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
+ integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
  v=car.speed;vel=v*sin(travel)
  // In track coordinates, the inside and outside of a corner have different lengths.
  if(lot){
-  moveLot(dt*v,travel,car)
+  moveLot(dt*v,travel)
   vel=0
  }else if(trackMode){
   const k=delta(roadAngle(z+.65),roadAngle(z-.65))/1.3
@@ -615,8 +621,8 @@ function step(dt){
    takeFork()
    if(short&&z-base>622&&z-base<660)untimed=true
   }
-  if(route==='original'&&!short&&!chasing()&&x>=5&&approach(z,.51)){
-   lot=at(z,x);lot[3]=0;untimed=true;x=0;vel=0
+  if(abs(x)>6||(route==='original'&&!short&&x>=5&&approach(z,.51))){
+   lot=lane(z,x);lot[3]=0;untimed=true;x=0;vel=0;short=false;checkpoint=false
   }
   if(z>=(laps+1)*lapLength){
    checkpoint=false
@@ -640,10 +646,14 @@ function step(dt){
  car.cam-=change
  const cameraError=delta(car.heading-car.slip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.circle)**3
- const edge=trackMode?5.22:3.88,off=!lot&&abs(x)>edge
+ if(trackMode){
+  sampleGround(car)
+  car.speed*=exp(-dt*.105*car.sand)
+ }
+ const edge=3.88,off=trackMode?car.sand>0:abs(x)>edge
  const lost=abs(car.slip)>1.21||(!lot&&abs(travel)>1.63)
- if(off){
-  car.speed*=exp(-dt*(trackMode?1.13:1.75))
+ if(off&&!trackMode){
+  car.speed*=exp(-dt*1.75)
   const side=Math.sign(x)
   if(abs(x)>edge+.46){
    // Only absorb the outward component at the boundary. Never realign the car.
@@ -656,7 +666,7 @@ function step(dt){
  }
  angle=car.heading;steer=car.steering/(realistic?.84:.69);v=car.speed
  const slip=abs(car.slip)
- car.drifting=!car.reverse&&!off&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
+ car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
  if(car.drifting)points+=dt*v*slip*car.multi*6
@@ -668,7 +678,7 @@ function showTelemetry(){
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
- $('#score').textContent=Math.floor(points);$('#km').textContent=((lot?lotDistance:max(0,z+shift))/1000).toFixed(2)+' km'
+ $('#score').textContent=Math.floor(points);$('#km').textContent=((max(0,z+shift)+lotDistance)/1000).toFixed(2)+' km'
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }

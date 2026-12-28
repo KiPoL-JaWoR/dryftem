@@ -28,7 +28,12 @@ function normals() {
 }
 const vertexShader = `
 varying vec3 col,w;
-void main(){w=position;col=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+void main(){
+ w=position;col=color;
+ // The ground follows the camera while grain remains fixed in world coordinates.
+ if(position.y<-.024)w.xz+=floor(cameraPosition.xz/50.)*50.;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+}
 `
 const fragmentShader = `
 varying vec3 col,w;
@@ -87,6 +92,11 @@ void main(){
    pool=smoothstep(.56,.78,wear)*wet;
    float mottling=(wear-.5)*.32+(patches-.68)*.22+(aggregate.a-.5)*.5;
    base*=mix(.32,.54,night)*(1.+fx[0]*mottling)*(1.-wet*.26-pool*.21);
+ }
+ if(concrete>.5&&w.y<-.015){
+   base*=.74+fx[0]*((patches-.7)*.38+(aggregate.a-.5)*.8);
+   float trail=-dot(P,front),width=abs(dot(P,vec3(-front.z,0.,front.x)));
+   base*=1.-.7*(1.-smoothstep(.72,1.29,width))*(1.-smoothstep(1.7,2.52,abs(trail)));
  }
  float diff=max(0.,dot(N,sun));
  vec3 color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76)*mix(.19,1.35,night)*(1.+wet*.55));
@@ -241,7 +251,7 @@ export function winter(scene, camera, renderer, settings) {
       U.turn.value = angle
 
       const showSnow = !track && !!fx[8],
-        showSpray = !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2)
+        showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2)
       spray.material.opacity = track ? 0.22 : 0.57
       if (showSpray) {
         const count = settings.get('particles') * 90
