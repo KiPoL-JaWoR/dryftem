@@ -1,6 +1,6 @@
 import { integrate, chassis, tunes } from '../drift.js'
 import assert from 'node:assert/strict'
-for (let id = 0; id < 6; id++) {
+for (let id = 0; id < tunes.length; id++) {
   let c = chassis()
   const run = (
     n,

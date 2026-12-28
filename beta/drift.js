@@ -14,7 +14,8 @@ export const tunes=[
  {hp:420,mass:1390,inertia:2130,thrust:10100,grip:1.02,rack:1.04,response:7.8,spin:1.17,feel:'Ostry gaz i szybka kontra'},
  {hp:192,mass:1495,inertia:2680,thrust:6230,grip:1.06,rack:.92,response:4.2,spin:.89,feel:'Cięższy, łagodny na gazie'},
  {hp:320,mass:1305,inertia:1910,thrust:8790,grip:.99,rack:1.09,response:5.7,spin:1.16,feel:'Szerszeń Mańka'},
- {hp:360,mass:1440,inertia:2310,thrust:9100,grip:1.05,rack:1.02,response:5,spin:1.02,feel:'Gałka i automat'}
+ {hp:360,mass:1440,inertia:2310,thrust:9100,grip:1.05,rack:1.02,response:5,spin:1.02,feel:'Gałka i automat'},
+ {hp:250,mass:1300,inertia:2020,thrust:7000,grip:1.02,rack:1.08,response:6.1,spin:1.07,feel:'Szybka kontra'}
 ]
 export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0,real=false,clutch=false){
  const tune=tunes[id],{mass,inertia}=tune
@@ -138,5 +139,6 @@ export const builds=[
  {hp:780,base:2.73,front:.52,lag:6.5,feel:'Agresywne doładowanie'},
  {hp:580,base:2.70,front:.49,lag:4.7,feel:'Cięższy tył, płynny gaz'},
  {hp:320,base:2.73,front:.52,lag:4.9,feel:'Szerszeń Mańka'},
- {hp:600,base:2.73,front:.51,lag:5.1,feel:'Gałka i automat'}
+ {hp:600,base:2.73,front:.51,lag:5.1,feel:'Gałka i automat'},
+ {hp:400,base:2.70,front:.53,lag:6.2,feel:'Płynne oddawanie mocy'}
 ]

@@ -54,6 +54,15 @@ const cars = [
     golf: true,
     brand: 'Volkswagen',
   },
+  {
+    id: 'e36_skrzatu',
+    owner: 'Skrzatu',
+    name: 'E36 Kameleon',
+    paint: 0x07ad94,
+    label: 'Kameleon',
+    plate: 'SKRZATU',
+    chameleon: true,
+  },
 ]
 
 // Array order is part of the save format and physics lookup.

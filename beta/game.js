@@ -130,7 +130,7 @@ window.onkeydown=e=>{
  }
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
- if(!e.repeat&&/^Digit[1-6]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&/^Digit[1-7]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
@@ -857,6 +857,10 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
  if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0&&!mat.side)continue
  N.fromBufferAttribute(geo.attributes.normal,idx[i]).transformDirection(o.matrixWorld)
  let k=Math.max(0,N.dot(light)),color=mat.color.clone()
+ if(mat.userData.chameleon){
+  const edge=1-abs(N.dot(cam.position.clone().sub(car.position).normalize()))
+  color.set(0x08bd98).lerp(new T.Color(0x2454ee),clamp((edge-.08)/.42,0,1)).lerp(new T.Color(0xd722cc),clamp((edge-.42)/.43,0,1))
+ }
  if(!mat.isMeshBasicMaterial)color.multiplyScalar(.47+.84*k)
  if(mat.metalness>.48){let r=.009+.092*k*k;color.r+=r*.48;color.g+=r*.72;color.b+=r}
  faces.push({a,b,c,depth:(rimDepth??(a[2]+b[2]+c[2]))-(nearWheel?.009:0)-(mat.isMeshBasicMaterial&&o.position.z*eye.z>1?(mat.map?.024:.016):0),color:color.getStyle(),map:mat.map,i,pts})

@@ -22,6 +22,7 @@
 <button><span>4</span>E36 Touring<em>Srebrny · Zuzmat</em></button>
 <button><span>5</span>E46 Compact T<em>Maniek</em></button>
 <button><span>6</span>VW Golf IV<em>Japczan</em></button>
+<button><span>7</span>E36 Kameleon<em>Skrzatu</em></button>
 </div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
@@ -30,7 +31,7 @@
 <dialog id="workshop" aria-label="U Ziomka">
 <canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
 <div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
-<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
+<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="visit">WIZYTA WÓJTA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
 </dialog><dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / BETA</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
 <div id="carTune"></div><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option><option value="maniek">Maniek</option><option value="japczan">Japczan</option></select>
@@ -283,4 +284,13 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 #summerReplay{width:100%;padding:10px;font:700 13px monospace;color:#ffc058}
 </style>
 <dialog id="summer" aria-label="Letnie intro #DRYFTEM"><canvas id="ocean"></canvas><button id="summerSkip" autofocus>POMIŃ ❯❯</button><button id="summerMute">DŹWIĘK WŁ.</button></dialog>
-<audio id="summerScore" preload="auto" src="./summer.mp3"></audio><audio id="track"  preload="none"></audio><script type="importmap">{"imports":{"./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f9e3553869","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=4cfe009431","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1c85bde540","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=2556a8ef34","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=673ea11d54","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=1d089c1288"></script></html>
+<audio id="summerScore" preload="auto" src="./summer.mp3"></audio><audio id="track"  preload="none"></audio><style>
+#garage button:nth-child(7){border-bottom:3px solid transparent;background:linear-gradient(#0b1730,#0a1225) padding-box,linear-gradient(100deg,#13e79d,#558dff,#dd3eed) border-box}
+#garage button:nth-child(7) em:before{background:linear-gradient(120deg,#13e79d,#558dff,#dd3eed)}
+#garage button:nth-child(7)[aria-pressed=true]{background:linear-gradient(110deg,#56fbc4,#73c5ff,#f197f6);color:#08132b}
+#garage button:nth-child(7)[aria-pressed=true] em{color:#08132b}
+@media(min-height:551px){#garage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(52vw,620px)}#garage button{width:auto;min-width:0}#garage button:nth-child(7){grid-column:span 2}}
+@media(orientation:portrait){#garage{width:94vw;right:3vw;bottom:2vh;grid-template-columns:repeat(4,minmax(0,1fr))}#garage button{padding:3px;font-size:clamp(10px,2.4vw,14px)}#garage button em{font-size:clamp(8px,2vw,11px);white-space:normal}}
+@media(max-height:550px) and (orientation:landscape){#garage{grid-template-columns:repeat(7,minmax(0,1fr))}#garage button{white-space:normal}}
+#workshop #visit{color:#86ffe0;border-color:#65d5bf}
+</style><script type="importmap">{"imports":{"./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f9e3553869","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=d0fdd8aedc"></script></html>

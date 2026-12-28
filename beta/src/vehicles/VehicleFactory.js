@@ -59,6 +59,19 @@ export class VehicleFactory {
     const paint = mats.createPaint(model.paintConfig),
       glass = mats.createGlass(),
       rubber = mats.createTire()
+    if (model.chameleon) {
+      // Interference pigment changes colour with the angle to the panel, not with time.
+      paint.userData.chameleon = true
+      paint.customProgramCacheKey = () => 'e36-shift-v1'
+      paint.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `
+          float edge = 1.0 - clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0);
+          diffuseColor.rgb = mix(vec3(.006,.52,.33), vec3(.022,.14,.78), smoothstep(.08,.50,edge));
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.62,.013,.59),smoothstep(.42,.85,edge));
+          #include <lights_physical_fragment>
+        `)
+      }
+    }
     const silver = mats.createRim(model.turbo ? 0x959daa : 0xd5dae1),
       trim = mats.material({ color: 0x242731, roughness: 0.43 })
     const rotor = mats.createBrakeDisc(),
