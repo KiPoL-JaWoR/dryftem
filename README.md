@@ -48,4 +48,4 @@ Przytrzymaj S, strzałkę w dół lub STOP/R przez 0,75 s po zatrzymaniu. Gdy po
 
 ## Dźwięk
 
-Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć okrzyki kierowcy i napisy. Odtwarzanie głosu korzysta z polskiej syntezy mowy w przeglądarce. Jeżeli w systemie brakuje polskiego głosu, dostępne są napisy.
+Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć okrzyki kierowcy i napisy. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Gdy przeglądarka nie obsługuje polskiego głosu, gra używa lokalnej syntezy meSpeak. W opcjach można wymusić ten tryb lub przetestować głos. Kod syntezatora i licencja znajdują się w [speech-worker.js](speech-worker.js) i [speech-license.txt](speech-license.txt).
