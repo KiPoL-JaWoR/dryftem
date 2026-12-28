@@ -3,7 +3,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate,tunes} from './drift.js'
-import {at,delta,circuit,mapDraw,useOriginal} from './aspal.js'
+import {at,delta,circuit,mapDraw,useOriginal,lapLength,apron,portal,gates,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -171,9 +171,10 @@ function selectRoute(id){
   }
   stage=stages.get(id)
   if(stage.mesh)stage.mesh.visible=true
-  lapKey=original?'aspalOriginalLap':'aspalLap'
+  lapKey=original?'aspal920Lap':'aspalLap'
   lapBest=0
   try{lapBest=Number(localStorage[lapKey])||0}catch{}
+  $('#preview div').textContent=lapLength+' M  /  BETON  /  12 M'
   mapDraw($('#layout'),0)
   mapDraw($('#routeMap'),0)
  }
@@ -296,6 +297,35 @@ const race=$('#race'),sky=$('#weather'),introBox=$('#introOn')
 const chasing=()=>race.value==='police'||race.value==='night'
 const weather=()=>race.value==='night'?'night':sky.value
 let intro=-1,runtime=0,turnSum=0,wasGas=false,fireDelay=0
+let lot=null,untimed=false,lotDistance=0
+const lotStart=$('#lotStart')
+function spawnLot(){
+ if(route==='original'&&!chasing()&&lotStart.checked){
+  lot=[141,0,1,0];untimed=true
+ }
+}
+function moveLot(distance,bearing,car){
+ const X=lot[0]+distance*sin(bearing),Z=lot[2]-distance*cos(bearing)
+ let low=apron.top+1,high=apron.bottom-1
+ let left=apron.left+1,right=apron.right-1
+ for(const gate of gates){
+  const q=portal(gate),south=gate.side>0
+  if(south?lot[2]>high:lot[2]<low){left=q.left+.5;right=q.right-.5}
+  if((X<q.left+.5||X>q.right-.5)&&!(south?lot[2]>high:lot[2]<low))continue
+  if(south)high=q.edge
+  else low=q.edge
+  if((Z-q.edge)*gate.side>=0){
+   z=laps*lapLength+gate.mid+(q.X-clamp(X,q.left+.5,q.right-.5))*gate.side
+   x=(q.axis-Z)*gate.side
+   lot=null
+   return
+  }
+ }
+ const u=clamp(X,left,right),w=clamp(Z,low,high)
+ lotDistance+=Math.hypot(u-lot[0],w-lot[2])
+ if(u!==X||w!==Z)car.speed=Math.max(0,car.speed-5*Math.abs(distance))
+ lot[0]=u;lot[2]=w
+}
 const road=(s,u)=>trackMode?at(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,road,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
 for(const box of [introBox,$('#sirenOn')]){
@@ -311,11 +341,15 @@ function describe(){
  race.value==='donuts'?'Masz 60 s na pełne obroty. Trzymaj gaz i skręt.':
  race.value==='drift'?'Zdobądź jak najwięcej punktów za drift w 60 sekund.':
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
+ const accessible=route==='original'&&!chasing()
+ $('#lotChoice').hidden=!accessible
+ if(accessible&&race.value==='free')$('#info').textContent=lotStart.checked?'Start na placu. Przez turkusowe bramy wrócisz na tor.':'Za startem skręć w prawo na plac przy turkusowych strzałkach.'
  $('#rule').textContent=$('#info').textContent
  $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
-race.onchange=sky.onchange=describe
+lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
+ lot=null;untimed=false;lotDistance=0
  unit.reset();vfx.reset();intro=-1;runtime=turnSum=fireDelay=0;wasGas=false
  $('#finish').hidden=$('#opening').hidden=true
  document.body.classList.remove('intro')
@@ -324,7 +358,7 @@ function resetRound(){
 }
 function startRound(){
  if(mode===2){state(1);return}
- resetRound()
+ resetRound();spawnLot()
  if(!introBox.checked){state(1);return}
  intro=0;mode=3;keys={};document.body.classList.add('intro')
  $('#opening').hidden=false;$('#sceneTitle').textContent=''
@@ -336,7 +370,7 @@ function launch(){
  const held=keys;state(1);keys=held
 }
 $('#skip').onclick=launch
-$('#retry').onclick=()=>{$('#backMenu').click();state(1)}
+$('#retry').onclick=()=>{$('#backMenu').click();spawnLot();state(1)}
 $('#exitRace').onclick=()=>$('#backMenu').click()
 function finish(msg){
  state(4)
@@ -350,12 +384,12 @@ function driveFrame(dt){
   intro+=dt;ignition(intro)
   const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(route==='original'?'ASPAL ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
   if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
-  vfx.update(dt,road(0,0),car,profile,false,intro>3.32&&intro<4.4)
+  vfx.update(dt,lot||road(0,0),car,profile,false,intro>3.32&&intro<4.4)
   if(intro>=8.1)launch()
   return
  }
  runtime+=dt
- const carPose=road(z,x);carPose[3]+=angle
+ const carPose=lot?lot.slice():road(z,x);carPose[3]+=angle
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW')
  fireDelay-=dt
  const fire=wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
@@ -390,7 +424,7 @@ function overlay(X,Z,a){
 }
 
 function renderCircuit(){
- const [X,,Z,yaw]=at(z,x),heading=yaw+carState.cam
+ const [X,,Z,yaw]=lot||at(z,x),heading=yaw+carState.cam
  let back=(W<H?6.6:5.7)+carState.circle*1.15
  camera.rotation.order='YXZ'
  camera.position.set(X-back*sin(heading),2.65+carState.circle*2.15,Z+back*cos(heading))
@@ -406,9 +440,9 @@ function renderCircuit(){
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
  if(mode===1){
- mapDraw($('#minimap'),(z%720+720)%720,x,angle)
- $('#clock').textContent='OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
- $('#pb').textContent=lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*720-z)+' m'
+ mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot)
+ $('#clock').textContent=lot?'PLAC DRIFTU':untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
+ $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
 function render(){
@@ -493,7 +527,7 @@ function step(dt){
  const input=steeringPointer!==null?analog:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW'),brake=keys.KeyS||keys.ArrowDown||heldPedal('KeyS'),car=carState
  
- const oldZ=z,road=roadAngle(z)
+ const oldZ=z,road=lot?0:roadAngle(z)
  const before=car.turns
  const surface=weather()
  integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1,activeCar)
@@ -502,29 +536,39 @@ function step(dt){
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
  v=car.speed;vel=v*sin(travel)
  // In track coordinates, the inside and outside of a corner have different lengths.
- if(trackMode){
+ if(lot){
+  moveLot(dt*v,travel,car)
+  vel=0
+ }else if(trackMode){
   const k=delta(roadAngle(z+.65),roadAngle(z-.65))/1.3
   z+=dt*v*cos(travel)/clamp(1-k*x,.48,1.65)
   x+=vel*dt
-  if(z>=(laps+1)*720){
+  if(route==='original'&&!chasing()&&x>=5&&approach(z,.51)){
+   lot=at(z,x);lot[3]=0;untimed=true;x=0;vel=0
+  }
+  if(z>=(laps+1)*lapLength){
+   if(untimed){
+    z-=lapLength;untimed=false;lapTime=lastLap=0
+   }else{
    laps++
-   const over=dt*(z%720)/(z-oldZ)
+   const over=dt*(z%lapLength)/(z-oldZ)
    lastLap=lapTime-over;lapTime=over
    if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage[lapKey]=lapBest}catch{}}
+   }
   }
  }else{
   const path=road+travel
   z+=dt*v*cos(path)
   x+=v*sin(path)*dt+center(oldZ)-center(z)
  }
- const change=delta(roadAngle(z),road)
+ const change=delta(lot?0:roadAngle(z),road)
  car.heading-=change
  // Hold the view during a donut, then smoothly follow the car again.
  car.cam-=change
  const cameraError=delta(car.heading-car.slip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.circle)**3
- const edge=trackMode?5.22:3.88,off=abs(x)>edge
- const lost=abs(car.slip)>1.21||abs(travel)>1.63
+ const edge=trackMode?5.22:3.88,off=!lot&&abs(x)>edge
+ const lost=abs(car.slip)>1.21||(!lot&&abs(travel)>1.63)
  if(off){
   car.speed*=exp(-dt*(trackMode?1.13:1.75))
   const side=Math.sign(x)
@@ -539,7 +583,7 @@ function step(dt){
  }
  angle=car.heading;steer=car.steering/.69;v=car.speed
  const slip=abs(car.slip)
- car.drifting=!car.reverse&&!off&&slip>.16&&slip<1.09&&abs(travel)<.85&&v>6&&abs(car.yaw)<2.45
+ car.drifting=!car.reverse&&!off&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
  if(car.drifting)points+=dt*v*slip*car.multi*6
@@ -551,7 +595,7 @@ function showTelemetry(){
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
- $('#score').textContent=Math.floor(points);$('#km').textContent=(max(0,z)/1000).toFixed(2)+' km'
+ $('#score').textContent=Math.floor(points);$('#km').textContent=((lot?lotDistance:max(0,z))/1000).toFixed(2)+' km'
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
@@ -575,7 +619,7 @@ function software(){
  if(trackMode){
  stage.paint(ctx,camera,W,H)
  if(!inside||intro>=0){
- let [cx,,cz]=at(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
+ let [cx,,cz]=lot||at(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
  ctx.fillStyle='#061024ab';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,Focal()*.24,Focal()*.07,0,0,PI*2);ctx.fill()
  if(unit.car.visible&&unit.car.position.clone().applyMatrix4(camera.matrixWorldInverse).z< -2.7)drawFallbackCar(ctx,unit.car,camera,W,H,true)
  drawFallbackCar(ctx,fallbackCar)
@@ -655,7 +699,7 @@ function software(){
 }
 function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
  if(!police){
- if(trackMode){let [X,,Z,yaw]=at(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
+ if(trackMode){let [X,,Z,yaw]=lot||at(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
  car.userData.update(carState,brakeLights(),1)
  }

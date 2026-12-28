@@ -3,14 +3,14 @@ import * as T from './three.js'
 const pts=[[740,560],[586,560],[388,554],[350,548],[308,520],[259,498],[220,506],[176,529],[125,534],[88,515],[74,479],[87,443],[119,432],[181,462],[264,432],[304,449],[348,484],[383,491],[430,443],[465,444],[530,490],[567,495],[604,470],[635,431],[684,411],[757,405],[871,405],[900,413],[906,446],[906,523],[897,552],[862,560]]
 // Centreline traced in the supplied ASPAL Tomaszowo artwork, clockwise from the lower straight.
 const original=[
- [1530,1149],[1280,1149],[1030,1143],[820,1135],[749,1131],[710,1118],
+ [1960,1149],[1710,1149],[1460,1149],[1280,1149],[1030,1143],[820,1135],[749,1131],[710,1118],
  [663,1076],[600,1037],[535,1020],[475,1028],[403,1069],[338,1094],[278,1099],
  [222,1087],[178,1054],[154,1007],[154,951],[173,911],[206,888],[252,885],
  [297,902],[343,932],[389,947],[440,933],[491,902],[543,884],[596,895],
  [650,933],[708,985],[758,1008],[804,1000],[839,963],[878,915],[920,900],
  [967,914],[1021,959],[1077,1002],[1131,1022],[1186,1007],[1233,968],[1276,912],
- [1317,885],[1364,866],[1448,832],[1540,827],[1710,826],[1794,828],
- [1831,841],[1852,872],[1855,930],[1855,1048],[1849,1101],[1825,1137],[1782,1149]
+ [1317,885],[1360,844],[1380,760],[1399,638],[1440,571],[1530,571],[1710,571],[1960,571],[2040,571],
+ [2104,610],[2124,693],[2124,1012],[2105,1109],[2062,1143],[2020,1149]
 ]
 function spline(points,cx,cy,closed=true){
  const path=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x-cx,0,y-cy)),closed)
@@ -19,36 +19,60 @@ function spline(points,cx,cy,closed=true){
 }
 const classic=spline(pts,490,490),photo=spline(original,1004,987)
 const link=spline([[1317,885],[1360,904],[1393,955],[1401,1015],[1384,1064],[1348,1091],[1294,1103],[1242,1102],[1170,1128],[1090,1145]],1004,987,false)
+export let lapLength=720
 let curve,scale
 export function useOriginal(enabled){
+ lapLength=enabled?920:720
  curve=enabled?photo:classic
- scale=720/curve.getLength()
+ scale=lapLength/curve.getLength()
 }
 useOriginal(false)
 export function at(s,u=0,y=0){
- const t=((s%720)+720)%720/720,p=curve.getPointAt(t).multiplyScalar(scale),f=curve.getTangentAt(t)
+ const t=((s%lapLength)+lapLength)%lapLength/lapLength,p=curve.getPointAt(t).multiplyScalar(scale),f=curve.getTangentAt(t)
  return [p.x-u*f.z,y,p.z+u*f.x,Math.atan2(f.x,-f.z)]
 }
 export function delta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
-export function mapDraw(canvas,s,offset=0,heading=0){
+// Two level approaches to the infield, in world metres.
+export const apron={left:93,right:189,top:-67,bottom:21}
+export const gates=[
+ {s:8,end:68,mid:38,side:1},
+ {s:714,end:760,mid:737,side:-1}
+]
+export function portal(g){
+ const [X,,Z]=at(g.mid),half=(g.end-g.s)/2
+ return {left:X-half,right:X+half,edge:Z-g.side*5,axis:Z,X}
+}
+export function approach(s,margin=0){
+ const local=((s%lapLength)+lapLength)%lapLength
+ return gates.find(g=>local>=g.s+margin&&local<=g.end-margin)
+}
+export function mapDraw(canvas,s,offset=0,heading=0,free=null){
  let c=canvas.getContext('2d')
  c.clearRect(0,0,600,154);c.lineJoin=c.lineCap='round'
- const factor=curve===photo?.318:.675
- function point(i,u=0){let [x,,z]=at(i,u);return [300+x*factor/scale,76+z*factor/scale]}
+ const factor=curve===photo?.208:.675
+ const plot=(x,z)=>curve===photo?[300+(x-23)*factor/scale,76+(z+23)*factor/scale]:[300+x*factor/scale,76+z*factor/scale]
+ function point(i,u=0){let [x,,z]=at(i,u);return plot(x,z)}
  if(curve===photo){
-  c.fillStyle='#455366';c.fillRect(441,37,103,77)
+  const [a,b]=plot(apron.left,apron.top),[d,e]=plot(apron.right,apron.bottom)
+  c.fillStyle='#126961';c.fillRect(a,b,d-a,e-b)
+  c.strokeStyle='#7dffdb';c.lineWidth=2;c.strokeRect(a,b,d-a,e-b)
+  for(const g of gates){
+   const q=portal(g),[u,w]=plot(q.left,q.axis)
+   c.fillStyle='#7dffdb';c.fillRect(u,w,(q.right-q.left)*factor/scale,-g.side*15)
+  }
+  c.fillStyle='#d5fff6';c.font='bold 21px Arial';c.textAlign='center';c.fillText('DRIFT',(a+d)/2,(b+e)/2+7)
   c.beginPath()
-  for(let i=0;i<=36;i++){const p=link.getPointAt(i/36);c.lineTo(300+p.x*factor,76+p.z*factor)}
+  for(let i=0;i<=36;i++){const p=link.getPointAt(i/36);c.lineTo(...plot(p.x*scale,p.z*scale))}
   c.strokeStyle='#77889f';c.lineWidth=9;c.stroke()
  }
  c.beginPath()
- for(let i=0;i<=720;i+=2)c.lineTo(...point(i))
+ for(let i=0;i<=lapLength;i+=2)c.lineTo(...point(i))
  c.closePath();c.strokeStyle='#657790';c.lineWidth=13;c.stroke()
  c.strokeStyle='#e3ecff';c.lineWidth=7;c.stroke()
- c.beginPath();for(let i=0;i<s%720;i+=2)c.lineTo(...point(i))
+ c.beginPath();for(let i=0;i<s%lapLength;i+=2)c.lineTo(...point(i))
  c.lineTo(...point(s));c.strokeStyle='#ffae30';c.stroke()
  let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
- c.save();c.translate(...point(s,offset));c.rotate(at(s)[3]+heading)
+ c.save();c.translate(...(free?plot(free[0],free[2]):point(s,offset)));c.rotate((free?0:at(s)[3])+heading)
  c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
 }
 export function circuit(material){
@@ -68,28 +92,41 @@ export function circuit(material){
  }
  quad([-235,-.05,-175],[235,-.05,-175],[235,-.05,175],[-235,-.05,175],[.125,.22,.186],-1)
  if(curve===photo){
- // Infield service apron and connector. The timed line stays on the outer loop.
- const pt=(x,z,h=-.017)=>[(x-1004)*scale,h,(z-987)*scale]
- quad(pt(1451,862),pt(1778,862),pt(1778,1105),pt(1451,1105),[.39,.42,.46],0)
- for(let i=0;i<2;i++){
-  const z=890+i*160
-  quad(pt(1775,z),pt(1825,z),pt(1825,z+26),pt(1775,z+26),gray,0)
+ // Subdivide the slab so the software camera can clip nearby tiles.
+ function tile(x,z,w,d,col,h=0){
+  quad([x,h,z],[x+w,h,z],[x+w,h,z+d],[x,h,z+d],col,h>0?1:0)
+ }
+ const mint=[.18,.95,.72],chalk=[.71,.76,.8]
+ for(let x=93;x<189;x+=8)for(let z=-67;z<21;z+=8){
+  tile(x,z,8,8,((x+z-2)/8)%2?[.423,.45,.5]:[.434,.46,.51])
+  tile(x,z,.035,8,gray,.002);tile(x,z,8,.035,gray,.002)
+ }
+ for(const g of gates){
+  const q=portal(g),edge=g.side>0?21:-67
+  for(let a=q.left;a<q.right;a+=2)tile(a,Math.min(edge,q.axis),2,Math.abs(edge-q.axis),[.36,.41,.45],-.008)
+  for(let a=q.left+4;a<q.right-2;a+=8){
+   const z=q.axis-3.8*g.side
+   for(const k of [-1,1])quad([a,.018,z-g.side],[a+k*1.6,.018,z+g.side*.4],[a+k*1.6,.018,z+g.side],[a,.018,z-g.side*.4],mint,2)
+  }
+  for(let x=93;x<189;x+=2)if(x<q.left||x>q.right)tile(x,edge-.09,1.8,.18,mint,.008)
+ }
+ for(let z=-67;z<21;z+=2)for(let x of [93,188.75])tile(x,z,.25,1.8,mint,.008)
+ for(let [x,z,r] of [[121,-23,14],[161,-23,14],[141,-23,36]]){
+  function arc(i,rad){return [x+rad*Math.cos(i*Math.PI/60),.008,z+rad*Math.sin(i*Math.PI/60)]}
+  for(let j=0;j<120;j++)if(j%4!==3)quad(arc(j,r),arc(j+1,r),arc(j+1,r+.18),arc(j,r+.18),chalk,1)
  }
  function spur(i,side){
   const p=link.getPointAt(i/48),f=link.getTangentAt(i/48)
   return [p.x*scale-side*f.z,-.012,p.z*scale+side*f.x]
  }
  for(let i=0;i<48;i++)quad(spur(i,-5.7),spur(i,5.7),spur(i+1,5.7),spur(i+1,-5.7),gray,0)
- for(let i=0;i<9;i++){
-  const x=1470+32*i
-  quad(pt(x,883,-.01),pt(x+1.4,883,-.01),pt(x+1.4,954,-.01),pt(x,954,-.01),white,1)
  }
- }
- for(let i=0;i<720;i+=2){
+ for(let i=0;i<lapLength;i+=2){
  function band(a,b,y,col,layer=1){quad(at(i,a,y),at(i,b,y),at(i+2,b,y),at(i+2,a,y),col,layer)}
  band(-6,6,0,i%6? [.512,.537,.57]:[.49,.514,.55],0)
  if(!(i%6))quad(at(i,-6,.002),at(i,6,.002),at(i+.048,6,.002),at(i+.048,-6,.002),gray,1)
  for(let k of [-1,1]){
+ if(curve===photo&&k===1&&approach(i+1))continue
  band(k*5.33,k*5.5,.004,white);band(k*5.55,k*6,.006,i%4?red:white)
  let a=k*.8+1.6*Math.sin(i*.039)
  band(a,a+.19,.003,gray)
@@ -109,12 +146,12 @@ export function circuit(material){
  block(0,0,5.4,14.4,1.1,.55,dark)
  for(let i=0;i<12;i++)block(0,i-5.5,5.32,.93,.1,.61,i%2?white:red)
  for(let i=0;i<7;i++){
- let s=687+i*9
+ let s=curve===photo?96+i*9:687+i*9
  block(s,15,0,7,4.35,8.92,gray);block(s,11.44,0,.15,3.55,7.6,dark)
  block(s,11.4,3.64,.2,.42,8.92,i%2?red:white)
  }
  for(let i=0;i<80;i++){
- let a=i*.39,h=6+Math.sin(7*i)*3,x=Math.cos(a)*184,z=Math.sin(a)*67
+ let a=i*.39,h=6+Math.sin(7*i)*3,x=Math.cos(a)*(curve===photo?224:184),z=Math.sin(a)*(curve===photo?155:67)
  quad([x-4,0,z],[x+4,0,z],[x+1,h,z],[x-1,h,z],[.06,.12,.14],3)
  }
  let mesh=null
