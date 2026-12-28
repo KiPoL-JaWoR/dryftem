@@ -1,4 +1,6 @@
-import {soundState,soundFrame} from "./sound.js"
+import {patrol} from './pursuit.js'
+import {effects,film} from './effects.js'
+import {soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate} from './drift.js'
 import {at,delta,circuit,mapDraw} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -38,10 +40,21 @@ function state(m){
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JEDŹ  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  $('#backMenu').hidden=!m;record()
+ if(!m)resetRound()
+ $('#pursuit').hidden=m!==1||!chasing()
+ $('#challenge').hidden=m!==1||chasing()||race.value==='free'
 }
-$('#go').onclick=()=>state(1);$('#pause').onclick=()=>state(2)
+$('#go').onclick=()=>startRound();$('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if(mode===4){if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click();return}
+ if(mode===3){
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();launch()}
+  else if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click()
+  else keys[e.code]=true
+  return
+ }
+ if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyH')aid.click()
@@ -51,13 +64,13 @@ window.onkeydown=e=>{
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter'].includes(e.code))e.preventDefault()
  if(!e.repeat){
  if(e.code==='KeyP'||e.code==='Escape'){if(mode)state(mode===1?2:1)}
- if(mode!==1&&['Enter','KeyW','ArrowUp'].includes(e.code))state(1)
+ if(mode!==1&&['Enter','KeyW','ArrowUp'].includes(e.code))startRound()
  if(e.code==='KeyN')$('#nextSong').click()
  if(e.code==='KeyM')radio.click();if(e.code==='KeyL')$('#lights').click();if(mode&&e.code==='KeyR')$('#backMenu').click()
  }keys[e.code]=true
 }
 window.onkeyup=e=>keys[e.code]=false
-window.onblur=()=>{if(mode===1)state(2)}
+window.onblur=()=>{if(mode===3)$('#backMenu').click();else if(mode===1)state(2)}
 document.querySelectorAll('[data-k]').forEach(b=>{
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;b.classList.add('on')}
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=false;b.classList.remove('on')}
@@ -184,6 +197,99 @@ function frameSpin(worldYaw){
 function brakeLights(){
  return keys.Space||(carState.reverse?(keys.KeyW||keys.ArrowUp):(keys.KeyS||keys.ArrowDown))
 }
+const race=$('#race'),sky=$('#weather'),introBox=$('#introOn')
+const chasing=()=>race.value==='police'||race.value==='night'
+const weather=()=>race.value==='night'?'night':sky.value
+let intro=-1,runtime=0,turnSum=0,wasGas=false,fireDelay=0
+const road=(s,u)=>trackMode?at(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
+const unit=patrol(scene,road,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
+for(const box of [introBox,$('#sirenOn')]){
+ try{box.checked=localStorage[box.id]!=='off'}catch{}
+ box.onchange=()=>{try{localStorage[box.id]=box.checked?'on':'off'}catch{}}
+}
+function describe(){
+ sky.disabled=race.value==='night'
+ $('#info').textContent=chasing()?'Uciekaj 60 s lub zyskaj 105 m przewagi. Nie daj się zatrzymać!':
+ race.value==='donuts'?'Masz 60 s na pełne obroty. Trzymaj gaz i skręt.':
+ race.value==='drift'?'Zdobądź jak najwięcej punktów za drift w 60 sekund.':
+ trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
+ $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
+}
+race.onchange=sky.onchange=describe
+function resetRound(){
+ unit.reset();vfx.reset();intro=-1;runtime=turnSum=fireDelay=0;wasGas=false
+ $('#finish').hidden=$('#opening').hidden=true
+ document.body.classList.remove('intro')
+ $('#pursuit').hidden=$('#challenge').hidden=true
+ describe()
+}
+function startRound(){
+ if(mode===2){state(1);return}
+ resetRound()
+ if(!introBox.checked){state(1);return}
+ intro=0;mode=3;keys={};document.body.classList.add('intro')
+ $('#opening').hidden=false;$('#sceneTitle').textContent=''
+ soundState(3);ignition(0)
+}
+function launch(){
+ if(mode!==3)return
+ intro=-1;$('#opening').hidden=true;document.body.classList.remove('intro')
+ const held=keys;state(1);keys=held
+}
+$('#skip').onclick=launch
+$('#retry').onclick=()=>{$('#backMenu').click();state(1)}
+$('#exitRace').onclick=()=>$('#backMenu').click()
+function finish(msg){
+ state(4)
+ $('#finish').hidden=false
+ $('#result').textContent=msg
+ $('#summary').textContent=runtime.toFixed(1)+' s   /   '+Math.floor(points)+' pkt   /   '+turnSum+' × 360°'
+}
+function driveFrame(dt){
+ const car=carState
+ if(mode===3){
+  intro+=dt;ignition(intro)
+  const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
+  if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
+  vfx.update(dt,road(0,0),car,profile,false,intro>3.32&&intro<4.4)
+  if(intro>=8.1)launch()
+  return
+ }
+ runtime+=dt
+ const carPose=road(z,x);carPose[3]+=angle
+ const gas=keys.KeyW||keys.ArrowUp
+ fireDelay-=dt
+ const fire=wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
+ if(fire){fireDelay=.7;bang()}
+ wasGas=!!gas
+ vfx.update(dt,carPose,car,profile,fire,false)
+ const police=chasing()
+ if(police){
+  const result=unit.update(dt,z,x,v)
+  unit.mirror(z,x)
+  $('#distance').textContent=Math.ceil(60-runtime)+' s  ·  '+Math.round(unit.gap)+' m'+(unit.risk>0?' · GAZ!':'')
+  $('#danger').style.width=unit.risk*100+'%'
+  if(result){finish(result);return}
+ }else if(race.value!=='free'){
+  const donuts=race.value==='donuts'
+  $('#challenge').textContent=Math.ceil(60-runtime)+' s  ·  '+(donuts?turnSum+' × 360°':Math.floor(points)+' PKT')
+  if(runtime>=60){finish(donuts?turnSum+' × 360°':Math.floor(points)+' pkt');return}
+ }
+ soundFrame(car,dt,trackMode,police?unit:null)
+}
+function drawEffects(X,Z,a){
+ const opening=intro>=0
+ if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
+ if(opening)film(camera,X,Z,a,intro,W<H)
+ if(fallbackCar)fallbackCar.userData.lights(!opening||intro>.8)
+ if(winterFX)winterFX.look(weather(),unit,opening&&intro<.8)
+}
+function overlay(X,Z,a){
+ const cabin=inside&&intro<0
+ if(cabin)cockpit();else g.clearRect(0,0,W,H)
+ vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar)
+}
+
 function renderCircuit(){
  const [X,,Z,yaw]=at(z,x),heading=yaw+carState.cam
  let back=(W<H?6.6:5.7)+carState.circle*1.15
@@ -196,9 +302,10 @@ function renderCircuit(){
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
- if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,carState.slip,t,high,brakeLights(),snow,true,carState)
+ drawEffects(X,Z,yaw+angle)
+ if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,carState)
  else renderer.render(scene,camera)
- if(inside)cockpit();else g.clearRect(0,0,W,H)
+ overlay(X,Z,yaw+angle)
  if(mode===1){
  mapDraw($('#minimap'),(z%720+720)%720,x,angle)
  $('#clock').textContent='OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
@@ -229,9 +336,10 @@ function render(){
  flakes[i+2]=-z-d
  }
  snowGeo.attributes.position.needsUpdate=true
- if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,carState.slip,t,high,brakeLights(),snow,false,carState)
+ drawEffects(X,-z,Math.atan(slope(z))+angle)
+ if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,carState)
  else renderer.render(scene,camera)
- if(inside)cockpit();else g.clearRect(0,0,W,H)
+ overlay(X,-z,Math.atan(slope(z))+angle)
 }
 function grad(a,b,...cols){let l=g.createLinearGradient(0,a,0,b);cols.forEach((s,i)=>l.addColorStop(i/(cols.length-1),s));return l}
 function poly(color,...p){g.fillStyle=color;g.beginPath();for(let j=0;j<p.length;j+=2)g.lineTo(p[j],p[j+1]);g.closePath();g.fill()}
@@ -287,7 +395,10 @@ function step(dt){
  const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,car=carState
  
  const oldZ=z,road=roadAngle(z)
- integrate(car,dt,input,gas,brake,keys.Space,assist,trackMode)
+ const before=car.turns
+ const surface=weather()
+ integrate(car,dt,input,gas,brake,keys.Space,assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1)
+ if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
  v=car.speed;vel=v*sin(travel)
@@ -352,9 +463,10 @@ function loop(now){
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h)}
-  soundFrame(carState,dt,trackMode)
+  driveFrame(dt)
   showTelemetry()
  }
+ if(mode===3)driveFrame(dt)
  render();requestAnimationFrame(loop)
 }
 selectRoute(true);requestAnimationFrame(loop);window.onpagehide=record
@@ -363,9 +475,10 @@ function software(){
  function renderCPU(){
  if(trackMode){
  stage.paint(ctx,camera,W,H)
- if(!inside){
+ if(!inside||intro>=0){
  let [cx,,cz]=at(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
  ctx.fillStyle='#061024ab';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,Focal()*.24,Focal()*.07,0,0,PI*2);ctx.fill()
+ if(unit.car.visible&&unit.car.position.clone().applyMatrix4(camera.matrixWorldInverse).z< -2.7)drawFallbackCar(ctx,unit.car,camera,W,H,true)
  drawFallbackCar(ctx,fallbackCar)
  }
  return
@@ -425,9 +538,10 @@ function software(){
  if(d>1){ctx.fillStyle='#c2daf0';ctx.fillRect(a,b-1.16*k,.18*k,1.16*k);ctx.fillStyle='#142035';ctx.fillRect(a,b-1.08*k,.18*k,.3*k);ctx.fillStyle='#ff7332';ctx.fillRect(a,b-k,.18*k,.14*k)}
  }
  }}
- if(!inside){
+ if(!inside||intro>=0){
  let pt=new T.Vector3(center(z)+x,.05,-z);camera.updateMatrixWorld();pt.project(camera)
  ctx.fillStyle='#050a16a8';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,F*.275,F*.075,0,0,PI*2);ctx.fill()
+ if(unit.car.visible&&unit.car.position.clone().applyMatrix4(camera.matrixWorldInverse).z< -2.7)drawFallbackCar(ctx,unit.car,camera,W,H,true)
  drawFallbackCar(ctx,fallbackCar)
  }
  ctx.fillStyle='#effaffaa'
@@ -440,16 +554,18 @@ function software(){
  }
  return {setSize(w,h){b.width=w;b.height=h},render:renderCPU,cpu:true}
 }
-function drawFallbackCar(ctx,car){
+function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
+ if(!police){
  if(trackMode){let [X,,Z,yaw]=at(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
  car.userData.update(carState,brakeLights(),1)
- car.updateMatrixWorld();camera.updateMatrixWorld()
- let vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
- const eye=car.worldToLocal(camera.position.clone())
+ }
+ car.updateMatrixWorld();cam.updateMatrixWorld()
+ let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
+ const eye=car.worldToLocal(cam.position.clone())
  car.traverse(o=>{
  if(!o.isMesh)return
- if(o.material.map&&eye.z<o.position.z)return
+ if(o.material.map&&eye.clone().sub(o.position).applyQuaternion(o.quaternion.clone().invert()).z<0)return
  const wheel=o.parent!==car
  if(wheel&&Math.abs(eye.x)<.96&&o.parent.position.z*eye.z<0)return
  if(wheel&&Math.abs(eye.x)>1.05&&o.parent.position.x*eye.x<0)return
@@ -466,7 +582,7 @@ function drawFallbackCar(ctx,car){
  let geo=o.geometry,idx=geo.index.array,mat=o.material,m=new T.Matrix4().multiplyMatrices(vp,o.matrixWorld),pts=[]
  for(let i=0;i<geo.attributes.position.count;i++){
  q.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(m)
- pts.push([(q.x+1)*W/2,(1-q.y)*H/2,q.z])
+ pts.push([(q.x+1)*width/2,(1-q.y)*height/2,q.z])
  }
  for(let i=0;i<idx.length;i+=3){
  let a=pts[idx[i]],b=pts[idx[i+1]],c=pts[idx[i+2]]

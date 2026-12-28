@@ -2,6 +2,12 @@ const $=s=>document.querySelector(s)
 const track=$('#track'), radio=$('#music'), effects=$('#sound'), caption=$('#driver')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
 const lines=['Lecę bokiem, mordy!','Całe życie bokiem, ziomeczki!','Tylko tor ASPAL, mordy!','Ale urwał!','Ziomek! Przemo! Teraz twoja kolej!','Maciek! Ale żeś się zjarał, mordeczko!','Ziomek, odpuść! Bo się porzygam!','Ale jazda!','Panie Wójcie! No co Pan! Niech Pan nie zamyka toru!']
+lines.push(...["Mamo, patrz! Bez kierownicy!", "Kto mi wyłączył kontrolę trakcji?! A, to ja!", "Przemo! Dzwoń po lawetę!", "Opony były prawie nowe!", "Nie po to kupiłem BMW, żeby jeździć prosto!", "Maciek, trzymaj kebaba!", "Panie władzo, mnie po prostu zarzuciło!", "To nie wyciek oleju! To BMW znaczy teren!"])
+const copLines=["Zaraz cię złapię, łobuzie!", "Kierowco BMW! Proszę przestać jechać bokiem!", "Centrala! On znowu robi bączki!", "Panie kierowco, to nie jest Fast and Furious!", "Zatrzymaj się, bo mi się paliwo kończy!", "Centrala! Potrzebuję wsparcia! Ten Compact ma chyba turbo!", "Ty bandyto! Dopiero co tu asfalt położyli!", "Panie wójcie! Mamy go! A nie... uciekł!"], copCues=[[0.17, 2.55], [3.27, 4.35], [8.07, 3.55], [12.17, 4.45], [17.17, 3.95], [21.77, 5.65], [28.07, 4.65], [33.37, 4.95]], copLine=shuffle(copLines)
+const proLines=["Skrzatu jestem! Okna wstawiam prosto, beemkę bokiem!", "Kurwa, trzymaj szybę! Jeszcze nie zapianowałem!", "Kto mi tu, do cholery, poziomicę do kierownicy przykręcił?!", "Ale mnie wyniosło! Daj dwa kliny pod lewe koło!", "Piwo po robocie, mordy! Najpierw odstawiam furę!", "Miało być jedno okno uchylne, a ja cały zakręt otworzyłem!", "Ja pierdzielę! Kto mi uszczelkę z okna na felgę założył?!", "Szef pyta, czy robię nadgodziny. Robię, kurwa, nadsterowność!"],proCues=[[0.14, 4.4], [5.24, 4.4], [10.34, 4.4], [15.34, 4.5], [20.54, 4.5], [25.74, 5], [31.44, 4.8], [36.74, 5.1]],proLine=shuffle(proLines)
+const pilot=$('#pilot')
+let skrzatu,officerIndex=0
+try{if(localStorage.dryftemPilot==='skrzatu')pilot.value='skrzatu'}catch{}
 function shuffle(items){
  let bag=[],last
  return ()=>{
@@ -24,7 +30,11 @@ let current,failures=0,talk=null,elapsed=0,stamp=0
 const status=$('#voiceInfo'),test=$('#tryVoice')
 // Start and duration in seconds within a single preloaded recording.
 const cues=[[0.27,2.07],[3.22,2.97],[7.07,2.42],[10.37,1.82],[13.17,3.82],[17.87,3.77],[22.67,3.32],[26.87,1.87],[29.72,5.32]]
-let recording,previewIndex=0
+cues.push(...[[0.17, 2.55], [3.37, 4.45], [8.57, 2.75], [12.07, 2.65], [15.37, 4.45], [20.57, 2.75], [24.17, 3.85], [28.77, 4.55]])
+let extra,police,previewIndex=0,recording,alarm,alarmGain,nextCall=3
+function clip(name){
+ return fetch('./'+name+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(()=>null)
+}
 function loadDriver(){
  if(!recording){
   recording=fetch('./driver.mp3').then(r=>{
@@ -71,17 +81,20 @@ function stopVoice(){
   if(old.player){old.player.onended=null;old.player.stop()}
  }
 }
-async function shout(preview=false){
+async function shout(preview=false,cop=false){
  stopVoice()
- const index=preview?previewIndex++%lines.length:lines.indexOf(line())
+ const pro=!cop&&pilot.value==='skrzatu'
+ const list=cop?copLines:pro?proLines:lines
+ const index=preview?(cop?officerIndex++:previewIndex++)%list.length:list.indexOf(cop?copLine():pro?proLine():line())
  const job=talk={preview}
  job.timeout=setTimeout(()=>{if(job===talk)stopVoice()},10000)
  if(preview)status.textContent='Wczytywanie…'
- const buffer=ac&&await loadDriver()
+ const buffer=ac&&await (cop?(police??=clip('patrol')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
+ if(!buffer){if(cop)police=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
  if(job!==talk)return
  if(!buffer||ac.state!=='running'){
   if(!ac||buffer)status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
-  if(!preview){caption.textContent=lines[index];caption.hidden=false}
+  if(!preview){caption.textContent=(cop?"POLICJA · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
   clearTimeout(job.timeout)
   job.timeout=setTimeout(()=>{if(talk===job)stopVoice()},3500)
   return
@@ -95,11 +108,17 @@ async function shout(preview=false){
   stopVoice()
  }
  volume()
- const [offset,length]=cues[index]
+ const [offset,length]=(cop?copCues:pro?proCues:cues)[index]
  player.start(0,offset,length)
- if(preview)status.textContent=(index+1)+' / 9 · '+lines[index]
- else{caption.textContent=lines[index];caption.hidden=false}
+ if(preview)status.textContent=(index+1)+' / '+list.length+' · '+list[index]
+ else{caption.textContent=(cop?"POLICJA · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
 }
+function pilotLabel(){
+ status.textContent=(pilot.value==='skrzatu'?'Skrzatu · 8 nagrań · wulgaryzmy':'Ziomek · 17 nagrań')+' · co 30 s'
+}
+pilotLabel()
+pilot.onchange=()=>{previewIndex=0;pilotLabel();try{localStorage.dryftemPilot=pilot.value}catch{}}
+$('#tryCop').onclick=()=>{startFX();shout(true,true)}
 test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().catch(()=>{});if($('#settings').open)shout(true)}
 $('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
 $('#voiceOn').checked=voice
@@ -112,6 +131,8 @@ function startFX(){
  if(!ac){
   ac=new Context()
   master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
+  alarm=ac.createOscillator();alarm.type='triangle';alarmGain=ac.createGain();alarmGain.gain.value=0
+  alarm.connect(alarmGain).connect(master);alarm.start()
   motor=ac.createGain();motor.gain.value=0;motor.connect(master)
   filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.75;filter.connect(motor)
   // Half-order rumble and the third-order firing pulses of a straight six.
@@ -140,11 +161,21 @@ export function soundState(mode){
  playing=mode===1
 
  if(!playing)stopVoice()
- if(!mode){current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
+ if(alarmGain)alarmGain.gain.value=0
+ if(!mode){nextCall=3;current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
  playRadio();syncFX()
- if(playing&&voice&&ac)loadDriver()
+ if(playing&&voice&&ac){if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
-export function soundFrame(c,dt,dry){
+export function soundFrame(c,dt,dry,pursuit){
+ if(pursuit&&pursuit.time>=nextCall&&!talk&&voice&&elapsed<23500){
+  nextCall=pursuit.time+10+Math.random()*4;shout(false,true)
+ }
+ if(alarmGain){
+  const gap=pursuit?.gap??999
+  const loud=pursuit&&$('#sirenOn').checked?Math.min(.13,1.8/(gap+6)):0
+  ramp(alarmGain.gain,loud*(talk?.18:1))
+  ramp(alarm.frequency,845+285*Math.sin((pursuit?.time||0)*(gap<15?11:3.7)),.025)
+ }
  const moving=c.speed>1
  const slide=moving&&!c.reverse&&(c.drifting||c.circle>.48)
  // Count active game time, even at idle. Neither the throttle nor a slide resets it.
@@ -165,4 +196,21 @@ export function soundFrame(c,dt,dry){
  const strength=slide?Math.min(1,.27+Math.abs(c.slip)*.78+c.spin*.17):0
  ramp(skid.gain,strength*(dry?.62:.16)*(talk?.16:1),slide?.04:.105)
  if(skid.player)ramp(skid.player.playbackRate,.88+strength*.14+c.speed*.004+.022*Math.sin(ac.currentTime*12))
+}
+
+export function ignition(sec){
+ if(!fx)return
+ if(!ac)startFX()
+ if(!ac)return
+ ramp(master.gain,1)
+ const rev=Math.max(0,1-Math.abs(sec-3.7)/.78)
+ ramp(source.frequency,sec<.52?3+Math.sin(sec*54)*2:8+rev*47,.04)
+ ramp(motor.gain,.15+.17*rev);ramp(filter.frequency,600+rev*1300)
+}
+export function bang(){
+ if(!fx||!ac)return
+ const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.16),ac.sampleRate),a=b.getChannelData(0)
+ for(let i=0;i<a.length;i++)a[i]=(Math.random()-.5)*Math.exp(-i/a.length*6)
+ const shot=ac.createBufferSource(),f=ac.createBiquadFilter();f.frequency.value=1350
+ shot.buffer=b;shot.connect(f).connect(master);shot.start()
 }

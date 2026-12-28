@@ -7,7 +7,7 @@ export const models=[
 ]
 export function garage(env){
  const cache=[]
- return id=>cache[id]??(cache[id]=buildCar(env,models[id]))
+ return id=>cache[id]??(cache[id]=buildCar(env,id===4?{coupe:true,police:true,paint:0xc9d5e0,plate:'POLICJA'}:models[id]))
 }
 function buildCar(env,model){
  const {coupe,wagon}=model,tail=coupe?.29:wagon?.33:0
@@ -110,11 +110,27 @@ function buildCar(env,model){
  }
  decal(coupe?.527:.561,rear+.024,.645,.137,model.plate,'#e9edff','#13151b')
  const decalY=wagon?1.24:coupe?1.157:1.218
- decal(decalY,backAt(decalY)+.051,wagon?.96:.835,wagon?.216:.154,wagon?'Zuzmat':'#DRYFTEM','transparent','#ffffff').rotation.x=Math.atan2(glassTop-glassBase,roof-.89)
+ decal(decalY,backAt(decalY)+.051,wagon?.96:.835,wagon?.216:.154,model.police?'POLICJA':wagon?'Zuzmat':'#DRYFTEM','transparent','#ffffff').rotation.x=Math.atan2(glassTop-glassBase,roof-.89)
  decal(.786,rear-.037,.082,.068,'BMW','#113457','white')
  let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.56,'#ffffffaa');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,128,128)
  let map=new T.CanvasTexture(c)
  for(let s of [-1,1]){let sp=new T.Sprite(new T.SpriteMaterial({map,color:0xff280a,blending:T.AdditiveBlending,opacity:.48,depthWrite:false}));sp.position.set(.61*s,.646,rear+.033);sp.scale.set(.96,.41,1);car.add(sp)}
+ if(model.police){
+  const blue=lamp(0x0062d4),r=lamp(0xff1226),b=lamp(0x009dff)
+  box(0,1.414,.2,1.24,.062,.28,rubber)
+  box(0,1.48,.2,.44,.09,.235,white)
+  for(const s of [-1,1]){
+   box(.412*s,1.49,.2,.38,.115,.24,s>0?r:b)
+   box(.894*s,.64,.03,.021,.22,3.78,blue)
+   box(.896*s,.778,.03,.021,.033,3.78,lamp(0xdfff36))
+   const panel=decal(.64,.02,1.25,.211,'POLICJA','#0062d4','#ffffff')
+   panel.position.x=.91*s;panel.rotation.y=s*Math.PI/2
+  }
+  box(0,.39,-2.16,1.64,.18,.04,blue)
+  decal(.4,-2.19,.9,.16,'POLICJA','#0062d4','white').rotation.y=Math.PI
+  car.userData.flash=(red,on)=>{r.color.set(red&&on?0xff7373:0x650a13);b.color.set(!red&&on?0x72deff:0x062580)}
+ }
+ car.userData.lights=on=>white.color.set(on?0xfff6df:0x3e4853)
  car.userData.update=(motion,brake,rough)=>{
   wheels.forEach((wheel,i)=>{
    // Steering about the vertical axis is the parent transformation of axle roll.

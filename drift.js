@@ -6,7 +6,7 @@ const mix=(from,to,rate,h)=>from+(to-from)*(1-exp(-rate*h))
 export function chassis(){
  return {speed:0,reverse:false,brakeHold:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,turns:0,arc:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
 }
-export function integrate(c,h,input,throttle,braking,hand,assist,dry){
+export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1){
  const a=1.28,b=1.42,L=a+b, mass=1280,inertia=2010,g=9.81
  // Only count uninterrupted braking at rest. The handbrake never selects R.
  c.brakeHold=!c.reverse&&braking&&!throttle&&!hand&&c.speed===0?c.brakeHold+h:0
@@ -33,7 +33,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?5:9,h)
  c.brake=mix(c.brake,braking?1:0,12,h)
  c.lock=mix(c.lock,hand?1:0,hand?23:10,h)
- const mu=dry?1.09:.51
+ const mu=(dry?1.09:.51)*gripScale
  const loadF=limit(b/L-.49*c.ax/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)
  // A sustained throttle and steering input can break rear grip at low speed.
