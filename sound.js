@@ -170,7 +170,7 @@ test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().c
 $('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
 $('#voiceOn').checked=voice
 $('#voiceOn').onchange=e=>{voice=e.target.checked;save('dryftemVoice',voice);if(!voice)stopVoice()}
-let ac,master,motor,skid,filter,source
+let ac,master,motor,skid,filter,source,gravel,gravelTone,stones
 const ramp=(param,value,time=.055)=>param.setTargetAtTime(value,ac.currentTime,time)
 function startFX(){
  const Context=window.AudioContext||window.webkitAudioContext
@@ -187,6 +187,19 @@ function startFX(){
   const harmonics=[0,.06,.22,.07,.11,.08,1,.04,.12,.02,.08,.04,.54,0,.03,0,0,0,.28,0,0,0,0,0,.14]
   source.setPeriodicWave(ac.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics)))
   source.connect(filter);source.start()
+  // Filtered wheel rumble with separate short, irregular impacts in the same loop.
+  const bed=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),data=bed.getChannelData(0)
+  let thud=0,roll=0
+  for(let i=0;i<data.length;i++){
+   const n=Math.random()*2-1
+   roll=.92*roll+.08*n
+   thud=Math.random()<.003?.85:thud*.968
+   data[i]=roll*1.05+n*(.094+thud)
+  }
+  stones=ac.createBufferSource();stones.buffer=bed;stones.loop=true
+  gravelTone=ac.createBiquadFilter();gravelTone.type='lowpass'
+  gravel=ac.createGain();gravel.gain.value=0
+  stones.connect(gravelTone).connect(gravel).connect(master);stones.start()
   skid=ac.createGain();skid.gain.value=0;skid.connect(master)
   fetch('./tires.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buffer=>{
    const player=ac.createBufferSource();player.buffer=buffer;player.loop=true
@@ -207,7 +220,10 @@ export function soundState(mode){
  stamp=now
  playing=mode===1
 
- if(!playing)stopVoice()
+ if(!playing){
+  stopVoice()
+  if(gravel){ramp(gravel.gain,0,.01);ramp(skid.gain,0,.01)}
+ }
  if(alarmGain)alarmGain.gain.value=0
  if(!mode){nextCall=3;current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
  playRadio();syncFX()
@@ -241,7 +257,11 @@ export function soundFrame(c,dt,dry,pursuit){
  ramp(filter.frequency,460+rpm*.19+load*750)
  ramp(motor.gain,(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
  const strength=slide?Math.min(1,.27+Math.abs(c.slip)*.78+c.spin*.17):0
- ramp(skid.gain,strength*(dry?.62:.16)*(talk?.16:1),slide?.04:.105)
+ const loose=!!c.sandMask,pace=Math.min(1,c.speed/23)
+ ramp(skid.gain,loose?0:strength*(dry?.62:.16)*(talk?.16:1),loose?.009:slide?.04:.105)
+ ramp(gravel.gain,loose&&c.speed>.45?(.13+.44*pace+.15*strength)*(.5+.5*c.sand)*(talk?.25:1):0,.035)
+ ramp(gravelTone.frequency,(900+pace*3100)*(1-.42*(c.grass||0)))
+ ramp(stones.playbackRate,.66+pace*.62)
  if(skid.player)ramp(skid.player.playbackRate,.88+strength*.14+c.speed*.004+.022*Math.sin(ac.currentTime*12))
 }
 

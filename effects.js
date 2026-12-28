@@ -14,17 +14,53 @@ export function film(camera,X,Z,yaw,s,portrait){
  camera.rotation.set(-Math.atan2(h-y,d-(s<3.12?2:0)),-b,0,'YXZ')
 }
 export function effects(scene,g,camera,cpu){
+ // Cache soft, irregular billboards instead of constructing a gradient per puff per frame.
+ const plumes=cpu?[]:Array.from({length:4},(_,i)=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=128
+  const ctx=canvas.getContext('2d')
+  for(let j=0;j<13;j++){
+   const a=j*2.4+i,r=j*2.45,x=64+cos(a)*r,y=64+sin(a)*r
+   const mist=ctx.createRadialGradient(x,y,0,x,y,49-j*1.6)
+   mist.addColorStop(0,'rgba(239,243,248,.46)')
+   mist.addColorStop(1,'rgba(186,201,218,0)')
+   ctx.fillStyle=mist;ctx.fillRect(0,0,128,128)
+  }
+  return canvas
+ })
+ let grit=[],kick=0
  let particles=[],marks=[],last=null,burn=0,emit=0,index=0
  const mat=new T.MeshBasicMaterial({color:0x101217,transparent:true,opacity:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  const strips=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),mat,900),tmp=new T.Object3D()
  strips.count=0;strips.frustumCulled=false
  if(!cpu)scene.add(strips)
- function reset(){particles=[];marks=[];last=null;burn=index=emit=strips.count=0}
+ function reset(){grit=[];kick=0;particles=[];marks=[];last=null;burn=index=emit=strips.count=0}
  function update(dt,pose,c,quality,fire,rev){
   let [X,,Z,a]=pose
   burn=fire?.16:max(0,burn-dt)
-  const slide=c.drifting||c.circle>.32||c.lock>.6&&c.speed>3
+  const slide=!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&c.speed>3)
   const p=[-1,1].map(side=>[X+.8*side*cos(a)-1.37*sin(a),Z+.8*side*sin(a)+1.37*cos(a)])
+  // Ballistic grains and a slower dust wake, emitted only at unpaved contact patches.
+  kick-=dt
+  if(c.sandMask&&c.speed>.45&&kick<=0){
+   kick=.042/(1+.24*(quality||1))
+   const speed=min(1,c.speed/17+.32*abs(c.slip)),dir=a-c.slip+(c.reverse?PI:0)
+   for(let i=0;i<4;i++){
+    if(!(c.sandMask&(1<<i)))continue
+    const side=i%2?1:-1,back=i<2?1.37:-1.27
+    const x=X+.8*side*cos(a)-back*sin(a),z=Z+.8*side*sin(a)+back*cos(a)
+    for(let j=0;j<2+speed*(quality||1);j++){
+     const out=side*(.65+random()*2.9),trail=(.7+random()*4)*speed
+     grit.push({x,z,y:.07,age:0,dx:out*cos(a)-trail*sin(dir),dz:out*sin(a)+trail*cos(dir),
+      vy:(1.3+random()*3.2)*(.42+.58*speed),dust:j===0,green:c.grass>.5&&j===1})
+    }
+   }
+  }
+  for(const b of grit){
+   b.x+=b.dx*dt;b.z+=b.dz*dt;b.age+=dt
+   b.y+=dt*(b.dust?.72:b.vy);b.vy-=dt*12
+  }
+  grit=grit.filter(b=>b.y>0&&b.age<.78)
   if(slide&&last){
    for(let j=0;j<2;j++){
     const [x,z]=last[j],[u,v]=p[j],d=Math.hypot(u-x,v-z)
@@ -40,11 +76,19 @@ export function effects(scene,g,camera,cpu){
   }
   last=slide?p:null
   emit-=dt
-  if((slide||rev)&&emit<=0){
-   emit=quality===0?.092:.038
-   for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
+  if(quality&&(slide||rev)&&emit<=0){
+   emit=[0,.092,.058,.038,.026][quality]
+   if(cpu){
+    for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
+   }else{
+    const wake=min(3,c.speed*.14),travel=a-c.slip
+    const load=min(1,.32+abs(c.slip)*.78+c.lock*.3+c.circle*.4)
+    for(const [x,z] of p)particles.push({x,z,y:.19,age:0,load,
+     dx:sin(travel)*wake+(random()-.5)*2.1,dz:-cos(travel)*wake+(random()-.5)*2.1,
+     sprite:plumes[Math.floor(random()*4)],rise:.5+random()*.72})
+   }
   }
-  for(const p of particles){p.x+=dt*p.dx;p.z+=dt*p.dz;p.y+=dt*.83;p.age+=dt}
+  for(const p of particles){p.x+=dt*p.dx;p.z+=dt*p.dz;p.y+=dt*(p.rise??.83);p.age+=dt}
   particles=particles.filter(p=>p.age<1.65)
  }
  const q=new T.Vector3()
@@ -77,7 +121,7 @@ export function effects(scene,g,camera,cpu){
    }
   }
   if(!inside){
-   const rear=id===5||id===0?2.08:id===3?2.41:2.37
+   const rear=id===5||id===0||id===4?2.08:id===3?2.41:2.37
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
     if(view>1.8){
@@ -93,7 +137,34 @@ export function effects(scene,g,camera,cpu){
     }
    }
    g.globalCompositeOperation='source-over'
-   for(let p of particles)glow(project(p.x,p.y,p.z),.35+p.age*.96,'#e4edf4',.43*(1-p.age/1.65))
+   for(const b of grit){
+    const hit=project(b.x,b.y,b.z)
+    if(!hit)continue
+    const [x,y,k]=hit
+    if(k>H*.83)continue
+    const wet=weather==='rain',fade=1-b.age/.78
+    if(b.dust){
+     glow(hit,.33+b.age*1.55,wet?'#342315':'#5c412a',fade*(wet?.19:.45),.72)
+    }else{
+     const r=min(5,max(1,k*(wet?.044:.028)))
+     g.globalAlpha=fade
+     g.fillStyle=b.green?'#455022':wet?'#241911':'#392819'
+     g.fillRect(x,y,r,r*1.28)
+    }
+   }
+   g.globalAlpha=1
+   for(const p of particles){
+    const screen=project(p.x,p.y,p.z)
+    if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/1.65));continue}
+    if(!screen)continue
+    const [x,y,k]=screen,r=k*(.43+p.age*(.95+.64*p.load))
+    if(x<-r||y<-r||x>W+r||y>H+r)continue
+    const fade=min(1,H/(k*3))*(1-p.age/1.65)
+    const density=weather==='rain'?.105:weather==='night'?.14:.23
+    g.globalAlpha=density*p.load*fade
+    g.drawImage(p.sprite,x-r,y-r*.8,r*2,r*1.6)
+   }
+   g.globalAlpha=1
   }
   if(police){
    const color=police.red?'#ff1624':'#168aff',p=police.car.position

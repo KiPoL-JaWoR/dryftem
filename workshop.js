@@ -5,6 +5,11 @@ const order=['ZSM','MZS','SZM','ZMS','SMZ','MSZ','ZSM','MZS','SZM'].map(row=>row
 const starts={U:[.02,6.1,12.12,18.05,24.13,30.18,36.16,42.15,48.15],Z:[.25,6.21,12.05,18.16,24.18,30.28,36.28,42.45,48.5],
  S:[.62,8.75,13.16,19.61,25.85,31.76,36.36,42.81,48.6],
  M:[1,6.64,12.71,18.35,24.65,30.23,36.75,42.57,49.88]}
+// Leave the original nine conversations and the Golf flyby at their saved indices.
+const WARP=order.length, FIRST=WARP+1
+order.push('', 'ZSMUA', 'ZASUM', 'ZUMSA', 'ZSMAU', 'WZWSWMWUWA')
+const VISIT=order.length-1
+let entrance=0
 const playlist=['sudety','noc','beton','zakret']
 let audio,buffers,beat,beacon,siren,radio,radioGain,song=-1,turn=0,scene=0,bag=[],who='',until=0,source,active=false,quiet=false,muted=false
 const assets=['parked.webp','ccg.png','exhaust.webp'].map(url=>{let img=new Image();img.src=url;return img})
@@ -26,7 +31,7 @@ function cancel(){
  who=''
 }
 function shuffleScenes(skipFirst=false){
- bag=order.map((_,i)=>i).slice(skipFirst?1:0)
+ bag=order.map((_,i)=>i).filter(i=>i!==WARP&&(!skipFirst||i!==0)&&(i<FIRST||buffers?.newCast))
  for(let i=bag.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1))
   ;[bag[i],bag[j]]=[bag[j],bag[i]]
@@ -35,7 +40,6 @@ function shuffleScenes(skipFirst=false){
  if(bag.at(-1)===scene)bag.unshift(bag.pop())
 }
 // The same workshop clock drives speech, camera cuts and both flybys.
-const WARP=order.length
 let warpStart=0,flyer
 function warpTime(){return audio.currentTime-warpStart}
 function speakWarp(){
@@ -109,27 +113,37 @@ function warpShot(g,back,t){
 function next(){
  cancel();turn=0;shot='';shotTime=performance.now()/1000
  if(!bag.length)shuffleScenes()
- scene=bag.pop()
- until=audio.currentTime+.25;level()
+ begin(bag.pop())
+}
+function begin(id){
+ scene=id;turn=0;shot=''
+ entrance=audio.currentTime
+ until=entrance+(scene===VISIT?2.45:.25);level()
 }
 // A banking punchline after selected workshop conversations.
 const bankLines={0:2,3:5,6:7}
 let extraLine=false
 function speak(){
  if(scene===WARP)return speakWarp()
+ const fresh=scene>=FIRST
  extraLine=turn===order[scene].length
  who=extraLine?'U':order[scene][turn++];level()
  shotTime=performance.now()/1000
  shot=turn===1?'':who
 
  let clip=source=audio.createBufferSource()
- clip.buffer=extraLine?buffers.bank:buffers[who];clip.connect(audio.destination)
+ clip.buffer=fresh?buffers.newCast[who]:extraLine?buffers.bank:buffers[who];clip.connect(audio.destination)
  clip.onended=()=>{
   if(clip!==source)return
   source=null;who='';level()
   if(turn===order[scene].length&&!extraLine&&buffers.bank&&scene in bankLines){until=audio.currentTime+.4;return}
   if(turn===order[scene].length){next();until=audio.currentTime+2.6}
   else until=audio.currentTime+.16
+ }
+ if(fresh){
+  const row=who==='W'?Math.floor((turn-1)/2):scene-FIRST
+  clip.start(0,7*row+.04,6.1)
+  return
  }
  if(extraLine){clip.start(0,6*bankLines[scene]+.12,5.6);return}
  const start=starts[who][scene]
@@ -149,6 +163,11 @@ let loading
 function loadVoices(){
  if(buffers||loading)return
  $('#crewStatus').textContent='Ładowanie rozmów…'
+ const fresh=Promise.all(Array.from('ZSMUAW',async k=>{
+  const r=await fetch('./chat'+k+'.mp3')
+  if(!r.ok)throw Error()
+  return [k,await audio.decodeAudioData(await r.arrayBuffer())]
+ })).then(Object.fromEntries).catch(()=>null)
  const warp=fetch('./warp.mp3?v=fractions1').then(r=>{
   if(!r.ok)throw Error()
   return r.arrayBuffer()
@@ -158,9 +177,22 @@ function loadVoices(){
   if(!r.ok)throw Error()
   return [k,await audio.decodeAudioData(await r.arrayBuffer())]
  })).then(async entries=>{
-  entries.push(['warp',await warp])
-  buffers=Object.fromEntries(entries);fetch('./japczan.mp3').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(b=>buffers.bank=b).catch(()=>{});$('#crewStatus').textContent=''
+  const newCast=await fresh
+  entries.push(['warp',await warp],['newCast',newCast])
+  $('#visit').disabled=!newCast
+  buffers=Object.fromEntries(entries);fetch('./japczan.mp3').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(b=>buffers.bank=b).catch(()=>{});$('#crewStatus').textContent=newCast?'':'Brak nowych rozmów. Sprawdź połączenie.'
+  if(active)queueOpening()
  }).catch(()=>{$('#crewStatus').textContent='Brak nagrań. Kliknij „Następna”, by spróbować ponownie.'}).finally(()=>loading=null)
+}
+function queueOpening(){
+ shuffleScenes(true)
+ bag.push(0)
+ if(buffers.newCast){
+  bag=bag.filter(k=>k!==VISIT&&k!==FIRST)
+  if(buffers.warp)bag.push(WARP)
+  bag.push(FIRST)
+  begin(VISIT)
+ }else begin(WARP)
 }
 export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
@@ -184,8 +216,10 @@ export function workshop(drawCar){
   if($('#hang').hidden||panel.open)return
   panel.showModal();active=true
   if(!audio)initAudio()
-  audio.resume();loadVoices();scene=WARP;turn=0;shot="";shuffleScenes(true);bag.push(0);
-  flyer??=makeFlyer(drawCar);until=audio.currentTime+.6
+  audio.resume();loadVoices();scene=WARP;turn=0;shot=""
+  $('#visit').disabled=!buffers?.newCast
+  if(buffers)queueOpening()
+  flyer??=makeFlyer(drawCar)
   level();songNext()
   if(!back)back=background(drawCar)
   frame=requestAnimationFrame(tick)
@@ -194,7 +228,11 @@ export function workshop(drawCar){
  $('#cameraMode').onclick=e=>{cameraAuto=!cameraAuto;e.currentTarget.setAttribute('aria-pressed',String(cameraAuto))}
  $('#yardExit').onclick=exit
  panel.oncancel=e=>{e.preventDefault();exit()}
- $('#crewNext').onclick=()=>{audio.resume();loadVoices();next()}
+ $('#visit').onclick=()=>{
+  if(!buffers?.newCast)return
+  audio.resume();cancel();bag=bag.filter(k=>k!==VISIT);begin(VISIT)
+ }
+ $('#crewNext').onclick=()=>{audio.resume();loadVoices();if(buffers)next()}
  $('#yardRadio').onclick=e=>{muted=!muted;e.currentTarget.setAttribute('aria-pressed',String(!muted));level();if(!muted)radio.play().catch(()=>{})}
  $('#yardSiren').onclick=e=>{quiet=!quiet;e.currentTarget.setAttribute('aria-pressed',String(!quiet));level()}
  document.addEventListener('visibilitychange',()=>{
@@ -295,9 +333,11 @@ function group(g,t,x,y,k,shirt,cap,dir){
  const {box,oval,word,line}=tools(g)
  const speaking=who===k&&!(scene===WARP&&warpTime()>2.12&&warpTime()<3.93),v=speaking?Math.sin(17*t):0
  g.save();g.translate(x,y);g.scale(dir,1)
+ const walk=k==='W'?Math.max(0,1-(audio.currentTime-entrance)/2.25):0
+ const stride=walk?Math.sin(13*(audio.currentTime-entrance)):0
  oval(0,1,53,10,'#0008')
  for(let side of [-1,1]){
-  const a=side*16
+  const a=side*(16+9*stride)
   box(a-11,-83,23,77,'#0b1424');box(a-9,-72,13,57,'#233348')
   box(a-12,-15,31,15,ink);box(a-12,-4,32,4,'#bbc7ce')
  }
@@ -305,7 +345,11 @@ function group(g,t,x,y,k,shirt,cap,dir){
  if(k==='U')g.rotate(.052*Math.sin(2*t)+.024*Math.sin(3*t))
  box(-32,-152,64,78,ink);box(-29,-149,58,68,shirt);box(-29,-149,9,68,'#0004')
  box(-27,-89,54,4,'#0005');box(-25,-145,52,4,'#ffffff3b')
- g.save();g.scale(dir,1);word(-dir*2,-123,({Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'Japczan'})[k],k==='U'?11:k==='S'?11:12,'#ffffff');g.restore()
+ if(k==='W'){
+  box(-9,-148,18,52,'#d4e4f1');box(-3,-144,6,40,'#b83338')
+  box(6,-122,21,11,'#e7e6df')
+ }
+ g.save();g.scale(dir,1);word(k==='W'?dir*16:-dir*2,k==='W'?-114:-123,({Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'Japczan',A:'Maniek',W:'WÓJT'})[k],k==='W'?7:k==='U'?11:k==='S'?11:12,k==='W'?ink:'#ffffff');g.restore()
  const skin='#f8b17a'
  if(k==='U'){
   g.lineCap='round';line(-29,-136,-35,-98,ink,18);line(-28,-136,-34,-98,shirt,14)
@@ -314,22 +358,31 @@ function group(g,t,x,y,k,shirt,cap,dir){
  g.save();g.translate(0,Math.round(v*2));box(-21,-193,46,44,ink);box(-17,-187,39,36,skin);box(-21,-173,8,11,skin)
  box(-17,-186,10,20,'#bc6748');box(21,-171,5,7,skin)
  box(-18,-192,41,10,cap);box(-20,-185,15,13,cap)
- if(k!=='M'){box(-22,-200,46,14,cap);box(-23,-190,57,6,cap)}
+ if(k==='W'){box(-10,-189,26,10,skin);box(-5,-178,30,7,'#313e52');box(-3,-177,11,4,'#afd5ef');box(13,-177,10,4,'#afd5ef')}
+ if(k!=='M'&&k!=='W'){box(-22,-200,46,14,cap);box(-23,-190,57,6,cap)}
  if(k==='M'){box(-10,-189,29,8,skin);box(-8,-167,31,16,'#633f38')}
  if(k==='U'){box(-17,-201,38,12,cap);box(-22,-191,47,8,'#92f3b4');box(-13,-165,13,16,'#573727');box(-9,-156,31,9,'#573727')}
  if(k==='S'){box(-4,-178,31,10,ink);box(1,-176,7,3,'#c8ebff')}
  else{box(0,-178,7,3,ink);box(15,-178,7,3,ink);box(3,-173,4,4,ink);box(17,-173,4,4,ink)}
  box(6,-163,13,speaking?5+3*v:2,ink);g.restore()
- const lift=speaking?0:Math.min(1,Math.max(0,(Math.sin(t*1.12+k.charCodeAt(0))-.43)*2.65))
+ const lift=speaking||k==='W'?0:Math.min(1,Math.max(0,(Math.sin(t*1.12+k.charCodeAt(0))-.43)*2.65))
  const a=49-14*lift,b=-107-46*lift+(speaking?v*5:0)
  const elbowX=34+21*lift,elbowY=-101-22*lift
  g.lineCap='round';line(28,-134,elbowX,elbowY,ink,19);line(28,-134,elbowX,elbowY,shirt,14)
  line(elbowX,elbowY,a,b,skin,11)
  g.translate(a,b);g.rotate(-1.07*lift)
- box(-9,-25,19,30,'#ffc040');box(-9,-25,19,5,'#fff2ca');box(-7,-19,4,19,'#fff6');box(10,-16,6,16,'#ffdf95');box(-8,-3,19,6,skin)
+ if(k==='W'){
+  g.rotate(-.16)
+  box(-14,-10,32,41,'#935a2a');box(-11,-7,26,34,'#fff2d6')
+  box(-8,-2,20,3,'#33445a')
+  for(let i=0;i<4;i++)box(-8,6+i*4,15,1,'#697492')
+  box(-12,-3,14,7,skin)
+ }else box(-9,-25,19,30,'#ffc040');if(k!=='W'){box(-9,-25,19,5,'#fff2ca');box(-7,-19,4,19,'#fff6');box(10,-16,6,16,'#ffdf95');box(-8,-3,19,6,skin)}
  g.restore()
 }
 const cast={
+ A:[1050,627,'A','#ac5e11','#ffcc4c',-1],
+ W:[360,650,'W','#213855','#bbbcc1',1],
  Z:[506,655,'Z','#333e59','#101626',1],
  S:[650,597,'S','#23756d','#ffac30',1],
  M:[918,654,'M','#9c3444','#4d2a27',-1],
@@ -383,7 +436,14 @@ function paint(g,back,t){
   glow(x,535,238,93,c+'6a');glow(x,596,45,190,c+'3b')
   box(x-9,374,19,6,'#efffff')
  }
- for(const k of 'SUZM')group(g,t,...cast[k])
+ if(scene===VISIT){
+  const walk=Math.min(1,Math.max(0,(audio.currentTime-entrance)/2.25))
+  group(g,t,-60+420*walk,650+Math.sin(walk*Math.PI*10)*3,'W','#213855','#bbbcc1',1)
+ }
+ for(const k of 'SUZMA'){
+  const [x,y,id,shirt,cap,dir]=cast[k]
+  group(g,t,x,y,id,shirt,cap,scene===VISIT&&who==='W'?-1:dir)
+ }
  oval(711,662,91,16,'#02081a88')
  box(649,582,123,72,'#152137')
  for(let i=0;i<4;i++){box(646,583+i*18,129,15,'#060e1b');box(653,584+i*18,106,3,'#303a47')}

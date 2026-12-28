@@ -6,7 +6,7 @@
 </style>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
 <dialog id="edition" aria-labelledby="editionTitle">
-<small> #DRYFTEM &nbsp; / &nbsp; START</small>
+<small> #DRYFTEM &nbsp; / &nbsp; ASPAL</small>
 <h2 id="editionTitle">Wybierz wersję gry</h2>
 <p>Wszystkie wypowiedzi postaci są fikcyjne.</p>
 <div>
@@ -22,6 +22,7 @@
 <button><span>4</span>E36 Touring<em>Srebrny · Zuzmat</em></button>
 <button><span>5</span>E46 Compact T<em>Maniek</em></button>
 <button><span>6</span>VW Golf IV<em>Japczan</em></button>
+<button><span>7</span>E36 Kameleon<em>Skrzatu</em></button>
 </div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
@@ -30,7 +31,7 @@
 <dialog id="workshop" aria-label="U Ziomka">
 <canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
 <div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
-<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
+<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="visit">WIZYTA WÓJTA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
 </dialog><dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / START</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
 <div id="carTune"></div><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option><option value="maniek">Maniek</option><option value="japczan">Japczan</option></select>
@@ -45,19 +46,19 @@
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
 <div id="rule"></div><aside id="warpPower" hidden><b>MOC · JAPCZAN / 12,75 EW</b><q>w uniwersum Star Trek moc statku zależy od jego klasy oraz epoki, jednak dla najsłynniejszego okrętu, USS Enterprise-D (klasa Galaxy), reaktor warp generuje moc rzędu 12,75 miliarda gigawatów (12,75 eksawatów)</q></aside><div id="physics" role="group" aria-label="Fizyka jazdy"><span>FIZYKA</span><button id="classicDrive">Klasyczna</button><button id="proDrive">Superrealistyczna</button></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
-</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><button id="changeEdition">Zmień wersję gry</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
+</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><button id="changeEdition">Zmień wersję gry</button><label class="choice">Letnie intro przy otwarciu<input id="summerOn" type="checkbox" checked></label><button id="summerReplay" type="button">▶ OBEJRZYJ INTRO · 30 S</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
-<div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button>LOW</button><button>HIGH</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
+<div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button></div><label class="choice">Siły opon w trybie PRO (V)<input id="vectors" type="checkbox"></label><div id="options"></div><p id="details"></p></dialog>
 <div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
 <div id="top"><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka" title="Muzyka (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
-<div id="pad"><div id="steering" role="slider" tabindex="0" aria-label="Skręt kierownicy" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span><i></i></span></div><div><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="Space">RĘCZ.</button><button data-k="KeyW">GAZ</button></div></div>
+<div id="pad"><button id="clutch" data-k="ShiftLeft" aria-label="Sprzęgło" title="Przytrzymaj Shift z gazem, potem puść Shift">SPRZĘGŁO</button><div id="steering" role="slider" tabindex="0" aria-label="Skręt kierownicy" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span><i></i></span></div><div><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="Space">RĘCZ.</button><button data-k="KeyW">GAZ</button></div></div>
 <style>
 #meter{top:4vh;left:45%;bottom:auto;right:auto}#lights{font: bold 11px monospace;padding:0 12px}#lights.on{background:#96ddff}#help{background:#070a10ab;padding:13px;border-radius:6px}#info{text-shadow:0 1px 5px black}#top{top:3vh}#combo{top:14%}
 @media(max-width:780px){#meter{top:11vh;left:4vw}#lights{font-size:9px;padding:4px}#top{gap:3px}#combo{top:19%;font-size:16px}}
 #optionsBtn,#view,#profiles button{font:bold 11px monospace;padding:0 12px}
 #settings{background:#0b1525f7;color:white;padding:26px;width:min(460px,94vw);max-height:90dvh;border:1px solid #536381;border-radius:12px;touch-action:pan-y;overflow:auto}
-#settings *{touch-action:pan-y}#settings::backdrop{background:#04091966}form{float:right}h2{font:italic 900 29px Arial;margin:7px 0 18px}#profiles{display:flex;gap:6px;margin-bottom:12px}#profiles button{flex:1;height:35px}#profiles .on{background:#ffb749;color:#091322}
+#settings *{touch-action:pan-y}#settings::backdrop{background:#04091966}form{float:right}h2{font:italic 900 29px Arial;margin:7px 0 18px}#profiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#profiles button{flex:1 1 62px;padding:0 4px;height:35px}#profiles .on{background:#ffb749;color:#091322}
 #options label{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff20;cursor:pointer;font:14px Arial}input{accent-color:#ffb749;width:17px;height:17px}#details{color:#bacde5;font:12px/1.45 Arial;margin-bottom:0}
 @media(max-width:850px){#top button{font-size:10px;min-width:28px;height:33px;padding:0 6px}#top{right:2vw;gap:3px}#hud{padding-top:10vh}#meter{top:10vh;left:auto;right:4vw}#combo{top:22%}}
 @media(max-height:500px){#menu{padding-top:16vh}#help{display:none}#go{margin-top:2vh}}
@@ -245,6 +246,15 @@ body.paused #hang{display:none}
 body.paused #garage{display:none}
 @media(max-width:760px) and (orientation:portrait){body:not(.play) #drive{top:auto;left:auto;right:4vw;bottom:calc(3vh + 112px)}}
 @media(max-height:650px) and (orientation:landscape){#setup #crew button{font-size:clamp(10px,1.55vw,13px)}#setup #crew small{font-size:9px}}
+
+@media(min-width:851px) and (max-width:1230px){
+ #meter{left:23%;right:auto}
+ #meter strong{font-size:30px}
+}
+@media(min-width:851px) and (max-width:930px){
+ #top{gap:4px;right:2vw}
+ #top button{padding:0 7px}
+}
 #warpPower{grid-column:1/-1;background:#0a1c30;border-left:3px solid #6be9e4;padding:8px 11px;margin:4px 0 9px;font:13px/1.35 Arial;color:#e3edf8}
 #warpPower b{display:block;color:#81f8e9;font:700 12px monospace;margin-bottom:3px}
 #warpPower q{quotes:"„" "”"}
@@ -260,4 +270,27 @@ body.paused #garage{display:none}
  #setup.warp #crew button{height:42px}
  #setup.warp #setupTitle{margin-top:17px}
 }
-</style><audio id="track"  preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=2556a8ef34","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=6659f84980","./sound.js":"./sound.js?v=b67ee53445","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=ba8c6c2fed","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=9c55d2be83"></script></html>
+#pad #clutch{display:none;position:absolute;right:3vw;bottom:calc(100% + 8px);width:100px;height:40px;font:700 12px monospace;border:1px solid #ffc165}
+body.pro #pad #clutch{display:block}
+body.pro #clutch.on{color:#121925;background:#ffb749}
+@media(pointer:fine) and (min-width:761px) and (not (any-pointer:coarse)){body.pro #pad #clutch{bottom:0;width:150px}#clutch:after{content:" · SHIFT"}}
+</style><style>
+#summer[open]{display:block;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:#1262b2;overflow:hidden}
+#summer::backdrop{background:#071425}
+#ocean{width:100%;height:100%;display:block}
+#summer button{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:#021c3c99;color:white;border:1px solid #fffa;border-radius:22px;padding:12px 19px;font:700 12px monospace;letter-spacing:1px}
+#summerSkip{right:max(4vw,env(safe-area-inset-right))}
+#summerMute{left:max(4vw,env(safe-area-inset-left))}
+#summerReplay{width:100%;padding:10px;font:700 13px monospace;color:#ffc058}
+</style>
+<dialog id="summer" aria-label="Letnie intro #DRYFTEM"><canvas id="ocean"></canvas><button id="summerSkip" autofocus>POMIŃ ❯❯</button><button id="summerMute">DŹWIĘK WŁ.</button></dialog>
+<audio id="summerScore" preload="auto" src="./summer.mp3"></audio><audio id="track"  preload="none"></audio><style>
+#garage button:nth-child(7){border-bottom:3px solid transparent;background:linear-gradient(#0b1730,#0a1225) padding-box,linear-gradient(100deg,#13e79d,#558dff,#dd3eed) border-box}
+#garage button:nth-child(7) em:before{background:linear-gradient(120deg,#13e79d,#558dff,#dd3eed)}
+#garage button:nth-child(7)[aria-pressed=true]{background:linear-gradient(110deg,#56fbc4,#73c5ff,#f197f6);color:#08132b}
+#garage button:nth-child(7)[aria-pressed=true] em{color:#08132b}
+@media(min-height:551px){#garage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(52vw,620px)}#garage button{width:auto;min-width:0}#garage button:nth-child(7){grid-column:span 2}}
+@media(orientation:portrait){#garage{width:94vw;right:3vw;bottom:2vh;grid-template-columns:repeat(4,minmax(0,1fr))}#garage button{padding:3px;font-size:clamp(10px,2.4vw,14px)}#garage button em{font-size:clamp(8px,2vw,11px);white-space:normal}}
+@media(max-height:550px) and (orientation:landscape){#garage{grid-template-columns:repeat(7,minmax(0,1fr))}#garage button{white-space:normal}}
+#workshop #visit{color:#86ffe0;border-color:#65d5bf}
+</style><script type="importmap">{"imports":{"./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f9e3553869","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=530732f6ff","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=96982f19b4","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=af52de88d5"></script></html>

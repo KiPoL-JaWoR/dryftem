@@ -1,9 +1,11 @@
+import {summer} from './summer.js?v=02ebd83d86'
+import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate,tunes,builds} from './drift.js'
-import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,apron,portal,gates,approach} from './aspal.js'
+import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -91,7 +93,9 @@ function openSetup(){
 }
 let realistic=false
 try{realistic=localStorage.dryftemPhysics==='pro'}catch{}
+const vectors=$('#vectors')
 function refreshPower(){
+ document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
@@ -100,7 +104,7 @@ function refreshPower(){
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':['Ziomek','Ziomek','Maciek','Zuzmat','Maniek','Japczan'][id]+' · '+specs[id].hp+' KM'
+  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':models[id].owner+' · '+specs[id].hp+' KM'
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
@@ -126,7 +130,8 @@ window.onkeydown=e=>{
  }
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
- if(!e.repeat&&/^Digit[1-6]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&/^Digit[1-7]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
@@ -174,13 +179,13 @@ let renderer
 try{renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:true,alpha:true})}catch(e){renderer=software()}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.06,280)
 const center=s=>14*sin(s/45)+21*sin(s/73)+5*sin(s/26),slope=s=>(center(s+1)-center(s-1))/2
-const fx=new Float32Array(12).fill(1),panel=$('#settings')
-let inside=false,ultra=false,profile=1,resume=false
-const labels=['Proceduralna faktura śniegu','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia','Niebo HDRI','Miękkie cienie','Odbicia na lodzie','Rozpraszanie podpowierzchniowe','Śnieg i rozbryzgi spod kół','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw']
-function defaults(n){profile=n;ultra=n===2;fx.fill(1);if(!n)for(let k of [3,5,6,7,9,10])fx[k]=0}
-if(matchMedia('(pointer:coarse)').matches)defaults(0)
-try{let data=JSON.parse(localStorage.dryftemSettings);fx.set(data.fx);profile=data.profile;ultra=data.ultra;inside=data.inside}catch{}
-const winterFX=renderer.cpu?null:winter(scene,camera,renderer,fx),material=winterFX?.material
+const graphics=new VisualSettings(matchMedia('(pointer:coarse)').matches),fx=graphics.fx,panel=$('#settings')
+let inside=graphics.inside,resume=false
+const labels=['Proceduralna faktura śniegu','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia','Niebo HDRI','Miękkie cienie','Odbicia na drodze','Rozpraszanie podpowierzchniowe','Śnieg i rozbryzgi spod kół','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw','Poświata świateł','Dym opon']
+
+
+
+const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
 function selectRoute(id){
  route=id
@@ -215,10 +220,13 @@ function selectRoute(id){
 for(const id of routeIds)$('#'+id).onclick=()=>selectRoute(id)
 function reflectUI(){
  $('#view').textContent=inside?'Z ZEWN.':'KABINA'
- document.querySelectorAll('#options input').forEach((e,i)=>e.checked=!!fx[i])
- document.querySelectorAll('#profiles button').forEach((e,i)=>e.classList.toggle('on',i===profile))
- $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':(ultra?'ULTRA · cienie 2048 px, odbicia w 75% rozdzielczości.':'Cienie 1024 px, odbicia w 40% rozdzielczości.')+' Ustawienia zapisują się na tym urządzeniu.'
- if(!renderer.cpu)try{localStorage.dryftemSettings=JSON.stringify({inside,profile,ultra,fx:Array.from(fx)})}catch{}
+ document.querySelectorAll('#options input').forEach((e,i)=>{
+  e.checked=!!fx[i]
+  if(flags[i]==='planar')e.disabled=!graphics.getProfileConfig().planar
+ })
+ document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===graphics.state.profile;e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
+ $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
+ if(graphics.inside!==inside)graphics.set('inside',inside)
 }
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=0
@@ -229,7 +237,7 @@ function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
  activeCar=id
  slider.classList.toggle("adapt",id===5)
- if(preview&&id!==3){const driver=$('#pilot');driver.value=({2:'maciek',4:'maniek',5:'japczan'})[id]||'original';driver.onchange()}
+ if(preview&&models[id].pilot){const driver=$('#pilot');driver.value=models[id].pilot;driver.onchange()}
  if(choose)fallbackCar=choose(id)
  else winterFX.select(id)
  if(preview&&inside){inside=false;reflectUI()}
@@ -249,8 +257,8 @@ $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
 panel.onclose=()=>{if(resume)state(1)}
 if(renderer.cpu){$('#profiles').style.display='none'}else{
- labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{fx[i]=+e.target.checked;profile=-1;reflectUI()};$('#options').append(l)})
- document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{defaults(i);reflectUI();resize()})
+ labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);resize();reflectUI()};$('#options').append(l)})
+ document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);resize();reflectUI()})
 }
 reflectUI()
 const chunks=new Map()
@@ -296,11 +304,15 @@ function chunk(n){
 let flakes=new Float32Array(4200),snowGeo=new T.BufferGeometry()
 snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
 let snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xe6f4ff,size:.043,transparent:true,opacity:.75}))
+snow.castShadow=snow.receiveShadow=false
 snow.frustumCulled=false;scene.add(snow)
 function resize(){
- let r=min(devicePixelRatio,ultra?2:1.5,(ultra?3840:profile===0?1180:1920)/innerWidth)
+ const ultra=['ULTRA','EXTREME'].includes(graphics.state.profile)
+ let r=min(devicePixelRatio,ultra?2:1.5,(ultra?3840:1920)/innerWidth)
  W=c.width=Math.round(innerWidth*r);H=c.height=Math.round(innerHeight*r)
- renderer.setSize(W,H,false);winterFX?.resize(W,H,ultra);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
+ const scale=renderer.cpu?1:graphics.state.resolutionScale
+ const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale))
+ renderer.setSize(w,h,false);winterFX?.resize(w,h);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
 window.onresize=resize;resize()
@@ -327,27 +339,35 @@ function spawnLot(){
   lot=[141,0,1,0];untimed=true
  }
 }
-function moveLot(distance,bearing,car){
- const X=lot[0]+distance*sin(bearing),Z=lot[2]-distance*cos(bearing)
- let low=apron.top+1,high=apron.bottom-1
- let left=apron.left+1,right=apron.right-1
- for(const gate of gates){
-  const q=portal(gate),south=gate.side>0
-  if(south?lot[2]>high:lot[2]<low){left=q.left+.5;right=q.right-.5}
-  if((X<q.left+.5||X>q.right-.5)&&!(south?lot[2]>high:lot[2]<low))continue
-  if(south)high=q.edge
-  else low=q.edge
-  if((Z-q.edge)*gate.side>=0){
-   z=laps*lapLength+gate.mid+(q.X-clamp(X,q.left+.5,q.right-.5))*gate.side
-   x=(q.axis-Z)*gate.side
-   lot=null
-   return
+// Once outside a ribbon, integrate in world space until a lane is under the car again.
+function moveLot(distance,bearing){
+ lot[0]+=distance*sin(bearing);lot[2]-=distance*cos(bearing)
+ lotDistance+=Math.abs(distance)
+ const join=stage.rejoin(lot[0],lot[2])
+ if(!join)return
+ const [s,u,branch]=join
+ base=laps*lapLength
+ shift+=z-(base+s)
+ z=base+s;x=u;short=branch;lot=null
+}
+const tyreOrder=[1,3,0,2] // rear left/right then front left/right → mesh order
+function sampleGround(car){
+ const [X,,Z,a]=lot||lane(z,x),yaw=a+car.heading
+ const cs=cos(yaw),sn=sin(yaw),sky=realistic?weather():null
+ let mask=0,count=0,grass=0
+ for(let i=0;i<4;i++){
+  const side=i%2?.8:-.8,back=i<2?1.37:-1.27
+  const kind=stage.surface(X+side*cs-back*sn,Z+side*sn+back*cs)
+  if(realistic){
+   car.surfaceGrip??=new Float64Array(4)
+   car.surfaceGrip[tyreOrder[i]]=sky==='snow'?.25:kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
+  }
+  if(kind===2)grass++
+  if(kind){
+   mask|=1<<i;count++
   }
  }
- const u=clamp(X,left,right),w=clamp(Z,low,high)
- lotDistance+=Math.hypot(u-lot[0],w-lot[2])
- if(u!==X||w!==Z)car.speed=Math.max(0,car.speed-5*Math.abs(distance))
- lot[0]=u;lot[2]=w
+ car.sandMask=mask;car.sand=count/4;car.grass=grass/4
 }
 let short=false,base=0,shift=0,shortLaps=0,checkpoint=false
 const trail=[]
@@ -395,9 +415,9 @@ function describe(){
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  const accessible=route==='original'&&!chasing()
  $('#lotChoice').hidden=!accessible
- if(accessible&&race.value==='free')$('#info').textContent=lotStart.checked?'Start na placu. Przez turkusowe bramy wrócisz na tor.':'Po szykanach skręć w prawo na krótką pętlę lub jedź w lewo wokół placu.'
+ if(trackMode&&race.value==='free')$('#info').textContent='G na mapie to garaż Ziomka. Możesz zjechać na pobocze. Po wyjeździe poza tor pomiar wróci od linii startu.'
  $('#rule').textContent=$('#info').textContent
- $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
+ if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
@@ -437,7 +457,7 @@ function driveFrame(dt){
   intro+=dt;ignition(intro)
   const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(route==='original'?'ASPAL ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
   if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
-  vfx.update(dt,lot||road(0,0),car,profile,false,intro>3.32&&intro<4.4)
+  vfx.update(dt,lot||road(0,0),car,fx[13]?graphics.state.particles:0,false,intro>3.32&&intro<4.4)
   if(intro>=8.1)launch()
   return
  }
@@ -448,11 +468,11 @@ function driveFrame(dt){
  const fire=wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
  if(fire){fireDelay=.7;bang()}
  wasGas=!!gas
- vfx.update(dt,carPose,car,profile,fire,false)
+ vfx.update(dt,carPose,car,fx[13]?graphics.state.particles:0,fire,false)
  const police=chasing()
  if(police){
-  const result=unit.update(dt,z+shift,x,v)
-  unit.mirror(z+shift,x)
+  const result=unit.update(dt,z+shift,x,v,lot)
+  unit.mirror(z+shift,x,lot?carPose:null)
   $('#distance').textContent=Math.ceil(60-runtime)+' s  ·  '+Math.round(unit.gap)+' m'+(unit.risk>0?' · GAZ!':'')
   $('#danger').style.width=unit.risk*100+'%'
   if(result){finish(result);return}
@@ -468,12 +488,40 @@ function drawEffects(X,Z,a){
  if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
  if(opening)film(camera,X,Z,a,intro,W<H)
  if(fallbackCar)fallbackCar.userData.lights(!opening||intro>.8)
- if(winterFX)winterFX.look(weather(),unit,opening&&intro<.8)
+ if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),unit,opening&&intro<.8)
+}
+// Body-frame force vectors, shown in a small top-down inset.
+function drawForces(c){
+ const k=min(1,W/460,H/500)
+ g.save();g.translate(W*.04,H*(W<H?.31:.44));g.scale(k,k)
+ g.fillStyle='#061220e6';g.fillRect(0,0,144,157)
+ g.strokeStyle='#8ba3b9';g.strokeRect(45,28,54,93)
+ g.fillStyle='#f8b952';g.fillRect(51,30,42,5)
+ for(let i=0;i<4;i++){
+  const t=c.tyres[i],a=c.wheelAngles[i]
+  g.save();g.translate(i<2?42:102,i%2?108:43);g.rotate(a)
+  g.fillStyle='#fbfcff';g.fillRect(-5,-10,10,20)
+  const n=Math.hypot(t.fx,t.fy)
+  if(n>50){
+   g.rotate(Math.atan2(t.fy,t.fx))
+   const length=min(38,n/180)
+   g.fillStyle=t.kappa*t.kappa+t.alpha*t.alpha>.04?'#ff8b45':'#38e9ca'
+   g.fillRect(-1.5,-length,3,length)
+   g.beginPath();g.moveTo(-5,-length);g.lineTo(0,-length-6);g.lineTo(5,-length);g.fill()
+  }
+  g.restore()
+ }
+ g.fillStyle='#fff';g.font='bold 11px monospace';g.textAlign='center'
+ g.fillText('SIŁY OPON  ↑',72,15)
+ g.fillText(Math.round(c.rpm)+' RPM  ·  '+c.gear+' BIEG',72,137)
+ g.fillText(c.lock?'HYDRO':c.clutch<.1?'ROZŁĄCZONE':'LSD '+Math.round(abs(c.lsd))+' Nm',72,151)
+ g.restore()
 }
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin)cockpit();else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar)
+ if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
 }
 
 function renderCircuit(){
@@ -494,7 +542,7 @@ function renderCircuit(){
  overlay(X,Z,yaw+angle)
  if(mode===1){
  mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
- $('#clock').textContent=lot?'PLAC DRIFTU':short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
+ $('#clock').textContent=lot?(carState.off?'POBOCZE':lot[0]<0?'U ZIOMKA':'PLAC DRIFTU'):short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
  $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
@@ -589,14 +637,19 @@ function step(dt){
  const oldZ=z,road=lot?0:roadAngle(z)
  const before=car.turns
  const surface=weather()
- integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1,activeCar,realistic)
+ const loose=car.sand||0,turf=car.grass||0
+ const grip=({rain:.75,snow:.57,fog:.94})[surface]||1
+ const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
+ const clutch=realistic&&!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
+
+ integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
  v=car.speed;vel=v*sin(travel)
  // In track coordinates, the inside and outside of a corner have different lengths.
  if(lot){
-  moveLot(dt*v,travel,car)
+  moveLot(dt*v,travel)
   vel=0
  }else if(trackMode){
   const k=delta(roadAngle(z+.65),roadAngle(z-.65))/1.3
@@ -607,8 +660,8 @@ function step(dt){
    takeFork()
    if(short&&z-base>622&&z-base<660)untimed=true
   }
-  if(route==='original'&&!short&&!chasing()&&x>=5&&approach(z,.51)){
-   lot=at(z,x);lot[3]=0;untimed=true;x=0;vel=0
+  if(abs(x)>6||(route==='original'&&!short&&x>=5&&approach(z,.51))){
+   lot=lane(z,x);lot[3]=0;untimed=true;x=0;vel=0;short=false;checkpoint=false
   }
   if(z>=(laps+1)*lapLength){
    checkpoint=false
@@ -632,10 +685,14 @@ function step(dt){
  car.cam-=change
  const cameraError=delta(car.heading-car.slip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.circle)**3
- const edge=trackMode?5.22:3.88,off=!lot&&abs(x)>edge
+ if(trackMode){
+  sampleGround(car)
+  car.speed*=exp(-dt*.105*car.sand)
+ }
+ const edge=3.88,off=trackMode?car.sand>0:abs(x)>edge
  const lost=abs(car.slip)>1.21||(!lot&&abs(travel)>1.63)
- if(off){
-  car.speed*=exp(-dt*(trackMode?1.13:1.75))
+ if(off&&!trackMode){
+  car.speed*=exp(-dt*1.75)
   const side=Math.sign(x)
   if(abs(x)>edge+.46){
    // Only absorb the outward component at the boundary. Never realign the car.
@@ -648,7 +705,7 @@ function step(dt){
  }
  angle=car.heading;steer=car.steering/(realistic?.84:.69);v=car.speed
  const slip=abs(car.slip)
- car.drifting=!car.reverse&&!off&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
+ car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
  if(car.drifting)points+=dt*v*slip*car.multi*6
@@ -660,14 +717,17 @@ function showTelemetry(){
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
- $('#score').textContent=Math.floor(points);$('#km').textContent=((lot?lotDistance:max(0,z+shift))/1000).toFixed(2)+' km'
+ $('#score').textContent=Math.floor(points);$('#km').textContent=((max(0,z+shift)+lotDistance)/1000).toFixed(2)+' km'
+ if(realistic)$('#clutch').classList.toggle('on',!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft')))
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
+const showSummer=summer(renderer,scene,drawFallbackCar)
 let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)/1000,0,.25),h=1/120
  last=now;t+=dt
+ if(showSummer(now)){requestAnimationFrame(loop);return}
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h)}
@@ -797,6 +857,10 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
  if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0&&!mat.side)continue
  N.fromBufferAttribute(geo.attributes.normal,idx[i]).transformDirection(o.matrixWorld)
  let k=Math.max(0,N.dot(light)),color=mat.color.clone()
+ if(mat.userData.chameleon){
+  const edge=1-abs(N.dot(cam.position.clone().sub(car.position).normalize()))
+  color.set(0x08bd98).lerp(new T.Color(0x2454ee),clamp((edge-.08)/.42,0,1)).lerp(new T.Color(0xd722cc),clamp((edge-.42)/.43,0,1))
+ }
  if(!mat.isMeshBasicMaterial)color.multiplyScalar(.47+.84*k)
  if(mat.metalness>.48){let r=.009+.092*k*k;color.r+=r*.48;color.g+=r*.72;color.b+=r}
  faces.push({a,b,c,depth:(rimDepth??(a[2]+b[2]+c[2]))-(nearWheel?.009:0)-(mat.isMeshBasicMaterial&&o.position.z*eye.z>1?(mat.map?.024:.016):0),color:color.getStyle(),map:mat.map,i,pts})
