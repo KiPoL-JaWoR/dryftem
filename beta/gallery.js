@@ -17,9 +17,11 @@ function stop() {
   player.hidden = true
   list.hidden = false
 }
+const reelURL = i => 'https://www.instagram.com/reel/' + reels[i][0] + '/'
 function show(index) {
   current = (index + reels.length) % reels.length
-  const url = 'https://www.instagram.com/reel/' + reels[current][0] + '/'
+  const url = reelURL(current)
+  by('openReel').href = url
   title.textContent = current===4 ? 'Maniek i klocki' : 'Podgląd · ' + reels[current][1].slice(0,6)
   frame.title = title.textContent
   dialog.classList.add('watching')
@@ -30,20 +32,26 @@ function show(index) {
   if(!dialog.contains(document.activeElement)||list.contains(document.activeElement)) by('filmBack').focus({preventScroll:true})
 }
 reels.forEach(([,date], i) => {
-  const button = document.createElement('button')
-  button.className = 'filmCard'
+  const card = document.createElement('div')
+  card.className = 'filmCard'
   const number=String(i<4?i+1:i).padStart(2,'0')
-  button.setAttribute('aria-label',i===4?'Maniek i klocki · Odtwórz w grze':'Podgląd '+number+' · '+date)
+  const label = i===4 ? 'Maniek i klocki' : 'Rolka '+number
+  if(i===4) card.id='filmManiek'
+  card.innerHTML='<div><strong>'+label+'</strong><small>'+date+'</small></div>'
+  const button = document.createElement('button')
   button.dataset.reel=i
-  if(i===4){
-    button.id='filmManiek'
-    button.innerHTML='<small>▶ &nbsp; ROLKA</small><strong>Maniek i klocki</strong><small>28 WRZ 2026</small>'
-  } else {
-    button.innerHTML='<strong>'+number+'</strong><small>'+date+'</small>'
-  }
+  button.textContent='▶ Oglądaj w grze'
+  button.setAttribute('aria-label','Oglądaj w grze · '+label)
   button.onclick = () => show(i)
-  if(i===4) list.insertBefore(button,list.querySelector('.filmSection'))
-  else list.append(button)
+  const link = document.createElement('a')
+  link.textContent='Otwórz na Instagramie ↗'
+  link.setAttribute('aria-label','Otwórz na Instagramie · '+label)
+  link.href=reelURL(i)
+  link.target='_blank'
+  link.rel='noopener noreferrer'
+  card.append(button,link)
+  if(i===4) list.insertBefore(card,list.querySelector('.filmSection'))
+  else list.append(card)
 })
 
 by('films').onclick = () => {dialog.showModal();dialog.scrollTop=0}
