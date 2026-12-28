@@ -1,8 +1,12 @@
 # Tor ASPAL | #DRYFTEM
 
-Przeglądarkowa gra driftowa z dwiema trasami. Na torze w Tomaszowie możesz bić rekord okrążenia, a w zimowych Sudetach zbierać punkty za poślizgi.
+Przeglądarkowa gra driftowa z trzema trasami. Na torze w Tomaszowie możesz bić rekord okrążenia, a w zimowych Sudetach zbierać punkty za poślizgi.
 
 Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru ASPAL](https://aspal.pl/tor). Gra jest niezależnym projektem.
+
+## Trasy
+
+Po naciśnięciu JAZDA wybierz ASPAL Oryginalny, ASPAL Klasyczny lub Sudety. Domyślna pętla ASPAL Oryginalny odwzorowuje grafikę TOR ASPAL TOMASZOWO dostarczoną przez autora projektu. Trasa prowadzi wokół placu, szary łącznik jest dekoracyjny. Długość 720 m i szerokość 12 m przyjęto na potrzeby gry. Obie pętle mają osobne rekordy okrążenia.
 
 ## Garaż
 

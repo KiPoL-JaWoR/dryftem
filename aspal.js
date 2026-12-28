@@ -1,9 +1,30 @@
 import * as T from './three.js'
 // Reference points read by eye from the venue diagram. Distances along the closed spline are in metres.
 const pts=[[740,560],[586,560],[388,554],[350,548],[308,520],[259,498],[220,506],[176,529],[125,534],[88,515],[74,479],[87,443],[119,432],[181,462],[264,432],[304,449],[348,484],[383,491],[430,443],[465,444],[530,490],[567,495],[604,470],[635,431],[684,411],[757,405],[871,405],[900,413],[906,446],[906,523],[897,552],[862,560]]
-const curve=new T.CatmullRomCurve3(pts.map(([x,y])=>new T.Vector3(x-490,0,y-490)),true)
-curve.arcLengthDivisions=6000
-const scale=720/curve.getLength()
+// Centreline traced in the supplied ASPAL Tomaszowo artwork, clockwise from the lower straight.
+const original=[
+ [1530,1149],[1280,1149],[1030,1143],[820,1135],[749,1131],[710,1118],
+ [663,1076],[600,1037],[535,1020],[475,1028],[403,1069],[338,1094],[278,1099],
+ [222,1087],[178,1054],[154,1007],[154,951],[173,911],[206,888],[252,885],
+ [297,902],[343,932],[389,947],[440,933],[491,902],[543,884],[596,895],
+ [650,933],[708,985],[758,1008],[804,1000],[839,963],[878,915],[920,900],
+ [967,914],[1021,959],[1077,1002],[1131,1022],[1186,1007],[1233,968],[1276,912],
+ [1317,885],[1364,866],[1448,832],[1540,827],[1710,826],[1794,828],
+ [1831,841],[1852,872],[1855,930],[1855,1048],[1849,1101],[1825,1137],[1782,1149]
+]
+function spline(points,cx,cy,closed=true){
+ const path=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x-cx,0,y-cy)),closed)
+ path.arcLengthDivisions=6000
+ return path
+}
+const classic=spline(pts,490,490),photo=spline(original,1004,987)
+const link=spline([[1317,885],[1360,904],[1393,955],[1401,1015],[1384,1064],[1348,1091],[1294,1103],[1242,1102],[1170,1128],[1090,1145]],1004,987,false)
+let curve,scale
+export function useOriginal(enabled){
+ curve=enabled?photo:classic
+ scale=720/curve.getLength()
+}
+useOriginal(false)
 export function at(s,u=0,y=0){
  const t=((s%720)+720)%720/720,p=curve.getPointAt(t).multiplyScalar(scale),f=curve.getTangentAt(t)
  return [p.x-u*f.z,y,p.z+u*f.x,Math.atan2(f.x,-f.z)]
@@ -12,7 +33,14 @@ export function delta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
 export function mapDraw(canvas,s,offset=0,heading=0){
  let c=canvas.getContext('2d')
  c.clearRect(0,0,600,154);c.lineJoin=c.lineCap='round'
- function point(i,u=0){let [x,,z]=at(i,u);return [300+x*.675/scale,76+z*.675/scale]}
+ const factor=curve===photo?.318:.675
+ function point(i,u=0){let [x,,z]=at(i,u);return [300+x*factor/scale,76+z*factor/scale]}
+ if(curve===photo){
+  c.fillStyle='#455366';c.fillRect(441,37,103,77)
+  c.beginPath()
+  for(let i=0;i<=36;i++){const p=link.getPointAt(i/36);c.lineTo(300+p.x*factor,76+p.z*factor)}
+  c.strokeStyle='#77889f';c.lineWidth=9;c.stroke()
+ }
  c.beginPath()
  for(let i=0;i<=720;i+=2)c.lineTo(...point(i))
  c.closePath();c.strokeStyle='#657790';c.lineWidth=13;c.stroke()
@@ -39,6 +67,24 @@ export function circuit(material){
  quad(p(-1,-1,1),p(-1,1,1),p(1,1,1),p(1,-1,1),col,3)
  }
  quad([-235,-.05,-175],[235,-.05,-175],[235,-.05,175],[-235,-.05,175],[.125,.22,.186],-1)
+ if(curve===photo){
+ // Infield service apron and connector. The timed line stays on the outer loop.
+ const pt=(x,z,h=-.017)=>[(x-1004)*scale,h,(z-987)*scale]
+ quad(pt(1451,862),pt(1778,862),pt(1778,1105),pt(1451,1105),[.39,.42,.46],0)
+ for(let i=0;i<2;i++){
+  const z=890+i*160
+  quad(pt(1775,z),pt(1825,z),pt(1825,z+26),pt(1775,z+26),gray,0)
+ }
+ function spur(i,side){
+  const p=link.getPointAt(i/48),f=link.getTangentAt(i/48)
+  return [p.x*scale-side*f.z,-.012,p.z*scale+side*f.x]
+ }
+ for(let i=0;i<48;i++)quad(spur(i,-5.7),spur(i,5.7),spur(i+1,5.7),spur(i+1,-5.7),gray,0)
+ for(let i=0;i<9;i++){
+  const x=1470+32*i
+  quad(pt(x,883,-.01),pt(x+1.4,883,-.01),pt(x+1.4,954,-.01),pt(x,954,-.01),white,1)
+ }
+ }
  for(let i=0;i<720;i+=2){
  function band(a,b,y,col,layer=1){quad(at(i,a,y),at(i,b,y),at(i+2,b,y),at(i+2,a,y),col,layer)}
  band(-6,6,0,i%6? [.512,.537,.57]:[.49,.514,.55],0)
