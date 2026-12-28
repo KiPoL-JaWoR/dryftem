@@ -20,13 +20,24 @@ const song=shuffle(songs),line=shuffle(lines)
 function pref(k){try{return localStorage[k]!=='off'}catch{return true}}
 function save(k,on){try{localStorage[k]=on?'on':'off'}catch{}}
 let playing=false,music=pref('dryftemRadio'),fx=pref('dryftemFX'),voice=pref('dryftemVoice')
-let current,failures=0,talk=null,elapsed=0,stamp=0,serial=0,worker,forced=false
-const synth=window.speechSynthesis
-const status=$('#voiceInfo'),test=$('#tryVoice'),local=$('#localVoice')
-try{forced=localStorage.dryftemLocal==='yes'}catch{}
-local.checked=forced
-const polish=()=>synth?.getVoices().filter(v=>/^pl([-_]|$)/i.test(v.lang))||[]
-polish()
+let current,failures=0,talk=null,elapsed=0,stamp=0
+const status=$('#voiceInfo'),test=$('#tryVoice')
+// Start and duration in seconds within a single preloaded recording.
+const cues=[[0.27,2.07],[3.22,2.97],[7.07,2.42],[10.37,1.82],[13.17,3.82],[17.87,3.77],[22.67,3.32],[26.87,1.87],[29.72,5.32]]
+let recording,previewIndex=0
+function loadDriver(){
+ if(!recording){
+  recording=fetch('./driver.mp3').then(r=>{
+   if(!r.ok)throw Error('driver.mp3')
+   return r.arrayBuffer()
+  }).then(data=>ac.decodeAudioData(data)).catch(()=>{
+   recording=null
+   status.textContent='Błąd pobierania nagrań. Spróbuj ponownie.'
+   return null
+  })
+ }
+ return recording
+}
 function volume(){track.volume=talk?.045:.36}
 function playRadio(){
  radio.setAttribute('aria-pressed',String(music))
@@ -55,97 +66,41 @@ $('#nextSong').onclick=()=>{choose();music=true;save('dryftemRadio',true);playRa
 function stopVoice(){
  const old=talk
  talk=null;caption.hidden=true;volume()
- if(!old)return
- clearTimeout(old.startTimer);clearTimeout(old.limit)
- if(old.native)synth?.cancel()
- if(old.player)try{old.player.stop()}catch{}
-}
-function ensureWorker(){
- if(worker)return worker
- const w=new Worker('./speech-worker.js')
- worker=w
- w.onerror=()=>{
-  w.terminate();worker=null
-  if(talk?.local)failed(talk)
+ if(old){
+  clearTimeout(old.timeout)
+  if(old.player){old.player.onended=null;old.player.stop()}
  }
- w.onmessage=async({data:{id,wav}})=>{
-  const job=talk
-  if(!job||id!==job.id)return
-  try{
-   const buffer=await ac.decodeAudioData(wav)
-   if(talk!==job)return
-   const player=ac.createBufferSource(),amp=ac.createGain()
-   player.buffer=buffer
-   // Vary the attack and final stressed syllable for each exclamation.
-   const rate=job.rate,now=ac.currentTime,len=buffer.duration/rate
-   player.playbackRate.setValueAtTime(rate*.96,now)
-   player.playbackRate.linearRampToValueAtTime(rate*1.08,now+len*.24)
-   player.playbackRate.linearRampToValueAtTime(rate*.98,now+len*.65)
-   player.playbackRate.linearRampToValueAtTime(rate*(job.index===6?1.12:.9),now+len)
-   amp.gain.setValueAtTime(1.13,now)
-   amp.gain.linearRampToValueAtTime(.93,now+len*.32)
-   amp.gain.linearRampToValueAtTime(1.16,now+len*.8)
-   const comp=ac.createDynamicsCompressor()
-   comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004
-   player.connect(amp).connect(comp).connect(ac.destination)
-   job.player=player
-   player.onended=()=>finish(job)
-   player.start()
-   status.textContent='Głos wbudowany · polski'
-  }catch{failed(job)}
+}
+async function shout(preview=false){
+ stopVoice()
+ const index=preview?previewIndex++%lines.length:lines.indexOf(line())
+ const job=talk={preview}
+ job.timeout=setTimeout(()=>{if(job===talk)stopVoice()},10000)
+ if(preview)status.textContent='Wczytywanie…'
+ const buffer=ac&&await loadDriver()
+ if(job!==talk)return
+ if(!buffer||ac.state!=='running'){
+  if(!ac||buffer)status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
+  if(!preview){caption.textContent=lines[index];caption.hidden=false}
+  clearTimeout(job.timeout)
+  job.timeout=setTimeout(()=>{if(talk===job)stopVoice()},3500)
+  return
  }
- return w
-}
-function failed(job){
- if(talk!==job)return
- status.textContent='Nie udało się odtworzyć głosu. Sprawdź dźwięk urządzenia.'
- job.limit=setTimeout(()=>finish(job),3500)
-}
-function finish(job){
- if(talk!==job)return
- job.native=false;job.player=null
- stopVoice()
-}
-function fallback(job){
- if(talk!==job||job.local)return
- job.local=true
- clearTimeout(job.startTimer)
- if(job.native){job.native=false;synth.cancel()}
- try{
-  if(!ac)startFX()
-  if(!ac)throw Error()
-  status.textContent='Przygotowuję głos…'
-  ensureWorker().postMessage({id:job.id,words:job.text})
- }catch{failed(job)}
-}
-function shout(preview=false){
- stopVoice()
- const words=preview?lines[0]:line(),index=lines.indexOf(words)
- const rate=[1.12,1.08,1.15,1.02,1.1,1.12,1.17,1.04,1.06][index]
- const job=talk={id:++serial,index,rate,text:words.replace('ASPAL','Aspal'),preview}
- if(!preview){caption.textContent=words;caption.hidden=false}
+ const player=job.player=ac.createBufferSource()
+ player.buffer=buffer
+ player.connect(ac.destination)
+ player.onended=()=>{
+  if(talk!==job)return
+  job.player=null
+  stopVoice()
+ }
  volume()
- job.limit=setTimeout(()=>{if(job===talk)stopVoice()},12000)
- const voices=polish()
- if(forced||!voices.length||!window.SpeechSynthesisUtterance||synth.speaking||synth.pending)return fallback(job)
- try{
-  const u=new window.SpeechSynthesisUtterance(job.text)
-  u.lang='pl-PL';u.rate=rate;u.pitch=[1.22,1.1,1.18,1.26,1.12,1.14,1.29,1.3,1.16][index];u.volume=1
-  u.voice=voices.find(v=>v.localService)||voices[0]
-  job.native=true;job.utterance=u
-  u.onstart=()=>{if(job===talk&&job.native){clearTimeout(job.startTimer);status.textContent='Głos systemowy · '+u.voice.name}}
-  u.onend=()=>{if(job.native)finish(job)}
-  u.onerror=()=>fallback(job)
-  job.startTimer=setTimeout(()=>fallback(job),1500)
-  synth.speak(u)
- }catch{fallback(job)}
+ const [offset,length]=cues[index]
+ player.start(0,offset,length)
+ if(preview)status.textContent=(index+1)+' / 9 · '+lines[index]
+ else{caption.textContent=lines[index];caption.hidden=false}
 }
-test.onclick=()=>{startFX();shout(true)}
-local.onchange=()=>{
- stopVoice();forced=local.checked
- try{localStorage.dryftemLocal=forced?'yes':'no'}catch{}
- status.textContent=forced?'Głos wbudowany':'Automatyczny wybór polskiego głosu'
-}
+test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().catch(()=>{});if($('#settings').open)shout(true)}
 $('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
 $('#voiceOn').checked=voice
 $('#voiceOn').onchange=e=>{voice=e.target.checked;save('dryftemVoice',voice);if(!voice)stopVoice()}
@@ -180,13 +135,14 @@ function syncFX(){
 effects.onclick=()=>{fx=!fx;save('dryftemFX',fx);syncFX()}
 export function soundState(mode){
  const now=performance.now()
- if(playing)elapsed+=now-stamp
+ if(playing&&voice)elapsed+=now-stamp
  stamp=now
  playing=mode===1
- if(playing&&voice&&(forced||!polish().length))try{ensureWorker()}catch{}
+
  if(!playing)stopVoice()
  if(!mode){current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
  playRadio();syncFX()
+ if(playing&&voice&&ac)loadDriver()
 }
 export function soundFrame(c,dt,dry){
  const moving=c.speed>1
