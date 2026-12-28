@@ -9,7 +9,7 @@ try{best=+localStorage.dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 try{lapBest=Number(localStorage.aspalLap)||0}catch{}
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
-let carState=chassis(),assist=true,spinTime=0,stunned=0,accumulator=0
+let carState=chassis(),assist=true,laps=0,accumulator=0
 const aid=$('#assist')
 try{assist=localStorage.dryftemAssist!=='off'}catch{}
 function showAid(){
@@ -23,8 +23,7 @@ aid.onclick=()=>{
 }
 showAid()
 function straighten(){
- carState=chassis();x=v=angle=vel=steer=chain=spinTime=accumulator=0
- stunned=0
+ carState=chassis();x=v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
  best=max(best,Math.floor(points));try{localStorage.dryftem3d=best}catch{}
@@ -55,11 +54,11 @@ function state(m){
  document.body.classList.toggle('paused',m===2)
  mode=m;syncRadio();if(!m&&track.currentTime)track.currentTime=0;keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JEDŹ  ❯❯'
- $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Przejedź pełne okrążenie i pobij swój czas.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
+ $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  $('#restart').hidden=!m;record();if(m===1)audio();else if(gain)gain.gain.value=0
 }
 $('#go').onclick=()=>state(1);$('#pause').onclick=()=>state(2)
-$('#restart').onclick=()=>{record();straighten();z=points=lapTime=lastLap=0;state(0);step(0)}
+$('#restart').onclick=()=>{record();straighten();z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 $('#sound').onclick=e=>{mute=!mute;e.currentTarget.setAttribute('aria-pressed',String(!mute));audio()}
 window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
@@ -192,49 +191,49 @@ function resize(){
 }
 window.onresize=resize;resize()
 function renderCircuit(){
- const [X,,Z,yaw]=at(z,x),heading=yaw+angle-carState.slip*.75
- let back=W<H?6.6:5.7
+ const [X,,Z,yaw]=at(z,x),heading=yaw+carState.cam
+ let back=(W<H?6.6:5.7)+carState.circle*1.15
  camera.rotation.order='YXZ'
- camera.position.set(X-back*sin(heading),2.65,Z+back*cos(heading))
- camera.rotation.set(-.19,-heading,-vel*.002,'YXZ')
+ camera.position.set(X-back*sin(heading),2.65+carState.circle*2.15,Z+back*cos(heading))
+ camera.rotation.set(-.19-.24*carState.circle,-heading,-vel*.002,'YXZ')
  if(inside){
  camera.position.set(X,1.32,Z);camera.rotation.set(-.058,-yaw-angle+carState.slip*.13,-vel*.003,'YXZ')
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
- if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,true,z)
+ if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,true,carState)
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
  if(mode===1){
- mapDraw($('#minimap'),z)
- $('#clock').textContent='OKR. '+(1+Math.floor(z/720))+'  ·  '+timeText(lapTime)
- $('#pb').textContent=lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil(720-z%720)+' m'
+ mapDraw($('#minimap'),(z%720+720)%720)
+ $('#clock').textContent='OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
+ $('#pb').textContent=lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*720-z)+' m'
  }
 }
 function render(){
  if(trackMode)return renderCircuit()
  let n=Math.floor(z/40)
- for(let j=n-1;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
- for(let [j,m] of chunks)if(j<n-1||j>n+5){scene.remove(m);m.geometry.dispose();chunks.delete(j)}
+ for(let j=n-5;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
+ for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.geometry.dispose();chunks.delete(j)}
  let X=center(z)+x,dir=Math.atan(slope(z))+angle-carState.slip*.13
  camera.position.set(X,1.32+.009*sin(z*2),-z)
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
- let back=W<H?6.6:5.7,heading=Math.atan(slope(z))+angle-carState.slip*.75
- camera.position.set(X-back*sin(heading),2.48+.012*sin(z*2),-z+back*cos(heading))
- camera.rotation.set(-.178,-heading,-vel*.002,'YXZ')
+ let back=(W<H?6.6:5.7)+carState.circle*1.15,heading=Math.atan(slope(z))+carState.cam
+ camera.position.set(X-back*sin(heading),2.48+carState.circle*2.15+.012*sin(z*2),-z+back*cos(heading))
+ camera.rotation.set(-.178-.24*carState.circle,-heading,-vel*.002,'YXZ')
  if(!mode&&W>H){
  camera.position.set(X-4.1,1.42,-z+4.05);camera.lookAt(X-1.42,1.02,-z-1.21)
  }
  }
  for(let i=0;i<flakes.length;i+=3){
- let d=(rnd(i)*36+3600000-z%36)%36
+ let d=(rnd(i)*60+3600000-z%60)%60-30
  flakes[i]=X+((rnd(i+1)*54+t*.42)%54)-27
  flakes[i+1]=12-((rnd(i+2)*14+t*2.35)%14)
  flakes[i+2]=-z-d
  }
  snowGeo.attributes.position.needsUpdate=true
- if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow)
+ if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,false,carState)
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
 }
@@ -291,46 +290,42 @@ function step(dt){
  const input=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,car=carState
  if(trackMode&&(v>0||gas||lapTime>0))lapTime+=dt
- if(stunned>0){
-  stunned-=dt
-  if(stunned<=0)straighten()
-  return
- }
  const oldZ=z,road=roadAngle(z)
  integrate(car,dt,input,gas,brake,keys.Space,assist,trackMode)
- const travel=car.heading-car.slip
+ const travel=delta(car.heading,car.slip)
  v=car.speed;vel=v*sin(travel)
  // In track coordinates, the inside and outside of a corner have different lengths.
  if(trackMode){
   const k=delta(roadAngle(z+.65),roadAngle(z-.65))/1.3
-  z+=dt*v*max(0,cos(travel))/clamp(1-k*x,.48,1.65)
+  z+=dt*v*cos(travel)/clamp(1-k*x,.48,1.65)
   x+=vel*dt
-  if(Math.floor(z/720)>Math.floor(oldZ/720)){
+  if(z>=(laps+1)*720){
+   laps++
    const over=dt*(z%720)/(z-oldZ)
    lastLap=lapTime-over;lapTime=over
    if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage.aspalLap=lapBest}catch{}}
   }
  }else{
   const path=road+travel
-  z+=dt*v*max(0,cos(path))
+  z+=dt*v*cos(path)
   x+=v*sin(path)*dt+center(oldZ)-center(z)
  }
- car.heading-=delta(roadAngle(z),road)
+ const change=delta(roadAngle(z),road)
+ car.heading-=change
+ // Hold the view during a donut, then smoothly follow the car again.
+ car.cam-=change
+ const cameraError=delta(car.heading-car.slip*.75,car.cam)
+ car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.circle)**3
  const edge=trackMode?5.22:3.88,off=abs(x)>edge
- const lost=abs(car.slip)>1.21||abs(car.heading)>1.63
- spinTime=lost?spinTime+dt:0
- if(spinTime>.11){
-  stunned=1.05;v=car.speed=chain=0;return
- }
+ const lost=abs(car.slip)>1.21||abs(travel)>1.63
  if(off){
   car.speed*=exp(-dt*(trackMode?1.13:1.75))
+  const side=Math.sign(x)
   if(abs(x)>edge+.46){
-   // Dissipate outward momentum on impact. Leave steering free on the road.
-   const side=Math.sign(x)
-   x=side*(edge+.45)
+   // Only absorb the outward component at the boundary. Never realign the car.
+   x=side*(edge+.46)
    if(vel*side>0){
-    car.speed*=max(.36,1-.74*abs(sin(travel)))
-    car.heading=-side*.11;car.slip=0;car.yaw=-side*.12
+    car.speed*=exp(-dt*5*abs(sin(travel)))
     vel=0
    }
   }
@@ -345,11 +340,11 @@ function step(dt){
 }
 function showTelemetry(){
  const car=carState
- $('#combo').textContent=stunned>0?'OBRÓT':car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
+ $('#combo').textContent=car.circle>.5?'BĄCZEK':car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
- $('#score').textContent=Math.floor(points);$('#km').textContent=(z/1000).toFixed(2)+' km'
+ $('#score').textContent=Math.floor(points);$('#km').textContent=(max(0,z)/1000).toFixed(2)+' km'
  $('#speed').textContent=Math.round(v*3.6)
  if(engine)engine.frequency.setTargetAtTime(38+(v%9)*9+v*1.35+car.spin*39,ac.currentTime,.065)
 }
@@ -397,8 +392,9 @@ function software(){
  let lamp=ctx.createRadialGradient(W/2,hy+F*.2,0,W/2,hy+F*.2,F*.65)
  lamp.addColorStop(0,'#e1e4df');lamp.addColorStop(1,'#476182')
  ctx.fillStyle=lamp;ctx.fillRect(0,hy+F*.013,W,H)
- for(let i=100;i>=-10;i--){
- let s=Math.floor(z)+i
+ const viewSign=cos(yaw-Math.atan(slope(z)))>=0?1:-1
+ for(let i=100;i>=-12;i--){
+ let s=Math.floor(z)+i*viewSign
  let l=proj(s,-4.6,0),r=proj(s,4.6,0),a=proj(s+1,-4.6,0),d=proj(s+1,4.6,0)
  if(max(a[3],d[3])<=0)continue
  let f=clamp(1-i/range,0,1),h=Math.round(46+f*97)
@@ -410,8 +406,8 @@ function software(){
  let e=side*4.6,o=side*5.8
  paint('#e6f4ff99',proj(s,e,0),proj(s,o,.49),proj(s+1,o,.49),proj(s+1,e,0))
  }}
- for(let i=142;i>=-10;i--){
- let s=Math.floor(z)+i
+ for(let i=142;i>=-12;i--){
+ let s=Math.floor(z)+i*viewSign
  for(let side of [-1,1]){
  let r=s*side+9001,[u,y,k,d]=proj(s,side*(7+15*rnd(r+4)),.45)
  if(d>1&&rnd(r)>.46&&u>-4*k&&u<W+4*k){
@@ -449,15 +445,26 @@ function software(){
 function drawFallbackCar(ctx,car){
  if(trackMode){let [X,,Z,yaw]=at(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
- car.userData.update(z,steer,keys.Space||keys.KeyS,1)
+ car.userData.update(carState,keys.Space||keys.KeyS||keys.ArrowDown,1)
  car.updateMatrixWorld();camera.updateMatrixWorld()
  let vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
  const eye=car.worldToLocal(camera.position.clone())
  car.traverse(o=>{
  if(!o.isMesh)return
+ if(o.material.map&&eye.z<o.position.z)return
  const wheel=o.parent!==car
- if(wheel&&o.parent.position.z<0&&mode!==0)return
+ if(wheel&&Math.abs(eye.x)<.96&&o.parent.position.z*eye.z<0)return
+ if(wheel&&Math.abs(eye.x)>1.05&&o.parent.position.x*eye.x<0)return
  const nearWheel=wheel&&Math.sign(o.parent.position.x)*eye.x>1.05
+ // Depth-sort the visible rim as one unit so the tyre cannot cover moving spokes.
+ let rimDepth=null
+ if(wheel&&o.position.x!==0){
+  const fromWheel=eye.clone().sub(o.parent.position).applyQuaternion(o.parent.quaternion.clone().invert())
+  if(fromWheel.x*Math.sign(o.position.x)<.12)return
+  const centre=o.parent.position.clone().applyMatrix4(car.matrixWorld).applyMatrix4(vp)
+  const layer=Math.abs(o.position.x)
+  rimDepth=centre.z*3-.004-(layer-.1)*.025
+ }
  let geo=o.geometry,idx=geo.index.array,mat=o.material,m=new T.Matrix4().multiplyMatrices(vp,o.matrixWorld),pts=[]
  for(let i=0;i<geo.attributes.position.count;i++){
  q.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(m)
@@ -470,7 +477,7 @@ function drawFallbackCar(ctx,car){
  let k=Math.max(0,N.dot(light)),color=mat.color.clone()
  if(!mat.isMeshBasicMaterial)color.multiplyScalar(.47+.84*k)
  if(mat.metalness>.48){let r=.009+.092*k*k;color.r+=r*.48;color.g+=r*.72;color.b+=r}
- faces.push({a,b,c,depth:a[2]+b[2]+c[2]-(nearWheel?.009:0)-(mat.isMeshBasicMaterial&&o.position.z>1?(mat.map?.024:.016):0),color:color.getStyle(),map:mat.map,i,pts})
+ faces.push({a,b,c,depth:(rimDepth??(a[2]+b[2]+c[2]))-(nearWheel?.009:0)-(mat.isMeshBasicMaterial&&o.position.z*eye.z>1?(mat.map?.024:.016):0),color:color.getStyle(),map:mat.map,i,pts})
  }
  })
  ctx.lineWidth=.68;ctx.lineJoin='round'

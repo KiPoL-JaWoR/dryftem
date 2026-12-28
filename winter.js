@@ -143,8 +143,8 @@ export function winter(Tscene,camera,renderer,fx){
  const plain=new T.Color(0x40567a)
  return {material,select(id){scene.remove(car);car=choose(id);scene.add(car)},resize(w,h,ultra){
  U.size.value.set(w,h);frame.setSize(w,h);mirror.setSize(Math.ceil(w*(ultra?.75:.4)),Math.ceil(h*(ultra?.75:.4)));let n=ultra?2048:1024;shadow.setSize(n,n)
- },draw(X,z,yaw,inside,v,steer,angle,t,high,brake,snow,track=false,travel=z){
- car.position.set(X,0,-z);car.rotation.y=-yaw;car.userData.update(travel,steer,brake,fx[2])
+ },draw(X,z,yaw,inside,v,steer,angle,t,high,brake,snow,track,motion){
+ car.position.set(X,0,-z);car.rotation.y=-yaw;car.userData.update(motion,brake,fx[2])
  U.concrete.value=+track;U.origin.value.copy(car.position);let f=U.front.value.set(Math.sin(yaw),0,-Math.cos(yaw));U.beam.value=+high;U.speed.value=v/43;U.turn.value=angle
  scene.background=fx[4]?env:plain;car.visible=true;snow.visible=spray.visible=false
  if(fx[5]){

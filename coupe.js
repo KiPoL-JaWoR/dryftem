@@ -95,7 +95,7 @@ function buildCar(env,model){
  }
  box(s*.557,.657,-2.102,.448,.139,.032,white);box(s*.139,.667,-2.11,.23,.145,.028,silver);box(s*.139,.667,-2.13,.205,.12,.028,rubber)
  for(let z of [-1.33,1.37]){
- let root=new T.Group();car.add(root);root.position.set(.799*s,.326,z);wheels.push(root)
+ let root=new T.Group();car.add(root);root.position.set(.799*s,.326,z);root.rotation.order="YXZ";wheels.push(root)
  function disc(x,r,len,m){let a=mesh(new T.CylinderGeometry(r,r,len,env?28:12),m,x,0,0,root);a.rotation.z=Math.PI/2}
  disc(0,.327,.216,rubber);disc(.111*s,.234,.015,silver);disc(.121*s,.202,.012,trim);disc(.134*s,.063,.022,silver)
  const spokes=coupe?8:wagon?6:5
@@ -115,6 +115,11 @@ function buildCar(env,model){
  let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.56,'#ffffffaa');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,128,128)
  let map=new T.CanvasTexture(c)
  for(let s of [-1,1]){let sp=new T.Sprite(new T.SpriteMaterial({map,color:0xff280a,blending:T.AdditiveBlending,opacity:.48,depthWrite:false}));sp.position.set(.61*s,.646,rear+.033);sp.scale.set(.96,.41,1);car.add(sp)}
- car.userData.update=(v,steer,brake,rough)=>{for(let w of wheels){w.rotation.x=-v/.326;if(w.position.z<0)w.rotation.y=-steer*.69}red.color.set(brake?0xff7350:0xff2511);paint.roughness=rough?.205:.75}
+ car.userData.update=(motion,brake,rough)=>{
+  wheels.forEach((wheel,i)=>{
+   // Steering about the vertical axis is the parent transformation of axle roll.
+   wheel.rotation.set(-motion.roll[i],-motion.wheelAngles[i],0,'YXZ')
+  })
+  red.color.set(brake?0xff7350:0xff2511);paint.roughness=rough?.205:.75}
  return car
 }
