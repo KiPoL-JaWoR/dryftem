@@ -17,7 +17,9 @@ W menu wybierz samochód przyciskiem lub klawiszem 1–4. Gra zapamięta wybór 
 3. BMW E46 Coupé – czerwony
 4. BMW E36 Touring – srebrny z napisem „Zuzmat”
 
-W grze oba czarne BMW należą do Ziomka, a czerwone do Maćka. Kierowcę można zmienić przed startem. Moce i charakterystyki jazdy to fikcyjne ustawienia gry. Compact ma 235 KM, czarne E46 ma 310 KM, czerwone E46 ma 420 KM, a Touring ma 192 KM.
+W grze oba czarne BMW należą do Ziomka, a czerwone do Maćka. Kierowcę można zmienić przed startem. Moce i charakterystyki jazdy to fikcyjne ustawienia gry. W klasycznej fizyce Compact ma 235 KM, czarne E46 ma 310 KM, czerwone E46 ma 420 KM, a Touring ma 192 KM.
+
+Wybierz JAZDA → FIZYKA → Superrealistyczna, aby uruchomić mocniejsze wersje RWD. E36 Compact ma 520 KM, czarne E46 650 KM, czerwone E46 780 KM, a E36 Touring 580 KM. Gra zapamięta wybór na urządzeniu. Rekordy okrążeń są oddzielne dla obu ustawień. To uproszczona symulacja z poślizgiem tylnych kół, przenoszeniem obciążenia między osiami i sześciobiegowym automatem. Z asystą rozpędź się do około 40 km/h i trzymaj gaz oraz pół skrętu. Bez asysty kontruj, gdy tył zacznie wyprzedzać przód. Na ciasny obrót rusz z pełnym skrętem na placu.
 
 ## Sterowanie
 

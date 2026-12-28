@@ -2,7 +2,7 @@ import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
-import {chassis,integrate,tunes} from './drift.js'
+import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,delta,circuit,mapDraw,useOriginal,lapLength,apron,portal,gates,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
@@ -81,9 +81,25 @@ function state(m){
 const setup=$('#setup')
 function openSetup(){
  if(mode===2)return startRound()
- const tune=tunes[activeCar]
- $('#carTune').textContent=models[activeCar].name+' · '+tune.hp+' KM · '+tune.feel
+ refreshPower()
  describe();setup.showModal()
+}
+let realistic=false
+try{realistic=localStorage.dryftemPhysics==='pro'}catch{}
+function refreshPower(){
+ const specs=realistic?builds:tunes,tune=specs[activeCar]
+ $('#carTune').textContent=models[activeCar].name+' · '+tune.hp+' KM · '+tune.feel
+ $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
+ $('#proDrive').setAttribute('aria-pressed',String(realistic))
+ document.querySelectorAll('#garage button').forEach((button,id)=>{
+  button.querySelector('em').textContent=['Ziomek','Ziomek','Maciek','Zuzmat'][id]+' · '+specs[id].hp+' KM'
+  button.title=specs[id].feel+' · '+tunes[id].mass+' kg'
+ })
+}
+for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
+ realistic=button.id==='proDrive'
+ try{localStorage.dryftemPhysics=realistic?'pro':'classic'}catch{}
+ refreshPower();selectRoute(route)
 }
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
@@ -172,7 +188,7 @@ function selectRoute(id){
   }
   stage=stages.get(id)
   if(stage.mesh)stage.mesh.visible=true
-  lapKey=original?'aspal920Lap':'aspalLap'
+  lapKey=(original?'aspal920Lap':'aspalLap')+(realistic?'Pro':'')
   lapBest=0
   try{lapBest=Number(localStorage[lapKey])||0}catch{}
   $('#preview div').textContent=lapLength+' M  /  BETON  /  12 M'
@@ -213,16 +229,13 @@ function selectCar(id,preview=true){
  try{localStorage.dryftemCar=String(id)}catch{}
 }
 document.querySelectorAll('#garage button').forEach((button,id)=>{
- const tune=tunes[id],name=['Ziomek','Ziomek','Maciek','Zuzmat'][id]
- button.querySelector('em').textContent=name+' · '+tune.hp+' KM'
- button.title=tune.feel+' · '+tune.mass+' kg'
  button.onclick=()=>{
   if(mode!==0)return
   selectCar(id)
  }
 })
 try{const id=Number(localStorage.dryftemCar);if(Number.isInteger(id)&&models[id])activeCar=id}catch{}
-selectCar(activeCar,false)
+selectCar(activeCar,false);refreshPower()
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
 panel.onclose=()=>{if(resume)state(1)}
@@ -512,7 +525,8 @@ function cockpit(){
  }
  poly(grad(-90,-50,'#3a4556','#020306'),-171,70,-159,-39,-130,-72,-102,-82,102,-82,130,-72,159,-39,171,70)
  let gear=min(5,1+Math.floor(v/9)),rpm=.9+(v-(gear-1)*9)*.54+(keys.KeyW||heldPedal('KeyW')?1:0)
- dial(-64,rpm,8,1,'×1000');dial(64,v*3.6,180,20,'km/h')
+ if(carState.rpm){rpm=carState.rpm/1000;gear=carState.gear}
+ dial(-64,rpm,8,1,'×1000');dial(64,v*3.6,realistic?300:180,20,'km/h')
  label(carState.reverse?'R':v<.1?'N':gear,0,7,18,'#ffb268')
  if(high)label('≡D',0,-20,11,'#57c8ff')
  g.translate(0,89);g.rotate(steer*1.35)
@@ -531,7 +545,7 @@ function step(dt){
  const oldZ=z,road=lot?0:roadAngle(z)
  const before=car.turns
  const surface=weather()
- integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1,activeCar)
+ integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1,activeCar,realistic)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
@@ -582,7 +596,7 @@ function step(dt){
    }
   }
  }
- angle=car.heading;steer=car.steering/.69;v=car.speed
+ angle=car.heading;steer=car.steering/(realistic?.84:.69);v=car.speed
  const slip=abs(car.slip)
  car.drifting=!car.reverse&&!off&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
