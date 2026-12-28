@@ -2,7 +2,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate} from './drift.js'
-import {at,delta,circuit,mapDraw} from './aspal.js'
+import {at,delta,circuit,mapDraw,useOriginal} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -10,7 +10,7 @@ const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos
 let W,H,mode=0,z=0,x=0,v=0,vel=0,angle=0,points=0,chain=0,best=0,keys={},t=0,high=false,steer=0
 try{best=+localStorage.dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
-try{lapBest=Number(localStorage.aspalLap)||0}catch{}
+let route='original',lapKey='aspalOriginalLap'
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
 let carState=chassis(),assist=true,laps=0,accumulator=0
 const aid=$('#assist')
@@ -130,19 +130,37 @@ function defaults(n){profile=n;ultra=n===2;fx.fill(1);if(!n)for(let k of [3,5,6,
 if(matchMedia('(pointer:coarse)').matches)defaults(0)
 try{let data=JSON.parse(localStorage.dryftemSettings);fx.set(data.fx);profile=data.profile;ultra=data.ultra;inside=data.inside}catch{}
 const winterFX=renderer.cpu?null:winter(scene,camera,renderer,fx),material=winterFX?.material
-stage=circuit(material)
-if(stage.mesh)scene.add(stage.mesh)
-function selectRoute(aspal){
- trackMode=aspal
- if(stage.mesh)stage.mesh.visible=aspal
- for(let m of chunks.values())m.visible=!aspal
+const stages=new Map(),routeIds=['original','aspal','sudety']
+function selectRoute(id){
+ route=id
+ trackMode=id!=='sudety'
+ const original=id==='original'
+ useOriginal(original)
+ if(stage?.mesh)stage.mesh.visible=false
+ if(trackMode){
+  if(!stages.has(id)){
+   const built=circuit(material)
+   stages.set(id,built)
+   if(built.mesh)scene.add(built.mesh)
+  }
+  stage=stages.get(id)
+  if(stage.mesh)stage.mesh.visible=true
+  lapKey=original?'aspalOriginalLap':'aspalLap'
+  lapBest=0
+  try{lapBest=Number(localStorage[lapKey])||0}catch{}
+  mapDraw($('#layout'),0)
+  mapDraw($('#routeMap'),0)
+ }
+ for(let m of chunks.values())m.visible=!trackMode
  showLocation()
- $('#aspal').classList.toggle('on',aspal);$('#sudety').classList.toggle('on',!aspal)
- $('#lap').hidden=$('#preview').hidden=$('#venue').hidden=!aspal
+ for(const key of routeIds){
+  $('#'+key).classList.toggle('on',key===id)
+  $('#'+key).setAttribute('aria-pressed',String(key===id))
+ }
+ $('#lap').hidden=$('#preview').hidden=$('#venue').hidden=$('#routeMap').hidden=!trackMode
  $('#backMenu').click()
 }
-$('#aspal').onclick=()=>selectRoute(true);$('#sudety').onclick=()=>selectRoute(false)
-mapDraw($('#layout'),0)
+for(const id of routeIds)$('#'+id).onclick=()=>selectRoute(id)
 function reflectUI(){
  $('#view').textContent=inside?'Z ZEWN.':'KABINA'
  document.querySelectorAll('#options input').forEach((e,i)=>e.checked=!!fx[i])
@@ -153,7 +171,7 @@ function reflectUI(){
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=0
 function showLocation(){
- $('#location').textContent=(trackMode?'/// TOR ASPAL  /  TOMASZOWO':'/// SUDETY  /  NOCNY RAJD')+'  /  BMW '+models[activeCar].name
+ $('#location').textContent=(route==='original'?'/// ASPAL ORYGINALNY  /  TOMASZOWO':trackMode?'/// TOR ASPAL  /  TOMASZOWO':'/// SUDETY  /  NOCNY RAJD')+'  /  BMW '+models[activeCar].name
 }
 function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
@@ -253,7 +271,7 @@ function describe(){
  if(race.value==='night'&&!sky.disabled){sky.dataset.before=sky.value;sky.value='night'}
  if(race.value!=='night'&&sky.disabled)sky.value=sky.dataset.before||'default'
  sky.disabled=race.value==='night'
- for(const id of ['aspal','sudety'])$('#'+id).setAttribute('aria-pressed',String((id==='aspal')===trackMode))
+
  $('#info').textContent=chasing()?'Uciekaj 60 s lub zyskaj 105 m przewagi. Nie daj się zatrzymać!':
  race.value==='donuts'?'Masz 60 s na pełne obroty. Trzymaj gaz i skręt.':
  race.value==='drift'?'Zdobądź jak najwięcej punktów za drift w 60 sekund.':
@@ -295,7 +313,7 @@ function driveFrame(dt){
  const car=carState
  if(mode===3){
   intro+=dt;ignition(intro)
-  const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
+  const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(route==='original'?'ASPAL ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
   if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
   vfx.update(dt,road(0,0),car,profile,false,intro>3.32&&intro<4.4)
   if(intro>=8.1)launch()
@@ -457,7 +475,7 @@ function step(dt){
    laps++
    const over=dt*(z%720)/(z-oldZ)
    lastLap=lapTime-over;lapTime=over
-   if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage.aspalLap=lapBest}catch{}}
+   if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage[lapKey]=lapBest}catch{}}
   }
  }else{
   const path=road+travel
@@ -515,7 +533,7 @@ function loop(now){
  if(mode===3)driveFrame(dt)
  render();requestAnimationFrame(loop)
 }
-selectRoute(true);requestAnimationFrame(loop);window.onpagehide=record
+selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
  const b=$('#world'),ctx=b.getContext('2d')
  function renderCPU(){
