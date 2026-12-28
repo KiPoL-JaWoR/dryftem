@@ -5,8 +5,16 @@
 @media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
 </style>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
+<dialog id="edition" aria-labelledby="editionTitle">
+<small> #DRYFTEM &nbsp; / &nbsp; START</small>
+<h2 id="editionTitle">Wybierz wersję gry</h2>
+<p>Wszystkie wypowiedzi postaci są fikcyjne.</p>
+<div>
+<button id="junior" autofocus><strong>Poniżej 18 lat</strong><b>Z CENZURĄ</b><span>Jazda i pościgi. Bez wulgaryzmów i żartów o używkach.</span></button>
+<button id="adult"><strong>18+</strong><b>BEZ CENZURY</b><span>Pełne dialogi i garaż „U Ziomka”. Wulgaryzmy i żarty o używkach.</span></button>
+</div></dialog>
 <section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>920 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
-<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang">U ZIOMKA <small>18+</small></button></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
@@ -33,7 +41,7 @@
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
 <div id="rule"></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
-</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
+</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><button id="changeEdition">Zmień wersję gry</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
 <div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button>LOW</button><button>HIGH</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
@@ -193,4 +201,21 @@ body.paused #hang{display:none}
 #setup #lotChoice:not([hidden]){display:flex;align-items:center;gap:8px;color:#80ffda;margin:0 0 10px;cursor:pointer;min-height:31px;background:#14403488;padding:5px 8px;border-radius:6px;letter-spacing:0}
 #lotStart{margin:0;width:19px;height:19px;accent-color:#73f5cf}
 @media(max-height:500px) and (orientation:landscape){#setup #lotChoice{grid-column:1/-1}#setup #lotChoice:not([hidden]){margin:0 0 4px;padding:3px 8px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=b989e0e202","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=147f8dbf10","./coupe.js":"./coupe.js?v=3d002f3a89","./aspal.js":"./aspal.js?v=e18c0fa630","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=97bb4a1e79"></script></html>
+#hang[hidden]{display:none}
+#edition{width:min(590px,94vw);max-height:94dvh;padding:clamp(16px,4vw,32px);border:1px solid #495a75;border-radius:17px;color:white;background:linear-gradient(130deg,#16283f,#091323 80%);box-shadow:0 25px 80px #020713aa}
+#edition,#edition *{touch-action:pan-y}
+#edition::backdrop{background:#030b19ac;backdrop-filter:blur(6px)}
+#edition small,#edition b{font:800 12px monospace;letter-spacing:1px;color:#ffbe5a}
+#edition h2{margin:9px 0;font-size:clamp(23px,5vw,36px)}
+#edition p,#edition span{font:normal 14px/1.4 Arial;color:#cedbed}
+#edition p{margin:0 0 20px}
+#edition div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#edition button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:7px;height:auto;padding:17px;background:#ffffff06;color:white;border:1px solid #526379;border-radius:10px;white-space:normal}
+#edition strong{font:italic 900 24px Arial}
+#edition #junior b{color:#80ffda}
+#edition button:hover,#edition button:focus-visible{background:#ffbb4920;border-color:#ffbe5a;outline:none}
+#edition #junior:hover,#edition #junior:focus-visible{background:#47f9cd14;border-color:#80ffda}
+#changeEdition{width:100%;margin-bottom:10px;color:#ffcb78;font:bold 13px Arial}
+@media(max-width:500px){#edition div{grid-template-columns:1fr}#edition button{padding:12px}}
+@media(max-height:390px){#edition{padding:12px}#edition h2,#edition p{margin:4px 0}#edition button{padding:10px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=930edd4f87","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=8226ae4db8","./drift.js":"./drift.js?v=147f8dbf10","./coupe.js":"./coupe.js?v=3d002f3a89","./aspal.js":"./aspal.js?v=e18c0fa630","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=50b1d4e248"></script></html>

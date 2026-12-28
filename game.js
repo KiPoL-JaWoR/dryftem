@@ -91,6 +91,7 @@ $('#launch').onclick=()=>{setup.close();startRound()}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#edition').open){if(e.code==='Escape')e.preventDefault();return}
  if(setup.open||$('#workshop').open)return
  if(mode===4){if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click();return}
  if(mode===3){

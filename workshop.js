@@ -95,7 +95,7 @@ export function workshop(drawCar){
   if(panel.open)panel.close()
  }
  $('#hang').onclick=()=>{
-  if(panel.open)return
+  if($('#hang').hidden||panel.open)return
   panel.showModal();active=true
   if(!audio)initAudio()
   audio.resume();loadVoices();scene=0;turn=0;shot="";shuffleScenes(true);until=audio.currentTime+.6

@@ -56,7 +56,9 @@ Przytrzymaj S, strzałkę w dół lub STOP/R przez 0,75 s po zatrzymaniu. Gdy po
 
 ## Dźwięk
 
-Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć głosy kierowcy i policjanta. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Kliknij JAZDA, wybierz kierowcę, trasę, tryb oraz pogodę i naciśnij START. Przycisk ODSŁUCH pozwala sprawdzić głos przed startem. Ziomek ma 17 kwestii, Skrzatu i Maciek z Zuzmatu po 8 (18+, wulgaryzmy). Kwestie postaci są fikcyjnymi żartami. Policjant ma 8 odzywek przez megafon. To nagrania fikcyjnych głosów AI. W opcjach można odsłuchać kwestie i wyłączyć syrenę.
+Przy uruchomieniu wybierz wersję. Wybór można zmienić w OPCJACH. To filtr treści w grze, bez weryfikacji wieku. Wersja poniżej 18 lat pomija całe kwestie z wulgaryzmami i żartami o używkach, również w odsłuchu. Zostaje 16 kwestii Ziomka, 3 Skrzata, 2 Maćka i wszystkie 8 policjanta. Spotkanie U Ziomka jest dostępne wyłącznie w 18+.
+
+Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć głosy kierowcy i policjanta. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Kliknij JAZDA, wybierz kierowcę, trasę, tryb oraz pogodę i naciśnij START. Przycisk ODSŁUCH pozwala sprawdzić głos przed startem. W wersji 18+ Ziomek ma 17 kwestii, Skrzatu i Maciek z Zuzmatu po 8 (18+, wulgaryzmy). Kwestie postaci są fikcyjnymi żartami. Policjant ma 8 odzywek przez megafon. To nagrania fikcyjnych głosów AI. W opcjach można odsłuchać kwestie i wyłączyć syrenę.
 
 ## Pościg i wyzwania
 
