@@ -18,7 +18,6 @@ function spline(points,cx,cy,closed=true){
  return path
 }
 const classic=spline(pts,490,490),photo=spline(original,1004,987)
-const link=spline([[1317,885],[1360,904],[1393,955],[1401,1015],[1384,1064],[1348,1091],[1294,1103],[1242,1102],[1170,1128],[1090,1145]],1004,987,false)
 export let lapLength=720
 let curve,scale
 export function useOriginal(enabled){
@@ -32,6 +31,55 @@ export function at(s,u=0,y=0){
  return [p.x-u*f.z,y,p.z+u*f.x,Math.atan2(f.x,-f.z)]
 }
 export function delta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+// The bypass shares the position and tangent of the main road at both ends.
+useOriginal(true)
+const first=600,last=130
+function anchor(s,d=0){
+ const [x,,z,a]=at(s)
+ return new T.Vector3(x+d*Math.sin(a),0,z-d*Math.cos(a))
+}
+const link=new T.CurvePath(),point3=(x,z)=>new T.Vector3(x,0,z)
+link.add(new T.CubicBezierCurve3(anchor(first),anchor(first,14),point3(74,-15),point3(74,5)))
+link.add(new T.CubicBezierCurve3(point3(74,5),point3(74,21),anchor(last,-17),anchor(last)))
+const length=link.getLength()
+export const forkEnd=first+length
+export function bypass(s,u=0,y=0){
+ if(s<=first)return at(s,u,y)
+ if(s>=forkEnd)return at(last+s-forkEnd,u,y)
+ const t=(s-first)/length,p=link.getPoint(t),f=link.getTangent(t)
+ return [p.x-u*f.z,y,p.z+u*f.x,Math.atan2(f.x,-f.z)]
+}
+const lanes=[]
+for(const [fn,start,end] of [[at,86,134],[at,596,634],[bypass,first,forkEnd]]){
+ for(let i=start;i<=end;i+=.5)lanes.push([fn,i,...fn(i)])
+}
+useOriginal(false)
+// Project onto the other lane only inside a fork. Hysteresis keeps a slide
+// through the shared asphalt from repeatedly flipping the camera frame.
+export function junction(s,u,short){
+ if(short&&(s<=first||s>=forkEnd))return [s<=first?s:last+s-forkEnd,u,false]
+ if(!short&&(!(s>90&&s<last||s>first&&s<630)||u<.35))return
+ const [x,,z]=(short?bypass:at)(s,u)
+ const other=short?at:bypass
+ let best=Infinity,q
+ for(const [fn,i,X,,Z] of lanes){
+  if(fn!==other)continue
+  const d=(X-x)**2+(Z-z)**2
+  if(d<best){best=d;q=i}
+ }
+ if(Math.sqrt(best)+.28>=Math.abs(u))return
+ let side
+ for(let j=0;j<4;j++){
+  const [X,,Z,a]=other(q)
+  side=(x-X)*Math.cos(a)+(z-Z)*Math.sin(a)
+  const along=(x-X)*Math.sin(a)-(z-Z)*Math.cos(a)
+  if(Math.abs(along)<.001)break
+  q+=along
+ }
+ if(!short&&(q<=first||q>=forkEnd))return
+ const p=other(q,side)
+ if(Math.hypot(p[0]-x,p[2]-z)<.05)return [q,side,!short]
+}
 // Two level approaches to the infield, in world metres.
 export const apron={left:93,right:189,top:-67,bottom:21}
 export const gates=[
@@ -46,7 +94,7 @@ export function approach(s,margin=0){
  const local=((s%lapLength)+lapLength)%lapLength
  return gates.find(g=>local>=g.s+margin&&local<=g.end-margin)
 }
-export function mapDraw(canvas,s,offset=0,heading=0,free=null){
+export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
  let c=canvas.getContext('2d')
  c.clearRect(0,0,600,154);c.lineJoin=c.lineCap='round'
  const factor=curve===photo?.208:.675
@@ -62,17 +110,20 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null){
   }
   c.fillStyle='#d5fff6';c.font='bold 21px Arial';c.textAlign='center';c.fillText('DRIFT',(a+d)/2,(b+e)/2+7)
   c.beginPath()
-  for(let i=0;i<=36;i++){const p=link.getPointAt(i/36);c.lineTo(...plot(p.x*scale,p.z*scale))}
-  c.strokeStyle='#77889f';c.lineWidth=9;c.stroke()
+  for(let i=0;i<=36;i++){const p=link.getPoint(i/36);c.lineTo(...plot(p.x,p.z))}
+  c.strokeStyle='#657790';c.lineWidth=13;c.stroke()
  }
  c.beginPath()
  for(let i=0;i<=lapLength;i+=2)c.lineTo(...point(i))
  c.closePath();c.strokeStyle='#657790';c.lineWidth=13;c.stroke()
+ if(curve===photo){const p=link.getPoint(0);c.moveTo(...plot(p.x,p.z));for(let i=1;i<=48;i++){const q=link.getPoint(i/48);c.lineTo(...plot(q.x,q.z))}}
  c.strokeStyle='#e3ecff';c.lineWidth=7;c.stroke()
- c.beginPath();for(let i=0;i<s%lapLength;i+=2)c.lineTo(...point(i))
- c.lineTo(...point(s));c.strokeStyle='#ffae30';c.stroke()
+ c.beginPath();for(let i=0;i<s%lapLength;i+=2)c.lineTo(...(short&&i>=first?plot(...xz(i)):point(i)))
+ function xz(i){const [x,,z]=bypass(i);return [x,z]}
+ c.lineTo(...(short?plot(...xz(s)):point(s)));c.strokeStyle='#ffae30';c.stroke()
  let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
- c.save();c.translate(...(free?plot(free[0],free[2]):point(s,offset)));c.rotate((free?0:at(s)[3])+heading)
+ const pose=short?bypass(s,offset):free
+ c.save();c.translate(...(pose?plot(pose[0],pose[2]):point(s,offset)));c.rotate((pose?pose[3]:at(s)[3])+heading)
  c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
 }
 export function circuit(material){
@@ -115,18 +166,32 @@ export function circuit(material){
   function arc(i,rad){return [x+rad*Math.cos(i*Math.PI/60),.008,z+rad*Math.sin(i*Math.PI/60)]}
   for(let j=0;j<120;j++)if(j%4!==3)quad(arc(j,r),arc(j+1,r),arc(j+1,r+.18),arc(j,r+.18),chalk,1)
  }
- function spur(i,side){
-  const p=link.getPointAt(i/48),f=link.getTangentAt(i/48)
-  return [p.x*scale-side*f.z,-.012,p.z*scale+side*f.x]
+ // Paint both roads at the fork, leaving the shared pavement clear.
+ const n=Math.ceil(length/1.5)
+ for(let i=0;i<n;i++){
+  const a=first+i*length/n,b=first+(i+1)*length/n
+  function strip(u,v,h,col,layer){quad(bypass(a,u,h),bypass(a,v,h),bypass(b,v,h),bypass(b,u,h),col,layer)}
+  strip(-6,6,-.004,i%4?[.512,.537,.57]:[.49,.514,.55],0)
+  for(const k of [-1,1]){
+   const [x,,z]=bypass((a+b)/2,k*5.7)
+   if(lanes.some(([fn,,X,,Z])=>fn===at&&(x-X)**2+(z-Z)**2<38))continue
+   strip(k*5.33,k*5.5,.004,white,1)
+   strip(k*5.55,k*6,.006,i%2?red:white,1)
+  }
  }
- for(let i=0;i<48;i++)quad(spur(i,-5.7),spur(i,5.7),spur(i+1,5.7),spur(i+1,-5.7),gray,0)
  }
  for(let i=0;i<lapLength;i+=2){
  function band(a,b,y,col,layer=1){quad(at(i,a,y),at(i,b,y),at(i+2,b,y),at(i+2,a,y),col,layer)}
  band(-6,6,0,i%6? [.512,.537,.57]:[.49,.514,.55],0)
  if(!(i%6))quad(at(i,-6,.002),at(i,6,.002),at(i+.048,6,.002),at(i+.048,-6,.002),gray,1)
  for(let k of [-1,1]){
- if(curve===photo&&k===1&&approach(i+1))continue
+ if(curve===photo&&k===1){
+  if(approach(i+1))continue
+  if(i>=86&&i<=130||i>=598&&i<=632){
+   const [x,,z]=at(i+1,5.7)
+   if(lanes.some(([fn,,X,,Z])=>fn===bypass&&(x-X)**2+(z-Z)**2<46))continue
+  }
+ }
  band(k*5.33,k*5.5,.004,white);band(k*5.55,k*6,.006,i%4?red:white)
  let a=k*.8+1.6*Math.sin(i*.039)
  band(a,a+.19,.003,gray)
@@ -147,8 +212,9 @@ export function circuit(material){
  for(let i=0;i<12;i++)block(0,i-5.5,5.32,.93,.1,.61,i%2?white:red)
  for(let i=0;i<7;i++){
  let s=curve===photo?96+i*9:687+i*9
- block(s,15,0,7,4.35,8.92,gray);block(s,11.44,0,.15,3.55,7.6,dark)
- block(s,11.4,3.64,.2,.42,8.92,i%2?red:white)
+ const side=curve===photo?-1:1
+ block(s,15*side,0,7,4.35,8.92,gray);block(s,11.44*side,0,.15,3.55,7.6,dark)
+ block(s,11.4*side,3.64,.2,.42,8.92,i%2?red:white)
  }
  for(let i=0;i<80;i++){
  let a=i*.39,h=6+Math.sin(7*i)*3,x=Math.cos(a)*(curve===photo?224:184),z=Math.sin(a)*(curve===photo?155:67)

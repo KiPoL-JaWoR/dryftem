@@ -3,7 +3,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate,tunes,builds} from './drift.js'
-import {at,delta,circuit,mapDraw,useOriginal,lapLength,apron,portal,gates,approach} from './aspal.js'
+import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,apron,portal,gates,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -340,8 +340,37 @@ function moveLot(distance,bearing,car){
  if(u!==X||w!==Z)car.speed=Math.max(0,car.speed-5*Math.abs(distance))
  lot[0]=u;lot[2]=w
 }
-const road=(s,u)=>trackMode?at(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
-const unit=patrol(scene,road,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
+let short=false,base=0,shift=0,shortLaps=0,checkpoint=false
+const trail=[]
+function lane(s,u=0){return short?bypass(s-base,u):at(s,u)}
+function takeFork(){
+ const origin=short?base:Math.floor(z/lapLength)*lapLength
+ const change=junction(z-origin,x,short)
+ if(!change)return
+ const [next,offset,branch]=change
+ if(short&&next<200&&checkpoint&&untimed){
+  shortLaps++;checkpoint=false
+ }
+ // Keep patrol distance continuous and route the pursuing car down the
+ // same branch. The old road frame remains usable behind the junction.
+ if(chasing()){
+  if(next>200&&short||next>640&&!short)trail.length=0
+  else trail.push({end:z+shift,short,base,shift})
+  if(trail.length>16)trail.shift()
+ }
+ shift+=z-origin-next
+ base=origin;z=origin+next;x=offset;short=branch
+}
+function patrolRoad(s,u){
+ if(route!=='original')return road(s,u)
+ for(const segment of trail)if(s<segment.end&&s<z+shift-1e-6){
+  const pos=s-segment.shift
+  return segment.short?bypass(pos-segment.base,u):at(pos,u)
+ }
+ return lane(s-shift,u)
+}
+const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
+const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
 for(const box of [introBox,$('#sirenOn')]){
  try{box.checked=localStorage[box.id]!=='off'}catch{}
  box.onchange=()=>{try{localStorage[box.id]=box.checked?'on':'off'}catch{}}
@@ -357,12 +386,13 @@ function describe(){
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  const accessible=route==='original'&&!chasing()
  $('#lotChoice').hidden=!accessible
- if(accessible&&race.value==='free')$('#info').textContent=lotStart.checked?'Start na placu. Przez turkusowe bramy wrócisz na tor.':'Za startem skręć w prawo na plac przy turkusowych strzałkach.'
+ if(accessible&&race.value==='free')$('#info').textContent=lotStart.checked?'Start na placu. Przez turkusowe bramy wrócisz na tor.':'Po szykanach skręć w prawo na krótką pętlę lub jedź w lewo wokół placu.'
  $('#rule').textContent=$('#info').textContent
  $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
+ short=checkpoint=false;base=shift=shortLaps=trail.length=0
  lot=null;untimed=false;lotDistance=0
  unit.reset();vfx.reset();intro=-1;runtime=turnSum=fireDelay=0;wasGas=false
  $('#finish').hidden=$('#opening').hidden=true
@@ -412,8 +442,8 @@ function driveFrame(dt){
  vfx.update(dt,carPose,car,profile,fire,false)
  const police=chasing()
  if(police){
-  const result=unit.update(dt,z,x,v)
-  unit.mirror(z,x)
+  const result=unit.update(dt,z+shift,x,v)
+  unit.mirror(z+shift,x)
   $('#distance').textContent=Math.ceil(60-runtime)+' s  ·  '+Math.round(unit.gap)+' m'+(unit.risk>0?' · GAZ!':'')
   $('#danger').style.width=unit.risk*100+'%'
   if(result){finish(result);return}
@@ -438,7 +468,7 @@ function overlay(X,Z,a){
 }
 
 function renderCircuit(){
- const [X,,Z,yaw]=lot||at(z,x),heading=yaw+carState.cam
+ const [X,,Z,yaw]=lot||lane(z,x),heading=yaw+carState.cam
  let back=(W<H?6.6:5.7)+carState.circle*1.15
  camera.rotation.order='YXZ'
  camera.position.set(X-back*sin(heading),2.65+carState.circle*2.15,Z+back*cos(heading))
@@ -454,9 +484,9 @@ function renderCircuit(){
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
  if(mode===1){
- mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot)
- $('#clock').textContent=lot?'PLAC DRIFTU':untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
- $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
+ mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
+ $('#clock').textContent=lot?'PLAC DRIFTU':short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
+ $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
 function render(){
@@ -536,7 +566,7 @@ function cockpit(){
  ring(0,0,24,47,'#0a0c11');label('D / 36',0,4,13,'#d7dae0')
  g.restore()
 }
-function roadAngle(s){return trackMode?at(s)[3]:Math.atan(slope(s))}
+function roadAngle(s){return trackMode?lane(s)[3]:Math.atan(slope(s))}
 function step(dt){
  if(!dt){showTelemetry();return}
  const input=steeringPointer!==null?analog:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
@@ -558,12 +588,18 @@ function step(dt){
   const k=delta(roadAngle(z+.65),roadAngle(z-.65))/1.3
   z+=dt*v*cos(travel)/clamp(1-k*x,.48,1.65)
   x+=vel*dt
-  if(route==='original'&&!chasing()&&x>=5&&approach(z,.51)){
+  if(route==='original'){
+   if(!short&&oldZ<laps*lapLength+340&&z>=laps*lapLength+340)checkpoint=true
+   takeFork()
+   if(short&&z-base>622&&z-base<660)untimed=true
+  }
+  if(route==='original'&&!short&&!chasing()&&x>=5&&approach(z,.51)){
    lot=at(z,x);lot[3]=0;untimed=true;x=0;vel=0
   }
   if(z>=(laps+1)*lapLength){
+   checkpoint=false
    if(untimed){
-    z-=lapLength;untimed=false;lapTime=lastLap=0
+    shift+=lapLength;z-=lapLength;untimed=false;lapTime=lastLap=0
    }else{
    laps++
    const over=dt*(z%lapLength)/(z-oldZ)
@@ -610,7 +646,7 @@ function showTelemetry(){
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
- $('#score').textContent=Math.floor(points);$('#km').textContent=((lot?lotDistance:max(0,z))/1000).toFixed(2)+' km'
+ $('#score').textContent=Math.floor(points);$('#km').textContent=((lot?lotDistance:max(0,z+shift))/1000).toFixed(2)+' km'
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
@@ -634,7 +670,7 @@ function software(){
  if(trackMode){
  stage.paint(ctx,camera,W,H)
  if(!inside||intro>=0){
- let [cx,,cz]=lot||at(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
+ let [cx,,cz]=lot||lane(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
  ctx.fillStyle='#061024ab';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,Focal()*.24,Focal()*.07,0,0,PI*2);ctx.fill()
  if(unit.car.visible&&unit.car.position.clone().applyMatrix4(camera.matrixWorldInverse).z< -2.7)drawFallbackCar(ctx,unit.car,camera,W,H,true)
  drawFallbackCar(ctx,fallbackCar)
@@ -714,7 +750,7 @@ function software(){
 }
 function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
  if(!police){
- if(trackMode){let [X,,Z,yaw]=lot||at(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
+ if(trackMode){let [X,,Z,yaw]=lot||lane(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
  car.userData.update(carState,brakeLights(),1)
  }
