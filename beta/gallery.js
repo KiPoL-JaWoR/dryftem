@@ -1,5 +1,11 @@
 // Only contact Instagram after the player selects a reel.
-const reels = ['DhbyNCWyFxr', 'DhbFapateJF']
+const reels = [
+  ['DhdwqhIIKcX','27 GRU 2026'], ['DhVWMpYoDck','24 GRU 2026'],
+  ['DhQD5sVIyQt','22 GRU 2026'], ['Dg5YKFOIa9Q','13 GRU 2026'],
+  ['Dd04sT3o8bZ','28 WRZ 2026'], ['DdYMa5NoZ90','16 WRZ 2026'],
+  ['DcYBoa2IGE8','23 SIE 2026'], ['DYEsFAyo_lM','08 MAJ 2026'],
+  ['DUV26xyiPt0','04 LUT 2026']
+]
 const by = id => document.getElementById(id)
 const dialog = by('gallery'), player = by('reelPlayer'), list = by('filmList')
 const frame = by('reelFrame'), title = by('filmNumber')
@@ -12,7 +18,7 @@ function stop() {
 }
 function show(index) {
   current = (index + reels.length) % reels.length
-  const url = 'https://www.instagram.com/reel/' + reels[current] + '/'
+  const url = 'https://www.instagram.com/reel/' + reels[current][0] + '/'
   title.textContent = 'Rolka ' + (current + 1) + ' / ' + reels.length
   frame.title = title.textContent
   by('openReel').href = url
@@ -22,14 +28,15 @@ function show(index) {
   dialog.scrollTop = 0
   by('filmBack').focus()
 }
-reels.forEach((id, i) => {
+reels.forEach(([,date], i) => {
   const button = document.createElement('button')
   button.className = 'filmCard'
   button.innerHTML = '<span>▶</span><strong>Rolka ' + String(i+1).padStart(2,'0') +
-    '</strong><small>INSTAGRAM</small>'
+    '</strong><small>' + date + '</small>'
   button.onclick = () => show(i)
   list.append(button)
 })
+list.append(by('filmProfile'))
 by('films').onclick = () => dialog.showModal()
 by('filmClose').onclick = () => dialog.close()
 dialog.onclose = stop
