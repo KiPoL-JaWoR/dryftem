@@ -87,14 +87,18 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     beta = c.slip
   const u = v * cos(beta),
     w = -v * sin(beta)
-  c.gas = follow(c.gas, throttle && !brake ? 1 : 0, throttle ? lag : 10, h)
+  c.gas = follow(c.gas, throttle && !brake ? 1 : 0, throttle && !brake ? lag * 1.55 : 14, h)
   c.brake = follow(c.brake, brake ? 1 : 0, 15, h)
   c.lock = hand ? 1 : 0
   // Restrict power only for straight launches with assistance. A clutch kick
   // or handbrake entry gives the driver a short override.
   c.override = open || hand ? 0.65 : max(0, (c.override || 0) - h)
   const straight = assist && !c.override && abs(input) < 0.12 && abs(beta) < 0.08
-  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * scale * grip * radius
+  // Harder rear drift compound. Match the available traction to power per kg.
+  // Fade out on low-grip surfaces, where the surface already limits breakaway.
+  const compound = clip(0.82 + 0.26 * (hp / m - 0.24), 0.82, 0.92)
+  const rearGrip = grip * (1 - (1 - compound) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
+  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * scale * rearGrip * radius
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
@@ -102,8 +106,11 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   const help = assist && !tight ? clip((abs(beta) - 0.035) * 7, 0, 1) : 0
   const range = 0.135 + 0.68 / (1 + (v / 11) ** 2)
   const request = input * rack * (range + (input * beta < 0 ? min(0.65, abs(beta)) : 0))
+  // Let the driver carry a larger angle under power. On lift the original
+  // countersteer returns. Only steer the front wheels, never inject yaw.
+  const powered = !open && !hand && !brake ? c.gas * clip(c.spin, 0, 1) : 0
   const counter =
-    atan2(w + a * r, max(u, 3)) + clip(0.25 * (input - r) + 0.14 * (input - beta), -0.28, 0.28)
+    atan2(w + a * r, max(u, 3)) + clip(0.25 * (input - r) + 0.14 * (input * (1 + 1.25 * powered * (dry ? clip((scale - 0.5) * 2, 0, 1) : 0)) - beta), -0.28, 0.28)
   const sat = clip(c.align * 0.0011, -0.38, 0.38) * (1 - 0.8 * abs(input))
   const target = request + (counter - request) * help + sat * (1 - help)
   c.steering = follow(c.steering, clip(target, -0.84, 0.84), 10 * rack + help * 15, h)
@@ -128,7 +135,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       sn = sin(d),
       U = u - r * y,
       V = w + r * x
-    const mu = (dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : grip)
+    const mu = (dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip)
     const drive = frontWheel ? 0 : c.shaft * 0.5 - side * c.lsd
     contact(
       t,
