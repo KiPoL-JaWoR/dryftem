@@ -1,3 +1,4 @@
+import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
@@ -88,7 +89,7 @@ $('#launch').onclick=()=>{setup.close();startRound()}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
- if(setup.open)return
+ if(setup.open||$('#workshop').open)return
  if(mode===4){if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click();return}
  if(mode===3){
   if(e.code==='Space'||e.code==='Enter'){e.preventDefault();launch()}
@@ -554,9 +555,9 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- render();requestAnimationFrame(loop)
+ if(!$('#workshop').open)render();requestAnimationFrame(loop)
 }
-selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
+workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
  const b=$('#world'),ctx=b.getContext('2d')
  function renderCPU(){

@@ -59,3 +59,7 @@ Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też
 ## Pościg i wyzwania
 
 Pomiń intro spacją lub wyłącz je w opcjach. W trybach Pościg policyjny i Nocny łobuz wytrzymaj 60 sekund albo uzyskaj 105 metrów przewagi na trasie. Jeśli przez trzy sekundy radiowóz jest bliżej niż 7 metrów i jedziesz poniżej 29 km/h, możesz zostać zatrzymany. Przyspiesz, aby zmniejszyć ryzyko. W trybach Król bączków i Mistrz driftu masz minutę na zdobycie najlepszego wyniku.
+
+## U Ziomka (18+)
+
+Wybierz U ZIOMKA w garażu, aby posłuchać fikcyjnych rozmów po jeździe. Dziewięć scenek z głosami Ziomka, Skrzata i Maćka odtwarza się w pętli. Przycisk Następna zmienia temat. Radio i syrenę można wyciszać osobno. Menu lub Escape kończy spotkanie. Wypowiedzi są żartami wymyślonymi do gry, a głosy wygenerowano za pomocą AI.
