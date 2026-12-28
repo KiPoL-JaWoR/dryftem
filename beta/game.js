@@ -1,3 +1,4 @@
+import {summer} from './summer.js?v=0dd2057e4a'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
@@ -721,10 +722,12 @@ function showTelemetry(){
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
+const showSummer=summer(renderer,scene,drawFallbackCar)
 let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)/1000,0,.25),h=1/120
  last=now;t+=dt
+ if(showSummer(now)){requestAnimationFrame(loop);return}
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h)}
