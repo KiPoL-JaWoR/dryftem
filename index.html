@@ -5,7 +5,7 @@
 @media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
 </style>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
-<section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>720 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
+<section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>920 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
 <div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang">U ZIOMKA <small>18+</small></button></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
@@ -32,7 +32,7 @@
 <div class="field">Trasa</div><div id="routes"><button id="original">ASPAL<br>ORYGINALNY</button><button id="aspal">ASPAL<br>KLASYCZNY</button><button id="sudety">SUDETY</button></div><canvas id="routeMap" width="600" height="154" aria-label="Podgląd wybranego toru"></canvas>
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
-<div id="rule"></div><button id="launch">START ❯❯</button>
+<div id="rule"></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
 </dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
@@ -190,4 +190,7 @@ body.paused #hang{display:none}
 #garage button em{white-space:nowrap;gap:3px;font-size:clamp(10px,.92vw,12px)}
 @media(max-height:550px) and (orientation:landscape){#garage button em{font-size:clamp(8px,1.05vw,11px)}#garage em:before{display:none}#setup #carTune{grid-column:1;grid-row:2;font-size:11px;align-self:start}#setup #setupTitle{grid-row:2;align-self:end;margin:19px 0 2px;font-size:17px}}
 @media(max-width:440px){#workshop #yardFoot button{padding:0 5px;font-size:10px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=b989e0e202","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=147f8dbf10","./coupe.js":"./coupe.js?v=3d002f3a89","./aspal.js":"./aspal.js?v=161aa3228b","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=4db847937d"></script></html>
+#setup #lotChoice:not([hidden]){display:flex;align-items:center;gap:8px;color:#80ffda;margin:0 0 10px;cursor:pointer;min-height:31px;background:#14403488;padding:5px 8px;border-radius:6px;letter-spacing:0}
+#lotStart{margin:0;width:19px;height:19px;accent-color:#73f5cf}
+@media(max-height:500px) and (orientation:landscape){#setup #lotChoice{grid-column:1/-1}#setup #lotChoice:not([hidden]){margin:0 0 4px;padding:3px 8px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=b989e0e202","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=147f8dbf10","./coupe.js":"./coupe.js?v=3d002f3a89","./aspal.js":"./aspal.js?v=e18c0fa630","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=97bb4a1e79"></script></html>
