@@ -14,7 +14,7 @@
 <button id="adult"><strong>18+</strong><b>BEZ CENZURY</b><span>Pełne dialogi i garaż „U Ziomka”. Wulgaryzmy i żarty o używkach.</span></button>
 </div></dialog>
 <section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>920 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
-<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button><div id="filmLinks"><button id="films" aria-haspopup="dialog">▶ FILMY</button><a id="igProfile" aria-label="Instagram @dryftem" title="@dryftem" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button><div id="filmLinks"><button id="records" aria-haspopup="dialog">REKORDY</button><button id="films" aria-haspopup="dialog">▶ FILMY</button><a id="igProfile" aria-label="Instagram @dryftem" title="@dryftem" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
@@ -28,6 +28,15 @@
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
 <div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
+<dialog id="ranking" aria-labelledby="rankTitle">
+<header><div><small>#DRYFTEM / BETA · TOP 20</small><h2 id="rankTitle">Rekordy</h2></div><button id="rankClose" aria-label="Zamknij rekordy">✕</button></header>
+<p id="rankStatus" role="status"></p><button id="rankRetry" hidden>Spróbuj ponownie</button>
+<form id="rankEntry" hidden>
+<label for="rankName">Twój nick</label><input id="rankName" maxlength="16" autocomplete="off" placeholder="Wpisz nick" required>
+<p>Nick i punkty będą widoczne publicznie. Użyj pseudonimu bez danych osobowych.</p>
+<div><button id="rankSkip" type="button">Pomiń</button><button id="rankSave" type="submit">Zapisz wynik ❯</button></div></form>
+<table id="rankTable" hidden><thead><tr><th>M.</th><th>NICK</th><th>PKT</th></tr></thead><tbody id="rankRows"></tbody></table>
+</dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle">
 <div class="filmHead"><div><small>#DRYFTEM &nbsp; / &nbsp; WIDEO</small><h2 id="galleryTitle">Galeria filmów</h2></div><button id="filmClose" aria-label="Zamknij galerię">✕</button></div>
 <div id="filmList">
@@ -357,4 +366,29 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 }
 @media(max-width:550px){#actions{flex-wrap:wrap;width:100%;row-gap:0}#filmLinks{flex-basis:100%}#films{padding:0 16px}#igProfile{width:38px}}
 @media(max-height:500px){#filmLinks{flex-basis:auto}#actions{gap:6px}#films{padding:0 8px}#igProfile{width:34px}#gallery{padding:10px}#gallery h2{font-size:20px}#filmList button{padding:10px}}
-</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9ff1041ced"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="menuMusic.js?v=f3dc1da738"></script></html>
+#records{height:clamp(36px,6vh,54px);transform:skew(-8deg);background:#09172cee;color:#ffbe61;border:1px solid #ffbc58;font:italic 900 clamp(11px,1.15vw,16px) Arial;padding:0 12px}
+#ranking{background:linear-gradient(150deg,#152743,#081124);color:white;width:min(430px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #526480;padding:0 18px 18px;border-radius:16px;text-align:left}
+#ranking::backdrop{background:#030b1ad9}
+#ranking,#ranking *{touch-action:pan-y}
+#ranking [hidden]{display:none}
+#ranking header,#rankEntry div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ranking header{position:sticky;top:0;background:#142641;padding:15px 0 8px}
+#ranking small{font:bold 12px monospace;color:#ffbd55;letter-spacing:1px}
+#rankTitle{font:italic 900 26px Arial;margin:5px 0}
+#ranking p{font:14px/1.45 Arial;color:#c6d6ef;margin:9px 0 15px}
+#ranking #rankStatus{font-weight:bold;color:#86f1df}
+#ranking button{min-height:42px;padding:0 14px;font:bold 14px Arial}
+#rankEntry{float:none;display:block}
+#rankEntry label{font:bold 14px Arial;display:block}
+#rankName{width:100%;margin:7px 0;padding:12px;border:1px solid #617899;border-radius:8px;background:#081429;color:white;font:18px Arial;user-select:text;touch-action:manipulation}
+#rankSave{background:#ffbc55;color:#071427;flex:1}
+#rankTable{width:100%;border-collapse:collapse;text-align:left;font:bold 15px Arial}
+#rankTable th,#rankTable td{padding:10px 6px;border-bottom:1px solid #ffffff1a;overflow-wrap:anywhere}
+#rankTable th{font:bold 12px monospace;color:#a6bad4}
+#rankTable :is(th,td):last-child{text-align:right;font-variant-numeric:tabular-nums}
+#rankRows tr:nth-child(1){color:#ffc060}
+#rankRows tr:nth-child(2){color:#ccdef4}
+#rankRows tr:nth-child(3){color:#f3a77c}
+#rankRows tr.mine{background:#175548;color:white}
+@media(max-width:780px){#actions{flex-wrap:wrap;row-gap:0}#records{padding:0 7px}}
+</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=3881620d48"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="menuMusic.js?v=aa8ee25c5c"></script></html>

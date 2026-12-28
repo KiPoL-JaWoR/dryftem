@@ -1,3 +1,4 @@
+import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {summer} from './summer.js?v=0dd2057e4a'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
@@ -75,6 +76,7 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
+ if(m===1&&mode!==2)beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
@@ -118,8 +120,9 @@ $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
 $('#pause').onclick=()=>state(2)
-$('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
+$('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
  if($('#edition').open){if(e.code==='Escape')e.preventDefault();return}
  if($('#gallery').open||e.target.closest?.('#films,#igProfile')) {
   if($('#gallery').open||['Space','Enter'].includes(e.code))return
@@ -450,6 +453,7 @@ $('#skip').onclick=launch
 $('#retry').onclick=()=>{$('#backMenu').click();spawnLot();state(1)}
 $('#exitRace').onclick=()=>$('#backMenu').click()
 function finish(msg){
+ endRun(points)
  state(4)
  $('#finish').hidden=false
  $('#result').textContent=msg
@@ -749,7 +753,7 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- if(!$('#workshop').open&&!$('#gallery').open)render();requestAnimationFrame(loop)
+ if(!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
 }
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
