@@ -1,0 +1,42 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Tor ASPAL | #DRYFTEM</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#101829;color:white;font: bold 14px Arial;overflow:hidden}#glass,#world,#menu,#hud{position:absolute;inset:0;width:100%;height:100%}#menu{background:linear-gradient(90deg,#061125d9,transparent 71%),linear-gradient(transparent 65%,#071121aa);padding:5vh 6vw;display:flex;flex-direction:column;justify-content:flex-start;padding-top:17vh;align-items:flex-start}b,.lime{color:#ffb749}h1{font:italic 1000 min(9vw,13vh) Arial;letter-spacing:-.04em;margin:1vh 0 2vh;transform:scaleX(.88) skew(-4deg);transform-origin:left;-webkit-text-stroke:.013em}small,.label{font:bold clamp(10px,1vw,15px) monospace;letter-spacing:.14em;text-transform:uppercase}button{background:#101a2bbd;color:white;border:1px solid #ffffff50;border-radius:6px;cursor:pointer;font:bold 16px Arial;min-width:44px;height:44px}button:hover,button.on{color:#101826;background:white}#go{background:#ffb749;color:#101622;transform:skew(-9deg);padding:0 32px;height:clamp(46px,8vh,70px);font:italic 1000 clamp(16px,1.6vw,24px) Arial;margin:3vh 1vw 2vh 0;border:none;border-radius:2px;letter-spacing:-.03em}#go:hover{background:white}#top{position:absolute;right:4vw;top:4vh;display:flex;gap:8px}#help{position:absolute;bottom:3vh;left:6vw;font-size:13px;color:#e3eaf3;display:flex;gap:2vw}kbd{padding:5px 8px;border:1px solid #ffffff66;border-radius:4px;color:white}#hud{padding:4vh 4vw;pointer-events:none;text-shadow:0 2px 6px #051423}strong{font:italic 1000 clamp(26px,4vw,60px) Arial;letter-spacing:-.06em}#meter{position:absolute;bottom:5vh;right:5vw}#combo{position:absolute;top:16%;left:0;width:100%;text-align:center;color:#ffb749;font:italic 900 24px Arial}#pad{display:none;position:absolute;bottom:4vh;width:100%;justify-content:space-between;padding:0 3vw}#pad button{width:clamp(49px,10vw,90px);height:clamp(56px,13vh,90px);font-size:14px}#pad div{display:flex;gap:5px}#pad button.on{background:#ffb749}body.play #menu,body:not(.play) #hud,body:not(.play) #pause{display:none}
+@media(pointer:coarse),(max-width:760px){body.play #pad{display:flex}#meter{bottom:22vh}#help{display:none}}
+@media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
+</style>
+<canvas id="world"></canvas><canvas id="glass"></canvas>
+<section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="routes"><button id="aspal">TOR ASPAL</button><button id="sudety">SUDETY</button></div>
+<div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>720 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><button id="go">JEDŹ &nbsp; ❯❯</button><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>P</kbd> Pauza</span></div></section>
+<div id="hud"><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><strong id="speed">0</strong> <b>KM/H</b></div></div>
+<dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / GRAFIKA</small><h2>Efekty obrazu</h2><div id="profiles"><button>LEKKI</button><button>WYSOKI</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
+<div id="top"><button id="optionsBtn" title="Grafika (G)">GRAFIKA</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="restart" title="Od początku" aria-label="Od początku">↻</button><button id="sound" aria-label="Silnik" aria-pressed="true" title="Dźwięk silnika">SILNIK</button><button id="music" aria-label="Muzyka" title="Muzyka (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
+<div id="pad"><div><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button></div><div><button data-k="Space">RĘCZ.</button><button data-k="KeyS">STOP</button><button data-k="KeyW">GAZ</button></div></div>
+<style>
+#meter{top:4vh;left:45%;bottom:auto;right:auto}#lights{font: bold 11px monospace;padding:0 12px}#lights.on{background:#96ddff}#help{background:#070a10ab;padding:13px;border-radius:6px}#info{text-shadow:0 1px 5px black}#top{top:3vh}#combo{top:14%}
+@media(max-width:780px){#meter{top:11vh;left:4vw}#lights{font-size:9px;padding:4px}#top{gap:3px}#combo{top:19%;font-size:16px}}
+#optionsBtn,#view,#profiles button{font:bold 11px monospace;padding:0 12px}
+#settings{background:#0b1525f7;color:white;padding:26px;width:min(460px,94vw);max-height:90dvh;border:1px solid #536381;border-radius:12px;touch-action:pan-y;overflow:auto}
+#settings *{touch-action:pan-y}#settings::backdrop{background:#04091966}form{float:right}h2{font:italic 900 29px Arial;margin:7px 0 18px}#profiles{display:flex;gap:6px;margin-bottom:12px}#profiles button{flex:1;height:35px}#profiles .on{background:#ffb749;color:#091322}
+#options label{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff20;cursor:pointer;font:14px Arial}input{accent-color:#ffb749;width:17px;height:17px}#details{color:#bacde5;font:12px/1.45 Arial;margin-bottom:0}
+@media(max-width:850px){#top button{font-size:10px;min-width:28px;height:33px;padding:0 6px}#top{right:2vw;gap:3px}#hud{padding-top:10vh}#meter{top:10vh;left:auto;right:4vw}#combo{top:22%}}
+@media(max-height:500px){#menu{padding-top:16vh}#help{display:none}#go{margin-top:2vh}}
+#music,#sound{font:700 11px monospace;padding:0 10px}
+#music[aria-pressed=true]{color:#ffbf58;border-color:#ffc06299;background:#171d28ed}
+#top [aria-pressed=false]{text-decoration:line-through;color:#b1bbcb;background:#121b2c}
+@media(max-width:850px){#top #sound,#top #music{padding:0 5px;font-size:10px}}
+@media(max-width:380px){#top button,#top #sound,#top #music{padding:0 3px;min-width:24px;font-size:9px}}
+#menu{padding-top:10vh}#routes{display:flex;gap:7px;margin:0 0 1.6vh}#routes button{font:700 12px monospace;padding:0 18px;height:36px}#routes button.on{background:#ffb749;border-color:#ffb749}
+#preview,#lap{background:#061225bd;border:1px solid #ffffff30;border-radius:8px;padding:10px 14px;font:bold 12px monospace;letter-spacing:1px}
+#preview{width:min(310px,80vw);margin-bottom:1.75vh}#preview canvas,#lap canvas{width:100%;display:block;margin-bottom:6px}
+#lap{position:absolute;right:4vw;top:calc(3vh + 58px);width:clamp(195px,19vw,285px);text-align:center}
+#pb{color:#ffbf58;margin-top:5px;font-size:11px}
+#venue{color:#e0e9fb;margin-top:1.4vh;font:13px monospace}
+#go{margin:2vh 0 1.5vh}
+body.paused #routes,body.paused #preview{display:none}
+@media(max-height:740px){#menu{padding-top:11vh}#preview{width:225px;padding:6px 10px}#help{display:none}}
+@media(max-height:550px){#preview{display:none}#menu{padding-top:14vh}#routes{margin:0 0 5px}#routes button{height:28px}#info{font-size:11px}#go{height:36px;margin:6px 0}#venue{margin-top:5px}}
+@media(max-width:850px){#lap{top:calc(10vh + 46px);width:159px;font-size:10px;padding:5px;letter-spacing:0}#pb{font-size:9px}#menu{padding-top:max(12vh,58px)}}
+@media(max-height:500px){#lap{top:56px;width:152px;padding:5px;font-size:10px}#meter{left:40%;right:auto}#pb{font-size:9px}}
+</style><audio id="track" preload="none" loop src="sudety.mp3"></audio><script type=module src="game.js"></script></html>
