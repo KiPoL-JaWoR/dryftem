@@ -6,7 +6,7 @@
 </style>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
 <section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>720 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
-<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><button id="go">JAZDA &nbsp; ❯❯</button><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang">U ZIOMKA <small>18+</small></button></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
@@ -17,7 +17,11 @@
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
 <div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
-<dialog id="setup" aria-labelledby="setupTitle">
+<dialog id="workshop" aria-label="U Ziomka">
+<canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
+<div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
+<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
+</dialog><dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / START</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
 <h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option></select>
 <div id="crew" role="group" aria-label="Kierowca">
@@ -165,4 +169,21 @@ body.play #pad{display:flex;align-items:center;gap:10px;pointer-events:none}
 #routeMap{width:100%;height:clamp(54px,10vh,90px);object-fit:contain;background:#050e1d;border-radius:8px;margin-bottom:12px}
 @media(max-height:500px) and (orientation:landscape){#routeMap{display:none}}
 @media(min-height:501px) and (max-height:610px){#setup{padding:10px 16px}#setup h2{margin:0 0 6px;font-size:22px}#crew button{height:48px}#demo{min-height:44px}#routeMap{margin-bottom:5px}#rule{min-height:34px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=f45178fb35","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=161aa3228b","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=a692fbc56a"></script></html>
+#actions{display:flex;align-items:center;gap:12px}
+#hang{background:#0b1528dc;border:1px solid #ffc067;color:white;transform:skew(-9deg);font:italic 900 clamp(12px,1.3vw,18px) Arial;padding:0 16px}
+#hang small{color:#ffb749;font:700 11px monospace}
+body.paused #hang{display:none}
+#workshop{position:fixed;inset:0;margin:0;padding:0;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;background:#070e20;color:white;overflow:hidden}
+#workshop[open]{display:grid;place-items:center}
+#yard{display:block;width:100vw;height:100dvh;object-fit:contain}
+#yardHead,#yardFoot{position:absolute;display:flex;align-items:center;gap:9px;justify-content:center;left:0;right:0}
+#yardHead{top:max(12px,env(safe-area-inset-top));justify-content:space-between;padding:0 3vw;text-align:right;font:bold 14px monospace;text-shadow:0 2px 6px black}
+#yardHead small{display:block;font:12px Arial}
+#yardFoot{bottom:max(12px,env(safe-area-inset-bottom));flex-wrap:wrap}
+#crewStatus:not(:empty){width:100%;text-align:center}
+#workshop button{font:700 clamp(10px,1.5vw,14px) monospace;padding:0 12px;background:#0a1427ec}
+#workshop [aria-pressed=true]{color:#ffbf62;border-color:#ffbf62}
+#workshop #crewNext{background:#ffb749;color:#111927}
+@media(max-width:480px){#actions{gap:7px}#actions #go,#hang{padding:0 12px}#hang{font-size:12px}#yardFoot{gap:4px}#workshop button{padding:0 8px}}
+@media(max-height:500px){#workshop button,#hang{height:34px}#yardFoot{bottom:4px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=1167e1fe94","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=f45178fb35","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=161aa3228b","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=cbb322e9d9"></script></html>
