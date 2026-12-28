@@ -13,7 +13,7 @@ export const tunes=[
  {hp:420,mass:1390,inertia:2130,thrust:10100,grip:1.02,rack:1.04,response:7.8,spin:1.17,feel:'Ostry gaz i szybka kontra'},
  {hp:192,mass:1495,inertia:2680,thrust:6230,grip:1.06,rack:.92,response:4.2,spin:.89,feel:'Cięższy, łagodny na gazie'}
 ]
-export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0){
+export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0,real=false){
  const tune=tunes[id],{mass,inertia}=tune
  const a=1.28,b=1.42,L=a+b,g=9.81
  // Only count uninterrupted braking at rest. The handbrake never selects R.
@@ -23,6 +23,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   c.brakeHold=c.gas=c.brake=c.hold=c.circle=c.spin=c.arc=c.turns=c.ax=0
  }
  if(c.reverse){
+  c.wheelV=c.rpm=c.gear=undefined
   const stop=hand||throttle
   const accel=stop?-(dry?7:4):braking?(dry?3.2:2.1):-2.4
   c.speed=limit(c.speed+accel*h,0,5)
@@ -37,6 +38,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   updateWheels(c,h,L,a)
   return
  }
+ if(real){for(let j=0;j<4;j++)simulate(c,h/4,input,throttle,braking,hand,assist,dry,gripScale,id);return}
  let v=c.speed,beta=c.slip,r=c.yaw
  c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?tune.response:9,h)
  c.brake=mix(c.brake,braking?1:0,12,h)
@@ -120,7 +122,79 @@ function updateWheels(c,h,L,a){
   const steerAngle=isFront?atan2(L*Math.tan(steer),L-side*Math.tan(steer)):0
   c.wheelAngles[i]=steerAngle
   const roadSpeed=(fwd-side*c.yaw)*cos(steerAngle)+(lateral+a*c.yaw)*sin(steerAngle)
-  const speed=isFront?roadSpeed:(roadSpeed+9*c.spin)*(1-c.lock)
+  const speed=isFront?roadSpeed:(c.wheelV??((roadSpeed+9*c.spin)*(1-c.lock)))
   c.roll[i]=(c.roll[i]+speed*h/.326)%(2*Math.PI)
  }
+}
+
+// High-power RWD. Wheel peripheral speed in m/s, forces in N, angles in radians.
+export const builds=[
+ {hp:520,base:2.70,front:.52,lag:7,feel:'Krótka reakcja na gaz'},
+ {hp:650,base:2.73,front:.51,lag:5,feel:'Stabilny w długim łuku'},
+ {hp:780,base:2.73,front:.52,lag:6.5,feel:'Agresywne doładowanie'},
+ {hp:580,base:2.70,front:.49,lag:4.7,feel:'Cięższy tył, płynny gaz'}
+]
+const ratios=[12.1,8.35,6.03,4.63,3.72,3.06]
+function simulate(c,h,input,throttle,braking,hand,assist,dry,scale,id){
+ const {mass:m,inertia:I,rack,grip}=tunes[id],{hp,base:L,front,lag}=builds[id]
+ const a=L*(1-front),b=L-a,v=c.speed,beta=c.slip,r=c.yaw
+ const u=v*cos(beta),w=-v*sin(beta)
+ c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?lag:10,h)
+ c.brake=mix(c.brake,braking?1:0,14,h)
+ c.lock=mix(c.lock,hand?1:0,hand?24:12,h)
+ const mu=(dry?1.19:.64)*scale
+ const weight=limit(front-.51*c.ax/(9.81*L),.29,.75)
+ const F=m*9.81*mu*weight,R=m*9.81*mu*(1-weight)*grip
+ const slide=limit((abs(beta)-.04)*6,0,1),tight=abs(input)>.87&&v<10&&throttle
+ const help=assist&&!tight?limit((abs(beta)-.025)*9,0,1):0
+ const range=.12+.65/(1+(v/10)**2)
+ const opposite=input*beta<0
+ let wheel=input*rack*(range+(opposite?min(.65,abs(beta)):0))
+ const counter=atan2(w+a*r,max(u,3))+limit(.22*(input*.95-r)+.15*(input*1.12-beta)+.04*input,-.22,.22)
+ wheel+=(counter-wheel)*help
+ c.steering=mix(c.steering,limit(wheel,-.84,.84),rack*(opposite?13:9)+help*13,h)
+ const d=c.steering,cs=cos(d),sn=sin(d)
+ const vf=u*cs+(w+a*r)*sn,side=(w+a*r)*cs-u*sn
+ const alpha=atan2(side,max(2.4,abs(vf)))
+ const fx=-.96*F*c.brake*tanh(vf)
+ const fy=-Math.sqrt(max(0,F*F-fx*fx))*tanh(11*alpha)*(1-.16*slide)
+ const lat=fy*cs+fx*sn
+ // Shift on ground speed to prevent gratuitous upshifts during wheelspin.
+ const shiftSpeed=abs(u)+min(10,abs(w)*1.8)*c.gas
+ let gear=c.gear||1
+ if(shiftSpeed*ratios[gear-1]*29.3>6350&&gear<6)gear++
+ else if(gear>1&&shiftSpeed*ratios[gear-2]*29.3<4900)gear--
+ if(c.gear&&gear!==c.gear)c.shift=.105
+ c.gear=gear;c.shift=max(0,(c.shift||0)-h)
+ const ratio=ratios[gear-1],wheelV=c.wheelV??u
+ const rev=max(900+2400*c.gas,wheelV*ratio*29.3)
+ c.rpm=mix(c.rpm||950,limit(rev,900,7600),18,h)
+ const torque=hp*735.5/680*(.65+.35*Math.sin(Math.PI*min(1,rev/9900)))
+ const drive=torque*ratio*.88/.326*c.gas*(1-c.lock)*limit((7650-rev)/500,0,1)*(c.shift?.15:1)*(1-help*limit(abs(beta)-.22,0,.7))
+ // Locked differential, combined longitudinal and lateral rear tyre slip.
+ const sx=wheelV-u,sy=b*r-w,n=Math.hypot(sx,sy)
+ const slip=n/max(3,abs(u))
+ const force=R*tanh(11*slip)*(1-.17*limit((slip-.13)*2,0,1))/max(.001,n)
+ const rx=sx*force,ry=sy*force
+ const effectiveMass=32+1.32*ratio*ratio*(1-c.lock)
+ const free=wheelV+(drive-rx-((1-c.gas)*350*tanh(wheelV)))*h/effectiveMass
+ c.wheelV=sign(free)*max(0,abs(free)-h*R*(.75*c.brake+2*c.lock)/effectiveMass)
+ c.spin=max(0,c.wheelV-u)/9
+ const ax=(fx*cs-fy*sn+rx)/m,ay=(lat+ry)/m
+ c.ax=mix(c.ax,ax,9,h)
+ const yaw=(a*lat-b*ry)/I-.24*r
+ c.yaw=limit(r+yaw*h,-5,5)
+ const du=u+ax*h,dw=w+ay*h
+ c.speed=max(0,Math.hypot(du,dw)-(.19+.00055*v*v)*h)
+ const slipAngle=atan2(-dw,du)+c.yaw*h
+ c.slip=atan2(sin(slipAngle),cos(slipAngle))
+ if(c.speed<.14&&!throttle){c.speed=c.slip=c.yaw=c.wheelV=0}
+ c.heading+=c.yaw*h
+ const rotating=abs(c.yaw)>.8&&abs(c.slip)>.22&&v<15
+ c.circle=mix(c.circle,rotating?1:0,5,h)
+ if(rotating||c.circle>.18){
+  c.arc+=c.yaw*h
+  if(abs(c.arc)>=2*Math.PI){c.turns++;c.arc-=sign(c.arc)*2*Math.PI}
+ }else c.arc=c.turns=0
+ updateWheels(c,h,L,a)
 }

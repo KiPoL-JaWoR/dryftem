@@ -219,7 +219,7 @@ export function soundFrame(c,dt,dry,pursuit){
   ramp(alarm.frequency,845+285*Math.sin((pursuit?.time||0)*(gap<15?11:3.7)),.025)
  }
  const moving=c.speed>1
- const slide=moving&&!c.reverse&&(c.drifting||c.circle>.48)
+ const slide=moving&&!c.reverse&&(c.drifting||c.circle>.48||c.rpm&&c.spin>.7)
  // Count active game time, even at idle. Neither the throttle nor a slide resets it.
  const now=performance.now()
  if(playing&&voice)elapsed+=now-stamp
@@ -231,7 +231,7 @@ export function soundFrame(c,dt,dry,pursuit){
  if(!ac||!fx)return
  const load=c.reverse?.4:c.gas
  const gear=Math.min(4,Math.floor(c.speed/9))
- const rpm=Math.min(7200,850+(c.speed-gear*9)*460+gear*490+load*760+c.spin*2100)
+ const rpm=c.rpm||Math.min(7200,850+(c.speed-gear*9)*460+gear*490+load*760+c.spin*2100)
  ramp(source.frequency,rpm/120,.085)
  ramp(filter.frequency,460+rpm*.19+load*750)
  ramp(motor.gain,(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
