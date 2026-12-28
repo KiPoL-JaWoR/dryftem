@@ -149,7 +149,7 @@ let loading
 function loadVoices(){
  if(buffers||loading)return
  $('#crewStatus').textContent='Ładowanie rozmów…'
- const warp=fetch('./warp.mp3').then(r=>{
+ const warp=fetch('./warp.mp3?v=fractions1').then(r=>{
   if(!r.ok)throw Error()
   return r.arrayBuffer()
  }).then(data=>audio.decodeAudioData(data)).catch(()=>null)
