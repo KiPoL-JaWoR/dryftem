@@ -27,3 +27,7 @@ Pliki są gotowe do serwowania przez HTTP bez kompilacji. Lokalnie uruchom w kat
 Gra korzysta z [Three.js](three-license.txt).
 
 Asysta pomaga kontrować i ogranicza nadmiar gazu. Bez niej po rozpoczęciu poślizgu krótko odpuść gaz, skontruj i stopniowo dodawaj gazu krótkimi naciśnięciami W. Wskaźnik pokazuje kąt między nadwoziem a kierunkiem ruchu.
+
+## Bączki
+
+Z miejsca lub przy małej prędkości przytrzymaj W i A albo W i D. Aby wyjść z obrotu, odpuść gaz i wyprostuj koła. Po obrocie auto pozostaje na trasie w miejscu zakończenia manewru. Jeśli chcesz ustawić je ponownie na środku, naciśnij F.

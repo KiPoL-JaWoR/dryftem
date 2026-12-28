@@ -4,7 +4,7 @@ const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
 const limit=(n,a,b)=>max(a,min(b,n))
 const mix=(from,to,rate,h)=>from+(to-from)*(1-exp(-rate*h))
 export function chassis(){
- return {speed:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0}
+ return {speed:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
 }
 export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  const a=1.28,b=1.42,L=a+b, mass=1280,inertia=2010,g=9.81
@@ -15,6 +15,12 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  const mu=dry?1.09:.51
  const loadF=limit(b/L-.49*c.ax/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)
+ // A sustained throttle and steering input can break rear grip at low speed.
+ const power=throttle&&!braking&&!hand&&input!==0
+ if(power&&input!==c.driveDir){c.hold=0;c.driveDir=input}
+ c.hold=power?min(1.5,c.hold+h):0
+ const tight=power&&c.hold>.52&&(v<10||abs(beta)>.83||c.circle>.4)
+ c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
  const correction=assist?limit((abs(beta)-.035)*5,0,1):0
  const steerRange=.105+.52/(1+(v/10)**2)
  const opposite=beta*input<0
@@ -23,6 +29,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
   // Countersteer reacts to body slip and yaw, never to the road centreline.
   wheel=wheel*(1-correction*(opposite?.47:.54))-correction*(beta*.93+r*.077)
  }
+ wheel+=(input*.57-wheel)*c.circle
  c.steering=mix(c.steering,limit(wheel,-.69,.69),opposite||!input?12:7.6,h)
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
  const slipF=steer-atan2(side+a*r,longitudinal),slipR=-atan2(side-b*r,longitudinal)
@@ -49,10 +56,29 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  const low=limit((6-v)/3,0,1),kinematic=v*Math.tan(steer)/L
  r=mix(r,kinematic,low*23,h)
  beta=mix(beta+(r-turn)*h,-atan2(b*kinematic,max(v,1)),low*18,h)
- c.speed=limit(v+accel*h,0,48)
+ // Blend the saturated rear tyres into a tight power slide, keeping momentum
+ // and heading continuous. Releasing the controls restores normal grip.
+ const spinDir=c.driveDir, grip=c.circle
+ const targetV=dry?4.25:3.3
+ const yawTarget=spinDir*(dry?2.23:1.88)
+ const slideTarget=spinDir*(dry?.84:.93)
+ const follow=1-exp(-h*5.5)
+ r+=(c.yaw+(yawTarget-c.yaw)*follow-r)*grip
+ beta+=(c.slip+(slideTarget-c.slip)*follow-beta)*grip
+ c.speed=limit(v+accel*h*(1-grip)+(targetV-v)*grip*(1-exp(-h*3)),0,48)
  if(c.speed<.15){r=0;beta=0}
  c.yaw=limit(r,-3.6,3.6)
  c.slip=limit(beta,-1.62,1.62)
  c.heading+=c.yaw*h
- c.spin=mix(c.spin,max(0,drive/rear-.85)+abs(beta)*c.gas,8,h)
+ c.spin=mix(c.spin,max(0,drive/rear-.85)+abs(beta)*c.gas+grip*.6,8,h)
+ // Each tyre rolls about its own axle. Account for the different turn radii.
+ const fwd=c.speed*cos(c.slip), lateral=-c.speed*sin(c.slip)
+ for(let i=0;i<4;i++){
+  const side=(i<2?-1:1)*.799,isFront=i%2===0
+  const steerAngle=isFront?atan2(L*Math.tan(steer),L-side*Math.tan(steer)):0
+  c.wheelAngles[i]=steerAngle
+  const roadSpeed=(fwd-side*c.yaw)*cos(steerAngle)+(lateral+a*c.yaw)*sin(steerAngle)
+  const speed=isFront?roadSpeed:(roadSpeed+9*c.spin)*(1-c.lock)
+  c.roll[i]=(c.roll[i]+speed*h/.326)%(2*Math.PI)
+ }
 }
