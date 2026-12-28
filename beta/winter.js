@@ -16,7 +16,7 @@ function normals() {
         (f(x, y - 1) - f(x, y + 1)) * 0.36,
         1,
       ).normalize()
-      data.set([128 + n.x * 127, 128 + n.y * 127, 128 + n.z * 127, 255], 4 * (x + y * N))
+      data.set([128 + n.x * 127, 128 + n.y * 127, 128 + n.z * 127, 128 + 126 * f(x, y)], 4 * (x + y * N))
     }
   let map = new T.DataTexture(data, N, N)
   map.wrapS = map.wrapT = T.RepeatWrapping
@@ -48,8 +48,10 @@ float noise(vec2 p){
 float shade(vec3 pos,float radius){
  vec3 d=(sunVP*vec4(pos,1.)).xyz*.5+.5;
  if(any(greaterThan(abs(d.xy-.5),vec2(.495))))return 1.;
+ // Account for the depth slope across the PCF footprint at grazing angles.
+ float bias=max(.0019,1.9*radius*64./(159.*max(.2,sunDir.y)));
  float s=0.;
- for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(d.z-.0019,texture2D(shadowTex,d.xy+vec2(float(i),float(j))*radius).r);
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(d.z-bias,texture2D(shadowTex,d.xy+vec2(float(i),float(j))*radius).r);
  return mix(s/9.,1.,smoothstep(.41,.49,max(abs(d.x-.5),abs(d.y-.5))));
 }
 float cone(vec3 p){
@@ -59,7 +61,9 @@ float cone(vec3 p){
  return smoothstep(.5,2.,s)*(1.-smoothstep(.38,1.,r/(.69+s*.31)))*(1.-smoothstep(6.,43.+beam*55.,s));
 }
 void main(){
- bool road=w.y<.012&&w.y>=0.;
+ bool road=w.y<.012&&w.y>=-.009;
+ bool asphalt=road&&concrete>.5&&col.r>.30&&col.r<.60;
+ float night=1.-smoothstep(.10,.19,fill.g);
  if(pass>.5&&w.y<.012)discard;
  vec3 ray=w-cameraPosition,P=w-origin;
  float d=length(ray);ray/=max(.001,d);
@@ -67,16 +71,25 @@ void main(){
  if(dot(N,ray)>0.)N=-N;
  float patches=noise(w.xz*.78)+.37*noise(w.xz*4.2);
  float ice=road?smoothstep(.33,1.,patches)*.68+.21:0.;
- float snow=smoothstep(.25,.72,col.b);
- vec3 nm=texture2D(norm,w.xz*.28).xyz*2.-1.;
- N=normalize(N+fx[1]*snow*vec3(nm.x,0.,nm.y)*(.41-.25*ice));
+ float snow=(1.-concrete)*smoothstep(.25,.72,col.b);
+ vec4 aggregate=texture2D(norm,w.xz*.28);
+ vec3 nm=aggregate.xyz*2.-1.;
+ N=normalize(N+fx[1]*vec3(nm.x,0.,nm.y)*(asphalt?(.095-.065*wet):snow*(.41-.25*ice)));
  vec3 sun=sunDir;
  float shadow=fx[5]>.5?shade(w,texel*1.25):1.;
  float light=cone(P)*lightOn;
- float grain=(patches-.7)*.23+(noise(w.xz*69.)-.5)*.16;
+ float grain=(patches-.7)*.23+(aggregate.a-.5)*.18;
  vec3 base=col*(1.+grain*fx[0]*snow);
+ // Aggregate, weathered binder and low spots in the same world coordinates on every track piece.
+ float pool=0.;
+ if(asphalt){
+   float wear=noise(w.xz*.16)+.28*(patches-.68);
+   pool=smoothstep(.56,.78,wear)*wet;
+   float mottling=(wear-.5)*.32+(patches-.68)*.22+(aggregate.a-.5)*.5;
+   base*=mix(.32,.54,night)*(1.+fx[0]*mottling)*(1.-wet*.26-pool*.21);
+ }
  float diff=max(0.,dot(N,sun));
- vec3 color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76));
+ vec3 color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76)*mix(.19,1.35,night)*(1.+wet*.55));
  if(fx[7]>.5&&snow>.1){
  float spread=fx[5]>.5?shade(w+N*.085,.0045):1.;
  float trans=pow(max(0.,dot(ray,sun)),4.)*(1.-diff);
@@ -85,6 +98,11 @@ void main(){
  if(road){
  float gloss=mix(.14,ice,fx[2])*(1.-.84*concrete);
  gloss=mix(gloss,.6+.35*ice,wet);
+ if(asphalt){
+   gloss=mix(gloss,.28+.69*pool,wet);
+   float grazing=pow(1.-abs(ray.y),3.);
+   color+=haze*(.055+.42*wet+.62*pool)*grazing;
+ }
  vec2 policeDelta=w.xz-patrolPos.xz;
  color+=beacon*exp(-length(policeDelta)*.39)*(.45+.42*ice);
  color+=beacon*.36*exp(-length(P.xz)*.38-length(origin.xz-patrolPos.xz)*.09);
@@ -95,15 +113,16 @@ void main(){
  color=mix(color,refl,gloss*(.14+.52*pow(1.-abs(ray.y),3.)));
  }
  float back=-dot(P,front),side=abs(dot(P,vec3(-front.z,0.,front.x)));
- color+=vec3(.83,.041,.009)*exp(-abs(back-2.2)*1.24-abs(side-.63)*3.1);
+ color+=vec3(.83,.041,.009)*exp(-abs(back-2.2)*(1.42-.75*wet)-abs(side-.63)*3.1)*(.35+.65*max(wet,night));
  color*=1.-.73*(1.-smoothstep(.71,1.29,side))*(1.-smoothstep(1.7,2.52,abs(back)));
  }
+ if(concrete>.5&&col.r>.98&&w.y>6.9)color+=vec3(3.,2.46,1.65)*night;
  if(col.r>1.)color=vec3(1.,.35,.052)*(1.+light);
  color=mix(color,haze,smoothstep(visibility*.1,visibility,d));
- if(fx[9]>.5){
+ if(fx[9]>.5&&lightOn>.5){
  float fog=0.,reach=min(d,54.);
  for(int i=0;i<8;i++)fog+=cone(cameraPosition-origin+ray*reach*(float(i)+.5)/8.);
- color+=vec3(.98,.91,.76)*fog*reach*.00079*lightOn;
+ color+=vec3(.98,.91,.76)*fog*reach*.00079*mix(.28,1.,night);
  }
  gl_FragColor=vec4(color,1.);
 }`

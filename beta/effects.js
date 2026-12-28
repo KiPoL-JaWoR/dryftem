@@ -14,6 +14,20 @@ export function film(camera,X,Z,yaw,s,portrait){
  camera.rotation.set(-Math.atan2(h-y,d-(s<3.12?2:0)),-b,0,'YXZ')
 }
 export function effects(scene,g,camera,cpu){
+ // Cache soft, irregular billboards instead of constructing a gradient per puff per frame.
+ const plumes=cpu?[]:Array.from({length:4},(_,i)=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=128
+  const ctx=canvas.getContext('2d')
+  for(let j=0;j<13;j++){
+   const a=j*2.4+i,r=j*2.45,x=64+cos(a)*r,y=64+sin(a)*r
+   const mist=ctx.createRadialGradient(x,y,0,x,y,49-j*1.6)
+   mist.addColorStop(0,'rgba(239,243,248,.46)')
+   mist.addColorStop(1,'rgba(186,201,218,0)')
+   ctx.fillStyle=mist;ctx.fillRect(0,0,128,128)
+  }
+  return canvas
+ })
  let particles=[],marks=[],last=null,burn=0,emit=0,index=0
  const mat=new T.MeshBasicMaterial({color:0x101217,transparent:true,opacity:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  const strips=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),mat,900),tmp=new T.Object3D()
@@ -42,9 +56,17 @@ export function effects(scene,g,camera,cpu){
   emit-=dt
   if(quality&&(slide||rev)&&emit<=0){
    emit=[0,.092,.058,.038,.026][quality]
-   for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
+   if(cpu){
+    for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
+   }else{
+    const wake=min(3,c.speed*.14),travel=a-c.slip
+    const load=min(1,.32+abs(c.slip)*.78+c.lock*.3+c.circle*.4)
+    for(const [x,z] of p)particles.push({x,z,y:.19,age:0,load,
+     dx:sin(travel)*wake+(random()-.5)*2.1,dz:-cos(travel)*wake+(random()-.5)*2.1,
+     sprite:plumes[Math.floor(random()*4)],rise:.5+random()*.72})
+   }
   }
-  for(const p of particles){p.x+=dt*p.dx;p.z+=dt*p.dz;p.y+=dt*.83;p.age+=dt}
+  for(const p of particles){p.x+=dt*p.dx;p.z+=dt*p.dz;p.y+=dt*(p.rise??.83);p.age+=dt}
   particles=particles.filter(p=>p.age<1.65)
  }
  const q=new T.Vector3()
@@ -93,7 +115,18 @@ export function effects(scene,g,camera,cpu){
     }
    }
    g.globalCompositeOperation='source-over'
-   for(let p of particles)glow(project(p.x,p.y,p.z),.35+p.age*.96,'#e4edf4',.43*(1-p.age/1.65))
+   for(const p of particles){
+    const screen=project(p.x,p.y,p.z)
+    if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/1.65));continue}
+    if(!screen)continue
+    const [x,y,k]=screen,r=k*(.43+p.age*(.95+.64*p.load))
+    if(x<-r||y<-r||x>W+r||y>H+r)continue
+    const fade=min(1,H/(k*3))*(1-p.age/1.65)
+    const density=weather==='rain'?.105:weather==='night'?.14:.23
+    g.globalAlpha=density*p.load*fade
+    g.drawImage(p.sprite,x-r,y-r*.8,r*2,r*1.6)
+   }
+   g.globalAlpha=1
   }
   if(police){
    const color=police.red?'#ff1624':'#168aff',p=police.car.position

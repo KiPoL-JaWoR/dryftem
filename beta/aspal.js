@@ -216,7 +216,28 @@ export function circuit(material){
  block(s,15*side,0,7,4.35,8.92,gray);block(s,11.44*side,0,.15,3.55,7.6,dark)
  block(s,11.4*side,3.64,.2,.42,8.92,i%2?red:white)
  }
- for(let i=0;i<80;i++){
+ // Keep the lightweight silhouettes for the software renderer.
+ if(material){
+  const tree=(x,z,h,seed)=>{
+   for(let level=0;level<3;level++){
+    const y=h*level*.22,r=h*(.24-.045*level)
+    const ring=j=>[x+Math.cos(j*Math.PI/3+seed)*r,y,z+Math.sin(j*Math.PI/3+seed)*r]
+    const tip=[x,y+h*.56,z]
+    const light=.68+.21*level+.19*Math.sin(seed*57)
+    for(let j=0;j<6;j++){
+     pos.push(...ring(j),...ring(j+1),...tip)
+     for(let v=0;v<3;v++)rgb.push(.043*light,.129*light,.099*light)
+    }
+   }
+  }
+  for(let i=0;i<320;i++){
+   const a=i*2.39996,x=Math.cos(a),z=Math.sin(a)
+   // Superellipse around both layouts, including the corners of the eastern loop.
+   const k=Math.pow(x**8+z**8,-1/8)
+   const R=k*(curve===photo?228:179),D=k*(curve===photo?112:70)
+   tree(x*(R+8*Math.sin(i*9)),z*(D+7*Math.cos(i*13)),8+4*Math.sin(i*17),a)
+  }
+ }else for(let i=0;i<80;i++){
  let a=i*.39,h=6+Math.sin(7*i)*3,x=Math.cos(a)*(curve===photo?224:184),z=Math.sin(a)*(curve===photo?155:67)
  quad([x-4,0,z],[x+4,0,z],[x+1,h,z],[x-1,h,z],[.06,.12,.14],3)
  }

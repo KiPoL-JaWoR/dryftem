@@ -22,13 +22,13 @@ void main(){
  }
  if(fx[12]>.5){
  vec3 bloom=vec3(0.);
- for(int j=0;j<8;j++){
- float a=float(j)*.785398;
+ for(int j=0;j<4;j++){
+ float a=float(j)*1.570796;
  vec2 dir=vec2(cos(a),sin(a));
  bloom+=max(texture2D(frame,uv+dir*4./size).rgb-.77,vec3(0.));
- bloom+=max(texture2D(frame,uv+dir*11./size).rgb-.84,vec3(0.));
+ bloom+=max(texture2D(frame,uv+vec2(dir.x-dir.y,dir.x+dir.y)*7.5/size).rgb-.84,vec3(0.));
  }
- color+=bloom*bloomGain*.0625;
+ color+=bloom*bloomGain*.125;
  }
  if(fx[10]>.5&&speed>.1){
  vec2 flow=((uv-.5)*min(.062,.35/z)+vec2(turn*.018,0.))*speed;
