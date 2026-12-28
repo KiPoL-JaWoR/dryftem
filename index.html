@@ -20,6 +20,8 @@
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
 <button><span>3</span>E46 Coupé<em>Czerwony</em></button>
 <button><span>4</span>E36 Touring<em>Srebrny · Zuzmat</em></button>
+<button><span>5</span>E46 Compact T<em>Maniek</em></button>
+<button><span>6</span>UFO Japczana<em>Japczan</em></button>
 </div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
@@ -31,11 +33,13 @@
 <div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
 </dialog><dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / START</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
-<div id="carTune"></div><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option></select>
+<div id="carTune"></div><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option><option value="maniek">Maniek</option><option value="japczan">Japczan</option></select>
 <div id="crew" role="group" aria-label="Kierowca">
 <button data-pilot="original">Ziomek<small>17 kwestii</small></button>
 <button data-pilot="skrzatu">Skrzatu<small>Okna · 18+</small></button>
-<button data-pilot="maciek">Maciek<small>Zuzmat · 18+</small></button></div>
+<button data-pilot="maciek">Maciek<small>Zuzmat · 18+</small></button>
+<button data-pilot="maniek">Maniek<small>10 kwestii</small></button>
+<button data-pilot="japczan">Japczan<small>8 kwestii</small></button></div>
 <div id="demo"><button id="listen">▶ ODSŁUCH</button><span id="line" aria-live="polite"></span></div>
 <div class="field">Trasa</div><div id="routes"><button id="original">ASPAL<br>ORYGINALNY</button><button id="aspal">ASPAL<br>KLASYCZNY</button><button id="sudety">SUDETY</button></div><canvas id="routeMap" width="600" height="154" aria-label="Podgląd wybranego toru"></canvas>
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
@@ -224,4 +228,21 @@ body.paused #hang{display:none}
 #setup #proDrive[aria-pressed=true]{background:#78f3cd;border-color:#78f3cd}
 @media(max-height:650px){#physics{margin-bottom:4px}#setup #physics button{height:30px}}
 @media(max-width:350px){#physics span{display:none}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=930edd4f87","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=7ad1390dd0","./drift.js":"./drift.js?v=7cd261c697","./coupe.js":"./coupe.js?v=3d002f3a89","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=67443a61ce"></script></html>
+#garage button:nth-child(5) em:before{background:#ff2526;border-color:#ffb84c}
+#garage button:nth-child(6) em:before{background:#7229ff;border-color:#50ffeb}
+#garage button{font-size:clamp(12px,1vw,15px)}
+#garage span{display:none}
+#setup #crew{gap:4px}
+#setup #crew button{font-size:clamp(11px,2.9vw,14px);padding:0 1px}
+#crew small{font-size:10px}
+#pad #steering.adapt{position:relative;border-color:#55ffe9}
+#steering.adapt:after{content:"↑ GAZ · ↓ HAMULEC";position:absolute;bottom:100%;margin-bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 10px monospace;color:#61fff3;background:#071427e8;padding:4px;border-radius:4px}
+#steering.adapt[data-lever]:after{content:attr(data-lever)}
+#steering.adapt i{background:#55ffe9}
+@media(min-width:761px) and (min-height:551px){#garage{display:grid;grid-template-columns:repeat(3,1fr);bottom:10vh}#garage button{height:55px;padding:7px}}
+@media(max-width:760px) and (orientation:portrait){#garage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:94vw;right:3vw;bottom:3vh}#garage button{width:100%;font-size:clamp(10px,2.75vw,13px);padding:3px}#garage em:before{display:none}#garage button em{font-size:clamp(9px,2.6vw,11px)}}
+@media(max-height:550px) and (orientation:landscape){#garage{right:23vw;width:75vw;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}#garage button{width:100%;font-size:clamp(9px,1.35vw,13px);padding:2px;line-height:1.04}#garage button em{font-size:clamp(8px,1.05vw,11px);white-space:normal;margin-top:3px}}
+body.paused #garage{display:none}
+@media(max-width:760px) and (orientation:portrait){body:not(.play) #drive{top:auto;left:auto;right:4vw;bottom:calc(3vh + 112px)}}
+@media(max-height:650px) and (orientation:landscape){#setup #crew button{font-size:clamp(10px,1.55vw,13px)}#setup #crew small{font-size:9px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=b67ee53445","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=a0c167c89a","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=6e9af682f2"></script></html>

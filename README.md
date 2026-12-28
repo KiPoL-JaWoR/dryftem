@@ -10,14 +10,18 @@ Po naciśnięciu JAZDA wybierz ASPAL Oryginalny, ASPAL Klasyczny lub Sudety. Dom
 
 ## Garaż
 
-W menu wybierz samochód przyciskiem lub klawiszem 1–4. Gra zapamięta wybór na urządzeniu.
+W menu wybierz samochód przyciskiem lub klawiszem 1–6. Gra zapamięta wybór na urządzeniu.
 
 1. BMW E36 Compact – czarny
 2. BMW E46 Coupé – czarny
 3. BMW E46 Coupé – czerwony
 4. BMW E36 Touring – srebrny z napisem „Zuzmat”
+5. BMW E46 Compact Turbo – czerwony Szerszeń Mańka, 320 KM w obu ustawieniach fizyki
+6. UFO Japczana – fioletowe coupé z automatem, 360 KM lub 600 KM w trybie superrealistycznym
 
-W grze oba czarne BMW należą do Ziomka, a czerwone do Maćka. Kierowcę można zmienić przed startem. Moce i charakterystyki jazdy to fikcyjne ustawienia gry. W klasycznej fizyce Compact ma 235 KM, czarne E46 ma 310 KM, czerwone E46 ma 420 KM, a Touring ma 192 KM.
+W UFO Japczana można prowadzić jednym palcem. Dotknij suwaka skrętu. Przesuń palec w górę, żeby dodać gazu, w dół, żeby zahamować, a na boki, żeby skręcić. Puść suwak, żeby zwolnić pedał i wyprostować koła. Zwykłe przyciski nadal działają.
+
+W grze oba czarne BMW należą do Ziomka, a czerwone coupé do Maćka. Kierowcę można zmienić przed startem. Moce i charakterystyki jazdy to fikcyjne ustawienia gry. W klasycznej fizyce Compact ma 235 KM, czarne E46 ma 310 KM, czerwone E46 ma 420 KM, a Touring ma 192 KM.
 
 Wybierz JAZDA → FIZYKA → Superrealistyczna, aby uruchomić mocniejsze wersje RWD. E36 Compact ma 520 KM, czarne E46 650 KM, czerwone E46 780 KM, a E36 Touring 580 KM. Gra zapamięta wybór na urządzeniu. Rekordy okrążeń są oddzielne dla obu ustawień. To uproszczona symulacja z poślizgiem tylnych kół, przenoszeniem obciążenia między osiami i sześciobiegowym automatem. Z asystą rozpędź się do około 40 km/h i trzymaj gaz oraz pół skrętu. Bez asysty kontruj, gdy tył zacznie wyprzedzać przód. Na ciasny obrót rusz z pełnym skrętem na placu.
 
@@ -58,9 +62,9 @@ Przytrzymaj S, strzałkę w dół lub STOP/R przez 0,75 s po zatrzymaniu. Gdy po
 
 ## Dźwięk
 
-Przy uruchomieniu wybierz wersję. Wybór można zmienić w OPCJACH. To filtr treści w grze, bez weryfikacji wieku. Wersja poniżej 18 lat pomija całe kwestie z wulgaryzmami i żartami o używkach, również w odsłuchu. Zostaje 16 kwestii Ziomka, 3 Skrzata, 2 Maćka i wszystkie 8 policjanta. Spotkanie U Ziomka jest dostępne wyłącznie w 18+.
+Przy uruchomieniu wybierz wersję. Wybór można zmienić w OPCJACH. To filtr treści w grze, bez weryfikacji wieku. Wersja poniżej 18 lat pomija całe kwestie z wulgaryzmami i żartami o używkach, również w odsłuchu. Zostaje 16 kwestii Ziomka, 3 Skrzata, 2 Maćka, 8 Mańka, 5 Japczana i wszystkie 8 policjanta. Spotkanie U Ziomka jest dostępne wyłącznie w 18+.
 
-Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć głosy kierowcy i policjanta. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Kliknij JAZDA, wybierz kierowcę, trasę, tryb oraz pogodę i naciśnij START. Przycisk ODSŁUCH pozwala sprawdzić głos przed startem. W wersji 18+ Ziomek ma 17 kwestii, Skrzatu i Maciek z Zuzmatu po 8 (18+, wulgaryzmy). Kwestie postaci są fikcyjnymi żartami. Policjant ma 8 odzywek przez megafon. To nagrania fikcyjnych głosów AI. W opcjach można odsłuchać kwestie i wyłączyć syrenę.
+Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć głosy kierowcy i policjanta. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Kliknij JAZDA, wybierz kierowcę, trasę, tryb oraz pogodę i naciśnij START. Przycisk ODSŁUCH pozwala sprawdzić głos przed startem. W wersji 18+ Ziomek ma 17 kwestii, Skrzatu i Maciek z Zuzmatu po 8, Maniek 10, a Japczan 8. Kwestie postaci są fikcyjnymi żartami. Policjant ma 8 odzywek przez megafon. To nagrania fikcyjnych głosów AI. W opcjach można odsłuchać kwestie i wyłączyć syrenę.
 
 ## Pościg i wyzwania
 
@@ -68,6 +72,6 @@ Pomiń intro spacją lub wyłącz je w opcjach. W trybach Pościg policyjny i No
 
 ## U Ziomka (18+)
 
-Wybierz U ZIOMKA w garażu, aby posłuchać fikcyjnych rozmów po jeździe. Dziewięć scenek z głosami Ziomka, Skrzata, Maćka i UFO odtwarza się w pętli. Przycisk Następna zmienia temat. Radio i syrenę można wyciszać osobno. Menu lub Escape kończy spotkanie. Wypowiedzi są żartami wymyślonymi do gry, a głosy wygenerowano za pomocą AI.
+Wybierz U ZIOMKA w garażu, aby posłuchać fikcyjnych rozmów po jeździe. Dziewięć scenek z głosami Ziomka, Skrzata, Maćka i Japczana (dawniej UFO) odtwarza się w pętli. Japczan dorzuca żarty o pracy w banku. Za kierownicą występuje na trzeźwo. Przycisk Następna zmienia temat. Radio i syrenę można wyciszać osobno. Menu lub Escape kończy spotkanie. Wypowiedzi są żartami wymyślonymi do gry, a głosy wygenerowano za pomocą AI.
 
 Przycisk Zbliżenia przełącza między planem ogólnym i ujęciami rozmów przy autach oraz wydechach. Szyld i zdjęcie pochodzą z przekazanego zrzutu profilu [Classic Customs Garage](https://www.facebook.com/p/Classic-Customs-Garage-100063704213953/).

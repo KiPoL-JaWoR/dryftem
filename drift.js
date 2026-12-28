@@ -11,7 +11,9 @@ export const tunes=[
  {hp:235,mass:1190,inertia:1650,thrust:6610,grip:1.00,rack:1.12,response:6.2,spin:1.10,feel:'Lekki i zwrotny'},
  {hp:310,mass:1425,inertia:2320,thrust:8190,grip:1.05,rack:.98,response:5,spin:1,feel:'Stabilny w łuku'},
  {hp:420,mass:1390,inertia:2130,thrust:10100,grip:1.02,rack:1.04,response:7.8,spin:1.17,feel:'Ostry gaz i szybka kontra'},
- {hp:192,mass:1495,inertia:2680,thrust:6230,grip:1.06,rack:.92,response:4.2,spin:.89,feel:'Cięższy, łagodny na gazie'}
+ {hp:192,mass:1495,inertia:2680,thrust:6230,grip:1.06,rack:.92,response:4.2,spin:.89,feel:'Cięższy, łagodny na gazie'},
+ {hp:320,mass:1305,inertia:1910,thrust:8790,grip:.99,rack:1.09,response:5.7,spin:1.16,feel:'Szerszeń Mańka'},
+ {hp:360,mass:1440,inertia:2310,thrust:9100,grip:1.05,rack:1.02,response:5,spin:1.02,feel:'Gałka i automat'}
 ]
 export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0,real=false){
  const tune=tunes[id],{mass,inertia}=tune
@@ -132,7 +134,9 @@ export const builds=[
  {hp:520,base:2.70,front:.52,lag:7,feel:'Krótka reakcja na gaz'},
  {hp:650,base:2.73,front:.51,lag:5,feel:'Stabilny w długim łuku'},
  {hp:780,base:2.73,front:.52,lag:6.5,feel:'Agresywne doładowanie'},
- {hp:580,base:2.70,front:.49,lag:4.7,feel:'Cięższy tył, płynny gaz'}
+ {hp:580,base:2.70,front:.49,lag:4.7,feel:'Cięższy tył, płynny gaz'},
+ {hp:320,base:2.73,front:.52,lag:4.9,feel:'Szerszeń Mańka'},
+ {hp:600,base:2.73,front:.51,lag:5.1,feel:'Gałka i automat'}
 ]
 const ratios=[12.1,8.35,6.03,4.63,3.72,3.06]
 function simulate(c,h,input,throttle,braking,hand,assist,dry,scale,id){

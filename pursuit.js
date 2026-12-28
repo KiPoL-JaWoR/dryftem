@@ -4,7 +4,7 @@ import {chassis} from './drift.js'
 const {sin,cos,min,max,abs,exp,PI}=Math
 const clamp=(n,a,b)=>min(b,max(a,n))
 export function patrol(scene,road,draw,canvas){
- const car=garage(null)(4),motion=chassis(),lamp=new T.PointLight(0x278bff,0,14,1.5)
+ const car=garage(null)('police'),motion=chassis(),lamp=new T.PointLight(0x278bff,0,14,1.5)
  car.visible=false;scene.add(car,lamp)
  const cam=new T.PerspectiveCamera(26,420/114,.1,95),g=canvas.getContext('2d')
  let s,u,speed,elapsed,close,delay,slide,steer,lastFrame
