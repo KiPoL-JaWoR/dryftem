@@ -1,3 +1,4 @@
+import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
@@ -97,7 +98,7 @@ function refreshPower(){
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=['Ziomek','Ziomek','Maciek','Zuzmat','Maniek','Japczan'][id]+' · '+specs[id].hp+' KM'
+  button.querySelector('em').textContent=models[id].owner+' · '+specs[id].hp+' KM'
   button.title=specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
@@ -171,13 +172,13 @@ let renderer
 try{renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:true,alpha:true})}catch(e){renderer=software()}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.06,280)
 const center=s=>14*sin(s/45)+21*sin(s/73)+5*sin(s/26),slope=s=>(center(s+1)-center(s-1))/2
-const fx=new Float32Array(12).fill(1),panel=$('#settings')
-let inside=false,ultra=false,profile=1,resume=false
-const labels=['Proceduralna faktura śniegu','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia','Niebo HDRI','Miękkie cienie','Odbicia na lodzie','Rozpraszanie podpowierzchniowe','Śnieg i rozbryzgi spod kół','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw']
-function defaults(n){profile=n;ultra=n===2;fx.fill(1);if(!n)for(let k of [3,5,6,7,9,10])fx[k]=0}
-if(matchMedia('(pointer:coarse)').matches)defaults(0)
-try{let data=JSON.parse(localStorage.dryftemSettings);fx.set(data.fx);profile=data.profile;ultra=data.ultra;inside=data.inside}catch{}
-const winterFX=renderer.cpu?null:winter(scene,camera,renderer,fx),material=winterFX?.material
+const graphics=new VisualSettings(matchMedia('(pointer:coarse)').matches),fx=graphics.fx,panel=$('#settings')
+let inside=graphics.inside,resume=false
+const labels=['Proceduralna faktura śniegu','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia','Niebo HDRI','Miękkie cienie','Odbicia na drodze','Rozpraszanie podpowierzchniowe','Śnieg i rozbryzgi spod kół','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw','Poświata świateł','Dym opon']
+
+
+
+const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
 function selectRoute(id){
  route=id
@@ -213,9 +214,9 @@ for(const id of routeIds)$('#'+id).onclick=()=>selectRoute(id)
 function reflectUI(){
  $('#view').textContent=inside?'Z ZEWN.':'KABINA'
  document.querySelectorAll('#options input').forEach((e,i)=>e.checked=!!fx[i])
- document.querySelectorAll('#profiles button').forEach((e,i)=>e.classList.toggle('on',i===profile))
- $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':(ultra?'ULTRA · cienie 2048 px, odbicia w 75% rozdzielczości.':'Cienie 1024 px, odbicia w 40% rozdzielczości.')+' Ustawienia zapisują się na tym urządzeniu.'
- if(!renderer.cpu)try{localStorage.dryftemSettings=JSON.stringify({inside,profile,ultra,fx:Array.from(fx)})}catch{}
+ document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===graphics.state.profile;e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
+ $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
+ if(graphics.inside!==inside)graphics.set('inside',inside)
 }
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=0
@@ -226,7 +227,7 @@ function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
  activeCar=id
  slider.classList.toggle("adapt",id===5)
- if(preview&&id!==3){const driver=$('#pilot');driver.value=({2:'maciek',4:'maniek',5:'japczan'})[id]||'original';driver.onchange()}
+ if(preview&&models[id].pilot){const driver=$('#pilot');driver.value=models[id].pilot;driver.onchange()}
  if(choose)fallbackCar=choose(id)
  else winterFX.select(id)
  if(preview&&inside){inside=false;reflectUI()}
@@ -246,8 +247,8 @@ $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
 panel.onclose=()=>{if(resume)state(1)}
 if(renderer.cpu){$('#profiles').style.display='none'}else{
- labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{fx[i]=+e.target.checked;profile=-1;reflectUI()};$('#options').append(l)})
- document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{defaults(i);reflectUI();resize()})
+ labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);resize();reflectUI()};$('#options').append(l)})
+ document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);resize();reflectUI()})
 }
 reflectUI()
 const chunks=new Map()
@@ -295,9 +296,12 @@ snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
 let snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xe6f4ff,size:.043,transparent:true,opacity:.75}))
 snow.frustumCulled=false;scene.add(snow)
 function resize(){
- let r=min(devicePixelRatio,ultra?2:1.5,(ultra?3840:profile===0?1180:1920)/innerWidth)
+ const ultra=['ULTRA','EXTREME'].includes(graphics.state.profile)
+ let r=min(devicePixelRatio,ultra?2:1.5,(ultra?3840:1920)/innerWidth)
  W=c.width=Math.round(innerWidth*r);H=c.height=Math.round(innerHeight*r)
- renderer.setSize(W,H,false);winterFX?.resize(W,H,ultra);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
+ const scale=renderer.cpu?1:graphics.state.resolutionScale
+ const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale))
+ renderer.setSize(w,h,false);winterFX?.resize(w,h);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
 window.onresize=resize;resize()
@@ -394,7 +398,7 @@ function describe(){
  $('#lotChoice').hidden=!accessible
  if(accessible&&race.value==='free')$('#info').textContent=lotStart.checked?'Start na placu. Przez turkusowe bramy wrócisz na tor.':'Po szykanach skręć w prawo na krótką pętlę lub jedź w lewo wokół placu.'
  $('#rule').textContent=$('#info').textContent
- $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
+ if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
@@ -434,7 +438,7 @@ function driveFrame(dt){
   intro+=dt;ignition(intro)
   const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(route==='original'?'ASPAL ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
   if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
-  vfx.update(dt,lot||road(0,0),car,profile,false,intro>3.32&&intro<4.4)
+  vfx.update(dt,lot||road(0,0),car,fx[13]?graphics.state.particles:0,false,intro>3.32&&intro<4.4)
   if(intro>=8.1)launch()
   return
  }
@@ -445,7 +449,7 @@ function driveFrame(dt){
  const fire=wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
  if(fire){fireDelay=.7;bang()}
  wasGas=!!gas
- vfx.update(dt,carPose,car,profile,fire,false)
+ vfx.update(dt,carPose,car,fx[13]?graphics.state.particles:0,fire,false)
  const police=chasing()
  if(police){
   const result=unit.update(dt,z+shift,x,v)
@@ -465,7 +469,7 @@ function drawEffects(X,Z,a){
  if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
  if(opening)film(camera,X,Z,a,intro,W<H)
  if(fallbackCar)fallbackCar.userData.lights(!opening||intro>.8)
- if(winterFX)winterFX.look(weather(),unit,opening&&intro<.8)
+ if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),unit,opening&&intro<.8)
 }
 function overlay(X,Z,a){
  const cabin=inside&&intro<0

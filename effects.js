@@ -40,8 +40,8 @@ export function effects(scene,g,camera,cpu){
   }
   last=slide?p:null
   emit-=dt
-  if((slide||rev)&&emit<=0){
-   emit=quality===0?.092:.038
+  if(quality&&(slide||rev)&&emit<=0){
+   emit=[0,.092,.058,.038,.026][quality]
    for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
   }
   for(const p of particles){p.x+=dt*p.dx;p.z+=dt*p.dz;p.y+=dt*.83;p.age+=dt}
@@ -77,7 +77,7 @@ export function effects(scene,g,camera,cpu){
    }
   }
   if(!inside){
-   const rear=id===0?2.08:id===3?2.41:2.37
+   const rear=id===0||id===4?2.08:id===3?2.41:2.37
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
     if(view>1.8){

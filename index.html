@@ -48,7 +48,7 @@
 </dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><button id="changeEdition">Zmień wersję gry</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
-<div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button>LOW</button><button>HIGH</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
+<div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button></div><div id="options"></div><p id="details"></p></dialog>
 <div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
 <div id="top"><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka" title="Muzyka (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
 <div id="pad"><div id="steering" role="slider" tabindex="0" aria-label="Skręt kierownicy" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span><i></i></span></div><div><button data-k="Space">RĘCZ.</button><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="KeyW">GAZ</button></div></div>
@@ -57,7 +57,7 @@
 @media(max-width:780px){#meter{top:11vh;left:4vw}#lights{font-size:9px;padding:4px}#top{gap:3px}#combo{top:19%;font-size:16px}}
 #optionsBtn,#view,#profiles button{font:bold 11px monospace;padding:0 12px}
 #settings{background:#0b1525f7;color:white;padding:26px;width:min(460px,94vw);max-height:90dvh;border:1px solid #536381;border-radius:12px;touch-action:pan-y;overflow:auto}
-#settings *{touch-action:pan-y}#settings::backdrop{background:#04091966}form{float:right}h2{font:italic 900 29px Arial;margin:7px 0 18px}#profiles{display:flex;gap:6px;margin-bottom:12px}#profiles button{flex:1;height:35px}#profiles .on{background:#ffb749;color:#091322}
+#settings *{touch-action:pan-y}#settings::backdrop{background:#04091966}form{float:right}h2{font:italic 900 29px Arial;margin:7px 0 18px}#profiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#profiles button{flex:1 1 62px;padding:0 4px;height:35px}#profiles .on{background:#ffb749;color:#091322}
 #options label{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff20;cursor:pointer;font:14px Arial}input{accent-color:#ffb749;width:17px;height:17px}#details{color:#bacde5;font:12px/1.45 Arial;margin-bottom:0}
 @media(max-width:850px){#top button{font-size:10px;min-width:28px;height:33px;padding:0 6px}#top{right:2vw;gap:3px}#hud{padding-top:10vh}#meter{top:10vh;left:auto;right:4vw}#combo{top:22%}}
 @media(max-height:500px){#menu{padding-top:16vh}#help{display:none}#go{margin-top:2vh}}
@@ -245,4 +245,13 @@ body.paused #hang{display:none}
 body.paused #garage{display:none}
 @media(max-width:760px) and (orientation:portrait){body:not(.play) #drive{top:auto;left:auto;right:4vw;bottom:calc(3vh + 112px)}}
 @media(max-height:650px) and (orientation:landscape){#setup #crew button{font-size:clamp(10px,1.55vw,13px)}#setup #crew small{font-size:9px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=b67ee53445","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=a0c167c89a","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=6e9af682f2"></script></html>
+
+@media(min-width:851px) and (max-width:1230px){
+ #meter{left:23%;right:auto}
+ #meter strong{font-size:30px}
+}
+@media(min-width:851px) and (max-width:930px){
+ #top{gap:4px;right:2vw}
+ #top button{padding:0 7px}
+}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=411ee169a7","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=0421d576ba","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=098a4c5731","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=2fb6b4a77d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=865431fc1a","./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=c10a1c5b29","./sound.js":"./sound.js?v=b67ee53445","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=b11f145e44"}}</script><script type="module" src="game.js?v=8ff721e32b"></script></html>
