@@ -6,8 +6,9 @@ lines.push(...["Mamo, patrz! Bez kierownicy!", "Kto mi wyłączył kontrolę tra
 const copLines=["Zaraz cię złapię, łobuzie!", "Kierowco BMW! Proszę przestać jechać bokiem!", "Centrala! On znowu robi bączki!", "Panie kierowco, to nie jest Fast and Furious!", "Zatrzymaj się, bo mi się paliwo kończy!", "Centrala! Potrzebuję wsparcia! Ten Compact ma chyba turbo!", "Ty bandyto! Dopiero co tu asfalt położyli!", "Panie wójcie! Mamy go! A nie... uciekł!"], copCues=[[0.17, 2.55], [3.27, 4.35], [8.07, 3.55], [12.17, 4.45], [17.17, 3.95], [21.77, 5.65], [28.07, 4.65], [33.37, 4.95]], copLine=shuffle(copLines)
 const proLines=["Skrzatu jestem! Okna wstawiam prosto, beemkę bokiem!", "Kurwa, trzymaj szybę! Jeszcze nie zapianowałem!", "Kto mi tu, do cholery, poziomicę do kierownicy przykręcił?!", "Ale mnie wyniosło! Daj dwa kliny pod lewe koło!", "Piwo po robocie, mordy! Najpierw odstawiam furę!", "Miało być jedno okno uchylne, a ja cały zakręt otworzyłem!", "Ja pierdzielę! Kto mi uszczelkę z okna na felgę założył?!", "Szef pyta, czy robię nadgodziny. Robię, kurwa, nadsterowność!"],proCues=[[0.14, 4.4], [5.24, 4.4], [10.34, 4.4], [15.34, 4.5], [20.54, 4.5], [25.74, 5], [31.44, 4.8], [36.74, 5.1]],proLine=shuffle(proLines)
 const pilot=$('#pilot')
-let skrzatu,officerIndex=0
-try{if(localStorage.dryftemPilot==='skrzatu')pilot.value='skrzatu'}catch{}
+const macLines=["Maciek z Zuzmatu! Automaty naprawiam, gumy palę!","Ziomeczku, co tak dymi? Opony czy Skrzatu?!","Skrzatu, zioło po jeździe! Teraz palimy gumę!","Wczoraj z Ziomeczkiem jaraliśmy zioło. Skrzatu podlewał popielniczkę!","Kurwa, kto mi wrzucił parking w środku zakrętu?!","Skrzatu mówi, że ma dobry skręt. A ja pytam, ile stopni?!","Ziomeczku, puść tę gałkę! To automat, do cholery!","Panie, ta skrzynia szarpie? To pan się trzymaj!"],macLine=shuffle(macLines)
+let maciek,skrzatu,officerIndex=0
+try{if(['maciek','skrzatu'].includes(localStorage.dryftemPilot))pilot.value=localStorage.dryftemPilot}catch{}
 function shuffle(items){
  let bag=[],last
  return ()=>{
@@ -83,18 +84,20 @@ function stopVoice(){
 }
 async function shout(preview=false,cop=false){
  stopVoice()
+ const status=$('#setup').open?$('#line'):$('#voiceInfo')
+ const mac=!cop&&pilot.value==='maciek'
  const pro=!cop&&pilot.value==='skrzatu'
- const list=cop?copLines:pro?proLines:lines
- const index=preview?(cop?officerIndex++:previewIndex++)%list.length:list.indexOf(cop?copLine():pro?proLine():line())
+ const list=cop?copLines:mac?macLines:pro?proLines:lines
+ const index=preview?(cop?officerIndex++:previewIndex++)%list.length:list.indexOf(cop?copLine():mac?macLine():pro?proLine():line())
  const job=talk={preview}
  job.timeout=setTimeout(()=>{if(job===talk)stopVoice()},10000)
  if(preview)status.textContent='Wczytywanie…'
- const buffer=ac&&await (cop?(police??=clip('patrol')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
- if(!buffer){if(cop)police=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
+ const buffer=ac&&await (cop?(police??=clip('patrol')):mac?(maciek??=clip('maciek')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
+ if(!buffer){if(cop)police=null;else if(mac)maciek=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
  if(job!==talk)return
  if(!buffer||ac.state!=='running'){
-  if(!ac||buffer)status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
-  if(!preview){caption.textContent=(cop?"POLICJA · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
+  status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
+  if(!preview){caption.textContent=(cop?"POLICJA · ":mac?"MACIEK · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
   clearTimeout(job.timeout)
   job.timeout=setTimeout(()=>{if(talk===job)stopVoice()},3500)
   return
@@ -108,16 +111,23 @@ async function shout(preview=false,cop=false){
   stopVoice()
  }
  volume()
- const [offset,length]=(cop?copCues:pro?proCues:cues)[index]
+ const [offset,length]=mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
  player.start(0,offset,length)
  if(preview)status.textContent=(index+1)+' / '+list.length+' · '+list[index]
- else{caption.textContent=(cop?"POLICJA · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
+ else{caption.textContent=(cop?"POLICJA · ":mac?"MACIEK · ":pro?"SKRZATU · ":"")+list[index];caption.hidden=false}
 }
 function pilotLabel(){
- status.textContent=(pilot.value==='skrzatu'?'Skrzatu · 8 nagrań · wulgaryzmy':'Ziomek · 17 nagrań')+' · co 30 s'
+ for(const b of document.querySelectorAll('[data-pilot]'))b.setAttribute('aria-pressed',String(b.dataset.pilot===pilot.value))
+ $('#line').textContent=({maciek:'Właściciel Zuzmatu. Naprawia automaty. 8 kwestii, wulgaryzmy i żarty o ziole.',skrzatu:'Montażysta okien. 8 kwestii z wulgaryzmami.',original:'Kierowca E36. 17 kwestii.'})[pilot.value]
+ status.textContent=(pilot.value==='maciek'?'Maciek · 8 nagrań · 18+':pilot.value==='skrzatu'?'Skrzatu · 8 nagrań · wulgaryzmy':'Ziomek · 17 nagrań')+' · co 30 s'
 }
 pilotLabel()
 pilot.onchange=()=>{previewIndex=0;pilotLabel();try{localStorage.dryftemPilot=pilot.value}catch{}}
+for(const b of document.querySelectorAll('[data-pilot]'))b.onclick=()=>{
+ stopVoice();pilot.value=b.dataset.pilot;pilot.onchange()
+}
+$('#listen').onclick=()=>{startFX();shout(true)}
+$('#setup').onclose=()=>{if(talk?.preview)stopVoice();pilotLabel()}
 $('#tryCop').onclick=()=>{startFX();shout(true,true)}
 test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().catch(()=>{});if($('#settings').open)shout(true)}
 $('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
@@ -164,7 +174,7 @@ export function soundState(mode){
  if(alarmGain)alarmGain.gain.value=0
  if(!mode){nextCall=3;current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
  playRadio();syncFX()
- if(playing&&voice&&ac){if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
+ if(playing&&voice&&ac){if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
 export function soundFrame(c,dt,dry,pursuit){
  if(pursuit&&pursuit.time>=nextCall&&!talk&&voice&&elapsed<23500){
