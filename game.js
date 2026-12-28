@@ -1,6 +1,6 @@
 import {chassis,integrate} from './drift.js'
 import {at,delta,circuit,mapDraw} from './aspal.js'
-import {compact} from './coupe.js'
+import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
 const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos,abs,min,max,exp,PI}=Math,clamp=(x,l,h)=>max(l,min(x,h)),rnd=i=>abs(sin(i*132.92+91)*7531%1)
@@ -63,6 +63,7 @@ $('#restart').onclick=()=>{record();straighten();z=points=lapTime=lastLap=0;stat
 $('#sound').onclick=e=>{mute=!mute;e.currentTarget.setAttribute('aria-pressed',String(!mute));audio()}
 window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
+ if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
@@ -99,7 +100,7 @@ function selectRoute(aspal){
  trackMode=aspal
  if(stage.mesh)stage.mesh.visible=aspal
  for(let m of chunks.values())m.visible=!aspal
- $('#location').textContent=aspal?'/// TOR ASPAL  /  TOMASZOWO  /  E36 COMPACT':'/// SUDETY  /  NOCNY RAJD  /  E36 COMPACT'
+ showLocation()
  $('#aspal').classList.toggle('on',aspal);$('#sudety').classList.toggle('on',!aspal)
  $('#lap').hidden=$('#preview').hidden=$('#venue').hidden=!aspal
  $('#restart').click()
@@ -113,7 +114,24 @@ function reflectUI(){
  $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':(ultra?'ULTRA · cienie 2048 px, odbicia w 75% rozdzielczości.':'Cienie 1024 px, odbicia w 40% rozdzielczości.')+' Ustawienia zapisują się na tym urządzeniu.'
  if(!renderer.cpu)try{localStorage.dryftemSettings=JSON.stringify({inside,profile,ultra,fx:Array.from(fx)})}catch{}
 }
-const fallbackCar=renderer.cpu?compact(null):null
+const choose=renderer.cpu?garage(null):null
+let fallbackCar,activeCar=0
+function showLocation(){
+ $('#location').textContent=(trackMode?'/// TOR ASPAL  /  TOMASZOWO':'/// SUDETY  /  NOCNY RAJD')+'  /  BMW '+models[activeCar].name
+}
+function selectCar(id,preview=true){
+ if(mode!==0||!models[id])return
+ activeCar=id
+ if(choose)fallbackCar=choose(id)
+ else winterFX.select(id)
+ if(preview&&inside){inside=false;reflectUI()}
+ showLocation()
+ document.querySelectorAll('#garage button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
+ try{localStorage.dryftemCar=String(id)}catch{}
+}
+document.querySelectorAll('#garage button').forEach((button,id)=>button.onclick=()=>selectCar(id))
+try{const id=Number(localStorage.dryftemCar);if(Number.isInteger(id)&&models[id])activeCar=id}catch{}
+selectCar(activeCar,false)
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
 panel.onclose=()=>{if(resume)state(1)}
@@ -434,9 +452,13 @@ function drawFallbackCar(ctx,car){
  car.userData.update(z,steer,keys.Space||keys.KeyS,1)
  car.updateMatrixWorld();camera.updateMatrixWorld()
  let vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
+ const eye=car.worldToLocal(camera.position.clone())
  car.traverse(o=>{
  if(!o.isMesh)return
- if(o.parent!==car&&o.parent.position.z<0)return;let geo=o.geometry,idx=geo.index.array,mat=o.material,m=new T.Matrix4().multiplyMatrices(vp,o.matrixWorld),pts=[]
+ const wheel=o.parent!==car
+ if(wheel&&o.parent.position.z<0&&mode!==0)return
+ const nearWheel=wheel&&Math.sign(o.parent.position.x)*eye.x>1.05
+ let geo=o.geometry,idx=geo.index.array,mat=o.material,m=new T.Matrix4().multiplyMatrices(vp,o.matrixWorld),pts=[]
  for(let i=0;i<geo.attributes.position.count;i++){
  q.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(m)
  pts.push([(q.x+1)*W/2,(1-q.y)*H/2,q.z])
@@ -448,7 +470,7 @@ function drawFallbackCar(ctx,car){
  let k=Math.max(0,N.dot(light)),color=mat.color.clone()
  if(!mat.isMeshBasicMaterial)color.multiplyScalar(.47+.84*k)
  if(mat.metalness>.48){let r=.009+.092*k*k;color.r+=r*.48;color.g+=r*.72;color.b+=r}
- faces.push({a,b,c,depth:a[2]+b[2]+c[2]-(mat.isMeshBasicMaterial&&o.position.z>1?(mat.map?.024:.016):0),color:color.getStyle(),map:mat.map,i,pts})
+ faces.push({a,b,c,depth:a[2]+b[2]+c[2]-(nearWheel?.009:0)-(mat.isMeshBasicMaterial&&o.position.z>1?(mat.map?.024:.016):0),color:color.getStyle(),map:mat.map,i,pts})
  }
  })
  ctx.lineWidth=.68;ctx.lineJoin='round'

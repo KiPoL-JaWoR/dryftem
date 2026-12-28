@@ -4,7 +4,7 @@ Przeglądarkowa gra driftowa z dwiema trasami. Na torze w Tomaszowie możesz bi�
 
 Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru ASPAL](https://aspal.pl/tor). Gra jest niezależnym projektem.
 
-## Sterowanie
+## Garaż\n\nW menu wybierz samochód przyciskiem lub klawiszem 1–4. Gra zapamięta wybór na urządzeniu.\n\n1. BMW E36 Compact – czarny\n2. BMW E46 Coupé – czarny\n3. BMW E46 Coupé – czerwony\n4. BMW E36 Touring – srebrny z napisem „Zuzmat”\n\n## Sterowanie
 
 | Klawisz | Działanie |
 | --- | --- |

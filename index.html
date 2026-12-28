@@ -8,6 +8,12 @@
 <section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="routes"><button id="aspal">TOR ASPAL</button><button id="sudety">SUDETY</button></div>
 <div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>720 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
 <div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><button id="go">JEDŹ &nbsp; ❯❯</button><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="garage" role="group" aria-label="Wybierz samochód">
+<button><span>1</span>E36 Compact<em>Czarny</em></button>
+<button><span>2</span>E46 Coupé<em>Czarny</em></button>
+<button><span>3</span>E46 Coupé<em>Czerwony</em></button>
+<button><span>4</span>E36 Touring<em>Srebrny · Zuzmat</em></button>
+</div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Na tor</span><span><kbd>P</kbd> Pauza</span></div></section>
 <div id="hud"><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><strong id="speed">0</strong> <b>KM/H</b></div></div>
 <dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / GRAFIKA</small><h2>Efekty obrazu</h2><div id="profiles"><button>LEKKI</button><button>WYSOKI</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
@@ -54,4 +60,20 @@ body.play #gauge{display:block}body.play #drive{left:4vw;top:calc(4vh + 112px)}
 @media(max-width:850px){#drive,body.play #drive{width:98px;left:4vw;top:calc(10vh + 78px)}#assist{font-size:10px;height:31px}#gauge{padding:4px 6px 9px;font-size:10px}#slip{font-size:13px}body:not(.play) #drive{position:absolute;top:auto;bottom:4vh;left:6vw}#help{display:none}}
 @media(max-height:550px){body:not(.play) #drive{left:auto;right:4vw;bottom:4vh}body.play #drive{top:calc(8vh + 77px)}}
 @media(max-height:410px){body.play #drive{top:calc(8vh + 70px)}#gauge{margin-top:2px}}
-</style><audio id="track" preload="none" loop src="sudety.mp3"></audio><script type="importmap">{"imports":{"./drift.js":"./drift.js?v=d57cf48e46","./coupe.js":"./coupe.js?v=3c750e39fc","./aspal.js":"./aspal.js?v=a72605b758","./winter.js":"./winter.js?v=eb1aa1a09c"}}</script><script type="module" src="game.js?v=e4dc24cf6b"></script></html>
+#garage{position:absolute;bottom:11vh;right:4vw;display:flex;gap:5px}
+body.paused #garage{display:none}
+#garage button{position:relative;text-align:left;width:clamp(124px,11vw,168px);height:66px;background:#081325ed;color:#f9fbff;font:bold 15px Arial;padding:9px 10px 9px 12px;border:1px solid #90abce66;border-radius:6px;box-shadow:0 3px 14px #0003}
+#garage span{position:absolute;top:7px;right:7px;color:#a6b0c1;font:11px monospace}
+#garage em{display:flex;align-items:center;color:#c6d6e5;font:12px Arial;gap:6px;margin-top:6px}
+#garage em:before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:#090a0d;border:1px solid #7d8ca3}
+#garage button:nth-child(3) em:before{background:#e81422;border-color:#f75961}
+#garage button:nth-child(4) em:before{background:#bed0df}
+#garage button:hover{border-color:white}
+#garage button[aria-pressed=true]{border-color:#ffb749;background:#241e14ed;box-shadow:inset 0 -3px #ffb749}
+#garage button[aria-pressed=true] span,#garage button[aria-pressed=true] em{color:#ffbd59}
+@media(max-width:1180px){#garage button{font-size:13px;padding:8px}#garage em{font-size:11px}#garage span{font-size:9px;right:4px}}
+@media(max-height:740px){#garage{bottom:3vh}}
+@media(max-width:850px){#garage{bottom:3vh;right:3vw;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}#garage button{height:48px;width:117px;padding:5px}#garage span{display:none}#garage em{margin-top:3px}}
+@media(orientation:portrait){#garage{bottom:3vh;right:4vw;width:min(60vw,280px)}#garage button{width:100%;font-size:clamp(11px,3vw,14px)}#garage em{font-size:clamp(9px,2.4vw,11px);gap:3px}#preview{width:50vw;padding:4px;font-size:9px}#info{font-size:12px}#menu{padding-top:10vh}#location{letter-spacing:.04em}}
+@media(max-height:550px) and (orientation:landscape){#garage{bottom:3vh;right:25vw;display:flex}#garage button{width:clamp(79px,12vw,123px);height:44px;font-size:clamp(10px,1.45vw,13px);padding:4px}#garage em{font-size:10px}#garage span,#garage em:before{display:none}#menu{padding-top:15vh}#location{font-size:9px;letter-spacing:0}}
+</style><audio id="track" preload="none" loop src="sudety.mp3"></audio><script type="importmap">{"imports":{"./drift.js":"./drift.js?v=d57cf48e46","./coupe.js":"./coupe.js?v=a07be6fb0e","./aspal.js":"./aspal.js?v=a72605b758","./winter.js":"./winter.js?v=2da0dbb9a3"}}</script><script type="module" src="game.js?v=4376306196"></script></html>
