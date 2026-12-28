@@ -16,6 +16,8 @@ Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru A
 | M | Radio |
 | G | Ustawienia grafiki |
 | P | Pauza |
+| H | Asysta driftu włączona lub wyłączona |
+| F | Ustawienie auta na trasie (+2 s na torze) |
 | R | Powrót do wyboru trasy |
 
 ## Uruchamianie
@@ -23,3 +25,5 @@ Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru A
 Pliki są gotowe do serwowania przez HTTP bez kompilacji. Lokalnie uruchom w katalogu projektu `python -m http.server 8000` i otwórz [grę](http://localhost:8000/). Pełne efekty graficzne wymagają WebGL.
 
 Gra korzysta z [Three.js](three-license.txt).
+
+Asysta pomaga kontrować i ogranicza nadmiar gazu. Bez niej po rozpoczęciu poślizgu krótko odpuść gaz, skontruj i stopniowo dodawaj gazu krótkimi naciśnięciami W. Wskaźnik pokazuje kąt między nadwoziem a kierunkiem ruchu.

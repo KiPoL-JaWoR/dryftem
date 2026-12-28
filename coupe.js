@@ -50,6 +50,6 @@ export function compact(env){
  let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.56,'#ffffffaa');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,128,128)
  let map=new T.CanvasTexture(c)
  for(let s of [-1,1]){let sp=new T.Sprite(new T.SpriteMaterial({map,color:0xff280a,blending:T.AdditiveBlending,opacity:.48,depthWrite:false}));sp.position.set(.61*s,.646,2.113);sp.scale.set(.96,.41,1);car.add(sp)}
- car.userData.update=(v,steer,brake,rough)=>{for(let w of wheels){w.rotation.x=-v/.326;if(w.position.z<0)w.rotation.y=-steer*.32}red.color.set(brake?0xff7350:0xff2511);black.roughness=rough?.205:.75}
+ car.userData.update=(v,steer,brake,rough)=>{for(let w of wheels){w.rotation.x=-v/.326;if(w.position.z<0)w.rotation.y=-steer*.69}red.color.set(brake?0xff7350:0xff2511);black.roughness=rough?.205:.75}
  return car
 }

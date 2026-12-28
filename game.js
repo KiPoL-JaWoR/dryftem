@@ -1,3 +1,4 @@
+import {chassis,integrate} from './drift.js'
 import {at,delta,circuit,mapDraw} from './aspal.js'
 import {compact} from './coupe.js'
 import {winter} from './winter.js'
@@ -8,6 +9,23 @@ try{best=+localStorage.dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 try{lapBest=Number(localStorage.aspalLap)||0}catch{}
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
+let carState=chassis(),assist=true,spinTime=0,stunned=0,accumulator=0
+const aid=$('#assist')
+try{assist=localStorage.dryftemAssist!=='off'}catch{}
+function showAid(){
+ aid.setAttribute('aria-pressed',String(assist))
+ aid.textContent='ASYSTA '+(assist?'WŁ.':'WYŁ.')
+ aid.title=assist?'H · Wyłącz automatyczną kontrę i stabilizację':'H · Włącz automatyczną kontrę i stabilizację'
+}
+aid.onclick=()=>{
+ assist=!assist;showAid()
+ try{localStorage.dryftemAssist=assist?'on':'off'}catch{}
+}
+showAid()
+function straighten(){
+ carState=chassis();x=v=angle=vel=steer=chain=spinTime=accumulator=0
+ stunned=0
+}
 function record(){
  best=max(best,Math.floor(points));try{localStorage.dryftem3d=best}catch{}
  $('#best').textContent='Rekord  /  '+best+' pkt'
@@ -41,10 +59,12 @@ function state(m){
  $('#restart').hidden=!m;record();if(m===1)audio();else if(gain)gain.gain.value=0
 }
 $('#go').onclick=()=>state(1);$('#pause').onclick=()=>state(2)
-$('#restart').onclick=()=>{record();v=vel=x=z=steer=angle=points=chain=lapTime=lastLap=0;state(0);step(0)}
+$('#restart').onclick=()=>{record();straighten();z=points=lapTime=lastLap=0;state(0);step(0)}
 $('#sound').onclick=e=>{mute=!mute;e.currentTarget.setAttribute('aria-pressed',String(!mute));audio()}
 window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
+ if(!e.repeat&&e.code==='KeyH')aid.click()
+ if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
  if(!e.repeat&&e.code==='KeyG'){$('#optionsBtn').click();return}
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter'].includes(e.code))e.preventDefault()
@@ -154,17 +174,17 @@ function resize(){
 }
 window.onresize=resize;resize()
 function renderCircuit(){
- const [X,,Z,yaw]=at(z,x),heading=yaw+delta(at(z+6)[3],yaw)*.38+angle*.16
+ const [X,,Z,yaw]=at(z,x),heading=yaw+angle-carState.slip*.75
  let back=W<H?6.6:5.7
  camera.rotation.order='YXZ'
  camera.position.set(X-back*sin(heading),2.65,Z+back*cos(heading))
  camera.rotation.set(-.19,-heading,-vel*.002,'YXZ')
  if(inside){
- camera.position.set(X,1.32,Z);camera.rotation.set(-.058,-heading-angle*.32,-vel*.003,'YXZ')
+ camera.position.set(X,1.32,Z);camera.rotation.set(-.058,-yaw-angle+carState.slip*.13,-vel*.003,'YXZ')
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
- if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,angle,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,true,z)
+ if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,true,z)
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
  if(mode===1){
@@ -178,11 +198,11 @@ function render(){
  let n=Math.floor(z/40)
  for(let j=n-1;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
  for(let [j,m] of chunks)if(j<n-1||j>n+5){scene.remove(m);m.geometry.dispose();chunks.delete(j)}
- let X=center(z)+x,dir=Math.atan(slope(z))+angle*.52
+ let X=center(z)+x,dir=Math.atan(slope(z))+angle-carState.slip*.13
  camera.position.set(X,1.32+.009*sin(z*2),-z)
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
- let back=W<H?6.6:5.7,heading=Math.atan(slope(z))+angle*.18
+ let back=W<H?6.6:5.7,heading=Math.atan(slope(z))+angle-carState.slip*.75
  camera.position.set(X-back*sin(heading),2.48+.012*sin(z*2),-z+back*cos(heading))
  camera.rotation.set(-.178,-heading,-vel*.002,'YXZ')
  if(!mode&&W>H){
@@ -196,7 +216,7 @@ function render(){
  flakes[i+2]=-z-d
  }
  snowGeo.attributes.position.needsUpdate=true
- if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,angle,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow)
+ if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow)
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
 }
@@ -247,42 +267,85 @@ function cockpit(){
  ring(0,0,24,47,'#0a0c11');label('D / 36',0,4,13,'#d7dae0')
  g.restore()
 }
+function roadAngle(s){return trackMode?at(s)[3]:Math.atan(slope(s))}
 function step(dt){
- let input=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),hand=keys.Space,off=abs(x)>(trackMode?5.25:3.96)
- let gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown
- steer+=(input-steer)*(1-exp(-dt*10))
- v=clamp(v+dt*((gas?9.8:0)-1.2-v*.116-(brake?16:0)-(hand?5:0)-(off?v*.75:0)),0,43)
- let bend=trackMode?delta(at(z+2)[3],at(z-2)[3])/4:(slope(z+2)-slope(z-2))/4
- let slip=steer*(hand?.76:gas?.31:.21)*min(1,v/14)
- angle+=(slip-angle)*(1-exp(-dt*(hand?4:6)))
- vel+=((steer*.17+angle*.17)*v-bend*v*v*(trackMode?.112:.24)-vel)*(1-exp(-dt*(hand?2.3:5)))
- x+=vel*dt
- if(trackMode){
- let lap=Math.floor(z/720)
- if(mode===1&&(v>0||lapTime>0))lapTime+=dt
- z+=v*dt
- if(Math.floor(z/720)>lap){
- let over=(z%720)/v
- lastLap=lapTime-over;lapTime=over
- if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage.aspalLap=lapBest}catch{}}
+ if(!dt){showTelemetry();return}
+ const input=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,car=carState
+ if(trackMode&&(v>0||gas||lapTime>0))lapTime+=dt
+ if(stunned>0){
+  stunned-=dt
+  if(stunned<=0)straighten()
+  return
  }
- if(abs(x)>5.75){x=Math.sign(x)*5.75;vel=0}
+ const oldZ=z,road=roadAngle(z)
+ integrate(car,dt,input,gas,brake,keys.Space,assist,trackMode)
+ const travel=car.heading-car.slip
+ v=car.speed;vel=v*sin(travel)
+ // In track coordinates, the inside and outside of a corner have different lengths.
+ if(trackMode){
+  const k=delta(roadAngle(z+.65),roadAngle(z-.65))/1.3
+  z+=dt*v*max(0,cos(travel))/clamp(1-k*x,.48,1.65)
+  x+=vel*dt
+  if(Math.floor(z/720)>Math.floor(oldZ/720)){
+   const over=dt*(z%720)/(z-oldZ)
+   lastLap=lapTime-over;lapTime=over
+   if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage.aspalLap=lapBest}catch{}}
+  }
  }else{
- z+=v*dt/Math.hypot(1,slope(z))
- if(abs(x)>4.47){x=Math.sign(x)*4.47;vel=0}}
- let drift=!off&&abs(angle-vel*.022)>.23&&v>8
- chain=drift?chain+dt:(off||v<8?0:max(0,chain-dt*.6))
- let multi=min(5,1+Math.floor(chain))
- if(drift)points+=dt*v*abs(angle)*multi*6
- $('#combo').textContent=off?'POBOCZE':drift?'DRIFT ×'+multi:''
+  const path=road+travel
+  z+=dt*v*max(0,cos(path))
+  x+=v*sin(path)*dt+center(oldZ)-center(z)
+ }
+ car.heading-=delta(roadAngle(z),road)
+ const edge=trackMode?5.22:3.88,off=abs(x)>edge
+ const lost=abs(car.slip)>1.21||abs(car.heading)>1.63
+ spinTime=lost?spinTime+dt:0
+ if(spinTime>.11){
+  stunned=1.05;v=car.speed=chain=0;return
+ }
+ if(off){
+  car.speed*=exp(-dt*(trackMode?1.13:1.75))
+  if(abs(x)>edge+.46){
+   // Dissipate outward momentum on impact. Leave steering free on the road.
+   const side=Math.sign(x)
+   x=side*(edge+.45)
+   if(vel*side>0){
+    car.speed*=max(.36,1-.74*abs(sin(travel)))
+    car.heading=-side*.11;car.slip=0;car.yaw=-side*.12
+    vel=0
+   }
+  }
+ }
+ angle=car.heading;steer=car.steering/.69;v=car.speed
+ const slip=abs(car.slip)
+ car.drifting=!off&&slip>.16&&slip<1.09&&abs(travel)<.85&&v>6&&abs(car.yaw)<2.45
+ chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
+ car.multi=min(5,1+Math.floor(chain))
+ if(car.drifting)points+=dt*v*slip*car.multi*6
+ car.off=off
+}
+function showTelemetry(){
+ const car=carState
+ $('#combo').textContent=stunned>0?'OBRÓT':car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
+ $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
+ $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
+ $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
  $('#score').textContent=Math.floor(points);$('#km').textContent=(z/1000).toFixed(2)+' km'
  $('#speed').textContent=Math.round(v*3.6)
- if(engine)engine.frequency.setTargetAtTime(38+(v%9)*9+v*1.35,ac.currentTime,.065)
+ if(engine)engine.frequency.setTargetAtTime(38+(v%9)*9+v*1.35+car.spin*39,ac.currentTime,.065)
 }
 let last=performance.now()
-function loop(now){let dt=min(.25,(now-last)/1000);last=now;t+=dt
- if(mode===1){while(dt>0){step(min(dt,.016));dt-=.016}}
- render();requestAnimationFrame(loop)}
+function loop(now){
+ const dt=clamp((now-last)/1000,0,.25),h=1/120
+ last=now;t+=dt
+ if(mode===1){
+  accumulator+=dt
+  while(accumulator>=h){accumulator-=h;step(h)}
+  showTelemetry()
+ }
+ render();requestAnimationFrame(loop)
+}
 selectRoute(true);requestAnimationFrame(loop);window.onpagehide=record
 function software(){
  const b=$('#world'),ctx=b.getContext('2d')
