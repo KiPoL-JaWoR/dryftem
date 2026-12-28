@@ -64,9 +64,9 @@ function preset(
 const profiles = {
   LOW: preset('LOW', 0.7, 0, 0, 0, 0, 0, 1, 1),
   MEDIUM: preset('MEDIUM', 0.9, 512, 4, 0, 0.45, 0, 2, 2),
-  HIGH: preset('HIGH', 1, 1024, 7, 0, 0.6, 3, 3, 4),
-  ULTRA: preset('ULTRA', 1, 2048, 10, 0.75, 0.8, 5, 3, 8),
-  EXTREME: preset('EXTREME', 1, 4096, 10, 1, 0.9, 6, 4, 16),
+  HIGH: preset('HIGH', 1, 1024, 4, 0, 0.6, 0, 3, 4),
+  ULTRA: preset('ULTRA', 1, 2048, 6, 0.5, 0.8, 3, 3, 8),
+  EXTREME: preset('EXTREME', 1, 4096, 6, 0.5, 0.9, 4, 4, 16),
 }
 export const DefaultSettings = profiles.HIGH
 export class VisualSettings {
@@ -87,6 +87,8 @@ export class VisualSettings {
       false,
     )
     flags.forEach((key, i) => {
+      // Old HIGH saved the default blur as true, even without manual edits.
+      if (key === 'motionBlur' && data.profile === 'HIGH' && !data.revision) return
       const v = data.profile ? data[key] : legacy.profile === -1 ? legacy.fx?.[i] : null
       if (typeof v === 'boolean' || v === 0 || v === 1) this.state[key] = !!v
     })
@@ -112,17 +114,18 @@ export class VisualSettings {
   sync(save) {
     const s = this.state,
       p = this.getProfileConfig()
+    s.planar = s.planar && p.planar
     this.custom = flags.some((key) => s[key] !== p[key])
     flags.forEach((key, i) => (this.fx[i] = +s[key]))
     s.shadowSize = s.shadows ? p.shadowSize || 512 : 0
-    s.mirrorScale = s.planar ? p.mirrorScale || 0.4 : 0
+    s.mirrorScale = s.planar ? p.mirrorScale : 0
     s.reflections = s.planar ? 'planar' : p.profile === 'LOW' ? 'off' : 'env'
     s.aoSamples = s.ao ? p.aoSamples || 4 : 0
     s.blurSamples = s.motionBlur ? p.blurSamples || 3 : 0
     s.bloomIntensity = s.bloom ? p.bloomIntensity || 0.45 : 0
     if (save)
       try {
-        localStorage.setItem(KEY, JSON.stringify({ ...s, inside: this.inside }))
+        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 2, inside: this.inside }))
       } catch {}
   }
 }

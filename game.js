@@ -213,7 +213,10 @@ function selectRoute(id){
 for(const id of routeIds)$('#'+id).onclick=()=>selectRoute(id)
 function reflectUI(){
  $('#view').textContent=inside?'Z ZEWN.':'KABINA'
- document.querySelectorAll('#options input').forEach((e,i)=>e.checked=!!fx[i])
+ document.querySelectorAll('#options input').forEach((e,i)=>{
+  e.checked=!!fx[i]
+  if(flags[i]==='planar')e.disabled=!graphics.getProfileConfig().planar
+ })
  document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===graphics.state.profile;e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
  $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
  if(graphics.inside!==inside)graphics.set('inside',inside)
@@ -294,6 +297,7 @@ function chunk(n){
 let flakes=new Float32Array(4200),snowGeo=new T.BufferGeometry()
 snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
 let snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xe6f4ff,size:.043,transparent:true,opacity:.75}))
+snow.castShadow=snow.receiveShadow=false
 snow.frustumCulled=false;scene.add(snow)
 function resize(){
  const ultra=['ULTRA','EXTREME'].includes(graphics.state.profile)

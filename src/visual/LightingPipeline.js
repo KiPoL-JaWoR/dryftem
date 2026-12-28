@@ -43,7 +43,8 @@ export class LightingPipeline {
   onSettingsChanged() {
     // Terrain samples the existing car-centred depth pass. No second native shadow pass.
     const limit = this.renderer.capabilities.maxTextureSize
-    this.shadowSize = Math.min(limit, this.settings.get('shadowSize'))
+    const requested = this.settings.get('shadowSize')
+    this.shadowSize = Math.min(limit, requested, 2048)
     this.U.texel.value = 1 / Math.max(1, this.shadowSize)
   }
 }

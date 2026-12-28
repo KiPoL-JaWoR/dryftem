@@ -68,7 +68,7 @@ export class VehicleFactory {
       white = lamp(0xfff6df),
       amber = lamp(0xff8024),
       reverse = lamp(0xa6b2bd)
-    reverse.emissiveIntensity = 0.04
+    reverse.emissiveIntensity = 0
     function mesh(geo, m, x, y, z, parent) {
       const a = new T.Mesh(geo, m)
       a.position.set(x, y, z)
@@ -76,7 +76,7 @@ export class VehicleFactory {
         ? car
         : m === glass
           ? windows
-          : m.emissiveIntensity && m.emissive.getHex()
+          : m.emissive?.getHex()
             ? lights
             : body
       parent.add(a)
@@ -436,10 +436,10 @@ export class VehicleFactory {
           wheel.children[0].rotation.x = -motion.roll[i]
         } else wheel.rotation.set(-motion.roll[i], -motion.wheelAngles[i], 0, 'YXZ')
       })
-      red.emissiveIntensity = brake ? 3 : 0.66
-      reverse.emissiveIntensity = motion.reverse ? 1.9 : 0.04
+      red.emissiveIntensity = brake ? 3 : 0.4
+      reverse.emissiveIntensity = motion.reverse ? 1.5 : 0
       red.color.set(brake ? 0xff7350 : 0xff2511)
-      paint.roughness = rough ? 0.205 : 0.75
+      paint.roughness = rough ? 0.18 : 0.38
     }
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }

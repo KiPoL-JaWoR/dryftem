@@ -168,6 +168,7 @@ export function winter(scene, camera, renderer, settings) {
       depthWrite: false,
     }),
   )
+  spray.castShadow = spray.receiveShadow = false
   spray.frustumCulled = false
   scene.add(spray)
 

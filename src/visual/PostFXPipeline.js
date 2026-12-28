@@ -12,7 +12,9 @@ void main(){
  float ao=0.;
  for(int i=0;i<10;i++){
  if(float(i)>=aoSamples)break;
- float a=float(i)*2.4;vec2 offset=vec2(cos(a),sin(a))*min(26.,size.y*.18/z)*(.35+float(i)*.7/aoSamples)/size;
+ float a=float(i)*2.4;
+ float radius = min(18., size.y * 0.12 / z);
+ vec2 offset = vec2(cos(a), sin(a)) * radius * (0.35 + float(i) * 0.6 / aoSamples) / size;
  float dz=z-depthAt(uv+offset);
  ao+=smoothstep(.012,.14,dz)*(1.-smoothstep(.16,1.1,dz));
  }
@@ -87,6 +89,9 @@ export class PostFXPipeline {
     this.mirror.setSize(Math.ceil(w * s.mirrorScale) || 1, Math.ceil(h * s.mirrorScale) || 1)
     const n = this.lighting.shadowSize || 1
     this.shadow.setSize(n, n)
+    // Never sample a disposed depth texture while the pass is disabled.
+    U.shadowTex.value = s.shadows ? this.shadow.depthTexture : null
+    U.mirror.value = null
   }
   render(scene, camera, car, inside, snow, spray, showSnow, showSpray) {
     const {
