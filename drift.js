@@ -4,10 +4,31 @@ const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
 const limit=(n,a,b)=>max(a,min(b,n))
 const mix=(from,to,rate,h)=>from+(to-from)*(1-exp(-rate*h))
 export function chassis(){
- return {speed:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,turns:0,arc:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
+ return {speed:0,reverse:false,brakeHold:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,turns:0,arc:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
 }
 export function integrate(c,h,input,throttle,braking,hand,assist,dry){
  const a=1.28,b=1.42,L=a+b, mass=1280,inertia=2010,g=9.81
+ // Only count uninterrupted braking at rest. The handbrake never selects R.
+ c.brakeHold=!c.reverse&&braking&&!throttle&&!hand&&c.speed===0?c.brakeHold+h:0
+ if(c.brakeHold>=.75-1e-9){
+  c.reverse=true
+  c.brakeHold=c.gas=c.brake=c.hold=c.circle=c.spin=c.arc=c.turns=c.ax=0
+ }
+ if(c.reverse){
+  const stop=hand||throttle
+  const accel=stop?-(dry?7:4):braking?(dry?3.2:2.1):-2.4
+  c.speed=limit(c.speed+accel*h,0,5)
+  c.lock=mix(c.lock,hand?1:0,20,h)
+  c.steering=mix(c.steering,input*.56,9,h)
+  // Low-speed bicycle model with signed wheel travel.
+  const curvature=Math.tan(c.steering)/L
+  c.slip=c.speed?-Math.atan(b*curvature):0
+  c.yaw=-c.speed*cos(c.slip)*curvature
+  c.heading+=c.yaw*h
+  if(!c.speed&&(!braking||stop))c.reverse=false
+  updateWheels(c,h,L,a)
+  return
+ }
  let v=c.speed,beta=c.slip,r=c.yaw
  c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?5:9,h)
  c.brake=mix(c.brake,braking?1:0,12,h)
@@ -79,8 +100,12 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry){
   }
  }else c.arc=c.turns=0
  c.spin=mix(c.spin,max(0,drive/rear-.85)+abs(beta)*c.gas+grip*.6,8,h)
+ updateWheels(c,h,L,a)
+}
+function updateWheels(c,h,L,a){
+ const steer=c.steering,velocity=c.reverse?-c.speed:c.speed
  // Each tyre rolls about its own axle. Account for the different turn radii.
- const fwd=c.speed*cos(c.slip), lateral=-c.speed*sin(c.slip)
+ const fwd=velocity*cos(c.slip), lateral=-velocity*sin(c.slip)
  for(let i=0;i<4;i++){
   const side=(i<2?-1:1)*.799,isFront=i%2===0
   const steerAngle=isFront?atan2(L*Math.tan(steer),L-side*Math.tan(steer)):0

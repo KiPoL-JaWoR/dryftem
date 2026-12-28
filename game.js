@@ -52,6 +52,7 @@ function audio(){
 }
 function state(m){
  document.body.classList.toggle('paused',m===2)
+ carState.brakeHold=0
  mode=m;syncRadio();if(!m&&track.currentTime)track.currentTime=0;keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JEDŹ  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
@@ -199,6 +200,9 @@ function frameSpin(worldYaw){
  camera.position.x+=radius*cos(tangent)
  camera.position.z+=radius*sin(tangent)
 }
+function brakeLights(){
+ return keys.Space||(carState.reverse?(keys.KeyW||keys.ArrowUp):(keys.KeyS||keys.ArrowDown))
+}
 function renderCircuit(){
  const [X,,Z,yaw]=at(z,x),heading=yaw+carState.cam
  let back=(W<H?6.6:5.7)+carState.circle*1.15
@@ -211,7 +215,7 @@ function renderCircuit(){
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
- if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,true,carState)
+ if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside,v,steer,carState.slip,t,high,brakeLights(),snow,true,carState)
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
  if(mode===1){
@@ -244,7 +248,7 @@ function render(){
  flakes[i+2]=-z-d
  }
  snowGeo.attributes.position.needsUpdate=true
- if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,carState.slip,t,high,keys.Space||keys.KeyS||keys.ArrowDown,snow,false,carState)
+ if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside,v,steer,carState.slip,t,high,brakeLights(),snow,false,carState)
  else renderer.render(scene,camera)
  if(inside)cockpit();else g.clearRect(0,0,W,H)
 }
@@ -286,7 +290,7 @@ function cockpit(){
  poly(grad(-90,-50,'#3a4556','#020306'),-171,70,-159,-39,-130,-72,-102,-82,102,-82,130,-72,159,-39,171,70)
  let gear=min(5,1+Math.floor(v/9)),rpm=.9+(v-(gear-1)*9)*.54+(keys.KeyW?1:0)
  dial(-64,rpm,8,1,'×1000');dial(64,v*3.6,180,20,'km/h')
- label(v<.1?'N':gear,0,7,18,'#ffb268')
+ label(carState.reverse?'R':v<.1?'N':gear,0,7,18,'#ffb268')
  if(high)label('≡D',0,-20,11,'#57c8ff')
  g.translate(0,89);g.rotate(steer*1.35)
  ring(0,0,160,29,'#05060a');ring(0,0,170,4,'#323949');ring(0,0,149,2,'#242731')
@@ -300,10 +304,11 @@ function step(dt){
  if(!dt){showTelemetry();return}
  const input=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,car=carState
- if(trackMode&&(v>0||gas||lapTime>0))lapTime+=dt
+ 
  const oldZ=z,road=roadAngle(z)
  integrate(car,dt,input,gas,brake,keys.Space,assist,trackMode)
- const travel=delta(car.heading,car.slip)
+ if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
+ const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
  v=car.speed;vel=v*sin(travel)
  // In track coordinates, the inside and outside of a corner have different lengths.
  if(trackMode){
@@ -343,7 +348,7 @@ function step(dt){
  }
  angle=car.heading;steer=car.steering/.69;v=car.speed
  const slip=abs(car.slip)
- car.drifting=!off&&slip>.16&&slip<1.09&&abs(travel)<.85&&v>6&&abs(car.yaw)<2.45
+ car.drifting=!car.reverse&&!off&&slip>.16&&slip<1.09&&abs(travel)<.85&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
  if(car.drifting)points+=dt*v*slip*car.multi*6
@@ -351,11 +356,12 @@ function step(dt){
 }
 function showTelemetry(){
  const car=carState
- $('#combo').textContent=car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
+ $('#combo').textContent=car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
  $('#score').textContent=Math.floor(points);$('#km').textContent=(max(0,z)/1000).toFixed(2)+' km'
+ $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
  if(engine)engine.frequency.setTargetAtTime(38+(v%9)*9+v*1.35+car.spin*39,ac.currentTime,.065)
 }
@@ -456,7 +462,7 @@ function software(){
 function drawFallbackCar(ctx,car){
  if(trackMode){let [X,,Z,yaw]=at(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
- car.userData.update(carState,keys.Space||keys.KeyS||keys.ArrowDown,1)
+ car.userData.update(carState,brakeLights(),1)
  car.updateMatrixWorld();camera.updateMatrixWorld()
  let vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
  const eye=car.worldToLocal(camera.position.clone())

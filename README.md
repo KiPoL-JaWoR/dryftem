@@ -31,3 +31,7 @@ Asysta pomaga kontrować i ogranicza nadmiar gazu. Bez niej po rozpoczęciu poś
 ## Bączki
 
 Z miejsca lub przy małej prędkości przytrzymaj W i A albo W i D. Aby wyjść z obrotu, odpuść gaz i wyprostuj koła. Po obrocie auto pozostaje na trasie w miejscu zakończenia manewru. Licznik 360° wskazuje liczbę pełnych obrotów w serii.
+
+## Wsteczny
+
+Przytrzymaj S, strzałkę w dół lub STOP/R przez 0,75 s po zatrzymaniu. Gdy pojawi się R, trzymaj hamulec, aby cofać (do 18 km/h). Puść, by zwolnić, lub trzymaj gaz, aby wyhamować i ruszyć do przodu.
