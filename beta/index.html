@@ -29,16 +29,16 @@
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
 <div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
 <dialog id="gallery" aria-labelledby="galleryTitle">
-<div class="filmHead"><div><small>#DRYFTEM / WIDEO</small><h2 id="galleryTitle">Galeria filmów</h2></div><button id="filmClose" aria-label="Zamknij galerię">✕</button></div>
+<div class="filmHead"><div><small>#DRYFTEM &nbsp; / &nbsp; WIDEO</small><h2 id="galleryTitle">Galeria filmów</h2></div><button id="filmClose" aria-label="Zamknij galerię">✕</button></div>
 <div id="filmList">
-<button id="filmIntro"><small>▶  00:30</small><strong>Letni drift</strong><small>INTRO GRY</small></button>
+<button id="filmIntro"><small>▶  00:30</small><strong>Letni drift</strong><small>INTRO GRY</small></button><div class="filmSection">ROLKI <b>@dryftem</b><i></i>2026</div>
 </div>
 <div id="reelPlayer" hidden>
 <div class="filmHead"><button id="filmBack">‹ Lista</button><b id="filmNumber" aria-live="polite"></b><div><button id="filmPrev" aria-label="Poprzednia rolka">❮</button> <button id="filmNext" aria-label="Następna rolka">❯</button></div></div>
-<a id="openReel" target="_blank" rel="noopener noreferrer">Otwórz tę rolkę na Instagramie ↗</a>
-<iframe id="reelFrame" allow="fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Rolka z Instagrama"></iframe>
+
+<iframe id="reelFrame" sandbox="allow-scripts allow-same-origin" allow="fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Rolka z Instagrama"></iframe>
 </div>
-<a id="filmProfile" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer">Instagram · @dryftem ↗</a>
+
 </dialog>
 <dialog id="workshop" aria-label="U Ziomka">
 <canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
@@ -63,7 +63,7 @@
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
 <div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button></div><label class="choice">Siły opon w trybie PRO (V)<input id="vectors" type="checkbox"></label><div id="options"></div><p id="details"></p></dialog>
 <div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
-<div id="top"><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka" title="Muzyka (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
+<div id="top"><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka menu i radio" title="Serce · LSO / prod. CMAZ — muzyka menu i radio (M)">♫ RADIO</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
 <div id="pad"><button id="clutch" data-k="ShiftLeft" aria-label="Sprzęgło" title="Przytrzymaj Shift z gazem, potem puść Shift">SPRZĘGŁO</button><div id="steering" role="slider" tabindex="0" aria-label="Skręt kierownicy" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span><i></i></span></div><div><button data-k="KeyS" aria-label="Hamulec, przytrzymaj aby cofać">STOP/R</button><button data-k="Space">RĘCZ.</button><button data-k="KeyW">GAZ</button></div></div>
 <style>
 #meter{top:4vh;left:45%;bottom:auto;right:auto}#lights{font: bold 11px monospace;padding:0 12px}#lights.on{background:#96ddff}#help{background:#070a10ab;padding:13px;border-radius:6px}#info{text-shadow:0 1px 5px black}#top{top:3vh}#combo{top:14%}
@@ -296,7 +296,7 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 #summerReplay{width:100%;padding:10px;font:700 13px monospace;color:#ffc058}
 </style>
 <dialog id="summer" aria-label="Letnie intro #DRYFTEM"><canvas id="ocean"></canvas><button id="summerSkip" autofocus>POMIŃ ❯❯</button><button id="summerMute">DŹWIĘK WŁ.</button></dialog>
-<audio id="summerScore" preload="auto" src="./summer.mp3"></audio><audio id="track"  preload="none"></audio><style>
+<audio id="summerScore" preload="auto" src="./summer.mp3"></audio><audio id="menuSong" loop preload="none"></audio><audio id="track"  preload="none"></audio><style>
 #garage button:nth-child(7){border-bottom:3px solid transparent;background:linear-gradient(#0b1730,#0a1225) padding-box,linear-gradient(100deg,#13e79d,#558dff,#dd3eed) border-box}
 #garage button:nth-child(7) em:before{background:linear-gradient(120deg,#13e79d,#558dff,#dd3eed)}
 #garage button:nth-child(7)[aria-pressed=true]{background:linear-gradient(110deg,#56fbc4,#73c5ff,#f197f6);color:#08132b}
@@ -310,23 +310,40 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 #films{font:bold italic clamp(12px,1.15vw,16px) Arial;padding:0 12px}
 #igProfile{width:42px;border-radius:6px;background:linear-gradient(140deg,#5530a9,#a52b78 60%,#c75324)}
 #igProfile svg{transform:skew(8deg)}
-#gallery{padding:18px;width:min(470px,94vw);max-height:94dvh;border:1px solid #52617a;border-radius:16px;background:linear-gradient(150deg,#17263f,#070e1f);color:white;overflow:auto;overscroll-behavior:contain}
-#gallery::backdrop{background:#020817c9}
+#gallery{padding:clamp(12px,3vw,22px);width:min(510px,94vw);max-height:94dvh;border:1px solid #405470;border-radius:20px;background:linear-gradient(145deg,#17263e,#080e1b 80%);box-shadow:0 20px 70px #0008;color:white;overflow:auto;overscroll-behavior:contain}
+#gallery::backdrop{background:#020817cc}
 #gallery,#gallery *{touch-action:pan-y}
 #gallery [hidden]{display:none}
 #gallery button{min-width:38px;min-height:38px;padding:6px 11px;font:bold 14px Arial}
-#gallery small{color:#ffbf59;font:bold 11px monospace;letter-spacing:1px}
+#gallery small,.filmSection{color:#ffbf59;font:bold 11px monospace;letter-spacing:1px}
 #gallery h2{margin:3px 0 0;font:italic 900 26px Arial}
-.filmHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-#filmList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#filmList button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:5px;padding:16px;border-radius:10px;text-align:left;background:linear-gradient(120deg,#162645,#332552)}
-#filmList #filmIntro{grid-column:span 2;min-height:clamp(100px,24vh,175px);background:linear-gradient(80deg,#061126ee,transparent),url(./sea.webp) center/cover}
-#filmIntro strong{font:italic 900 24px Arial}
-#filmList .filmCard:nth-child(4n+2),#filmList .filmCard:nth-child(4n+5){background:linear-gradient(130deg,#13384a,#102136)}#filmList .filmCard span{color:#fff;background:#a73679;border-radius:50%;padding:6px 8px;margin-bottom:8px}
-#gallery button:hover,#gallery button:focus-visible,#films:hover{border-color:#ffbf59;color:#ffbf59}
-#gallery a{display:block;color:#ffca73;text-align:center;padding:12px 0;font:bold 14px Arial}
-#filmList #filmProfile{display:grid;place-items:center;margin:0;padding:10px;border:1px solid #fbba6388;border-radius:10px;background:#1a2037}
-#reelFrame{display:block;width:100%;height:clamp(445px,66dvh,720px);border:0;border-radius:9px;background:#fff}
+.filmHead,.filmSection{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#filmList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#filmList #filmIntro{grid-column:1/-1;min-height:clamp(98px,19vh,166px);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:end;gap:4px;background:linear-gradient(80deg,#061126f5,#06112622),url(./sea.webp) center/cover}
+#filmIntro strong{font:italic 900 25px Arial}
+.filmSection{grid-column:1/-1;margin:10px 0 4px;gap:9px;color:#99aecb}
+.filmSection i{height:1px;flex:1;background:#37445b}
+.filmSection b{color:#ffbc53;letter-spacing:0;font:700 14px Arial}
+#filmList .filmCard{border:1px solid #ffffff24;background:linear-gradient(125deg,#20324e,#111c30);display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;text-align:left;padding:clamp(8px,2.4vw,14px);border-radius:10px}
+#filmList .filmCard strong{font:italic 900 clamp(20px,5vw,29px) Arial}
+#filmList .filmCard span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#ffbc53;color:#091327;font:12px Arial}
+#filmList .filmCard small{grid-column:1/-1;letter-spacing:0;font-size:clamp(9px,2.6vw,12px);color:#c6d6ef}
+#gallery button:hover,#gallery button:focus-visible,#films:hover,#filmList .filmCard:is(:hover,:focus-visible){border-color:#ffbf59;color:#ffbf59}
+#gallery.watching{padding:10px;width:min(410px,96vw)}
+#gallery.watching>.filmHead{position:absolute;right:10px;top:10px}
+#gallery.watching>.filmHead>div{display:none}
+#reelPlayer .filmHead{padding-right:46px;margin-bottom:8px;font-size:13px}
+#reelFrame{display:block;width:100%;height:min(78dvh,720px);border:0;border-radius:10px;background:#fff;touch-action:auto}
+@media(max-height:540px) and (orientation:landscape){
+ #gallery:not(.watching){width:min(740px,96vw)}
+ #filmList{grid-template-columns:30% repeat(3,minmax(0,1fr));gap:5px}
+ #filmList #filmIntro{grid-area:1/1/5/2}
+ .filmSection{grid-column:2/-1;margin:0}
+ #filmList .filmCard{padding:5px 9px;gap:1px}
+ #filmList .filmCard strong{font-size:19px}
+ #gallery.watching{width:min(520px,96vw)}
+ #reelFrame{height:calc(94dvh - 70px)}
+}
 @media(max-width:550px){#actions{flex-wrap:wrap;width:100%;row-gap:0}#filmLinks{flex-basis:100%}#films{padding:0 16px}#igProfile{width:38px}}
-@media(max-height:500px){#filmLinks{flex-basis:auto}#actions{gap:6px}#films{padding:0 8px}#igProfile{width:34px}#gallery{padding:10px}#gallery h2{font-size:20px}#filmList button{padding:10px}#filmList .filmCard span{display:none}}
-</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9ff1041ced"></script><script type="module" src="gallery.js?v=231e426b46"></script></html>
+@media(max-height:500px){#filmLinks{flex-basis:auto}#actions{gap:6px}#films{padding:0 8px}#igProfile{width:34px}#gallery{padding:10px}#gallery h2{font-size:20px}#filmList button{padding:10px}}
+</style><script type="importmap">{"imports":{"./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=e2c166ccc9","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1d2ebfc873","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=d9c8de0155","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=c2b5cfab1f","./sound.js":"./sound.js?v=ae610b0def","./drift.js":"./drift.js?v=7025743607","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9ff1041ced"></script><script type="module" src="gallery.js?v=bc2dced5e7"></script><script type="module" src="menuMusic.js?v=f3dc1da738"></script></html>

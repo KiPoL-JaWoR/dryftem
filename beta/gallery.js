@@ -12,6 +12,7 @@ const frame = by('reelFrame'), title = by('filmNumber')
 let current = 0
 
 function stop() {
+  dialog.classList.remove('watching')
   frame.removeAttribute('src')
   player.hidden = true
   list.hidden = false
@@ -21,23 +22,24 @@ function show(index) {
   const url = 'https://www.instagram.com/reel/' + reels[current][0] + '/'
   title.textContent = 'Rolka ' + (current + 1) + ' / ' + reels.length
   frame.title = title.textContent
-  by('openReel').href = url
+  dialog.classList.add('watching')
   list.hidden = true
   player.hidden = false
   frame.src = url + 'embed/'
   dialog.scrollTop = 0
-  by('filmBack').focus()
+  if(!dialog.contains(document.activeElement)||list.contains(document.activeElement)) by('filmBack').focus({preventScroll:true})
 }
 reels.forEach(([,date], i) => {
   const button = document.createElement('button')
   button.className = 'filmCard'
-  button.innerHTML = '<span>▶</span><strong>Rolka ' + String(i+1).padStart(2,'0') +
-    '</strong><small>' + date + '</small>'
+  const number=String(i+1).padStart(2,'0')
+  button.setAttribute('aria-label','Rolka '+number+' · '+date)
+  button.innerHTML = '<strong>'+number+'</strong><span aria-hidden="true">▶</span><small>'+date+'</small>'
   button.onclick = () => show(i)
   list.append(button)
 })
-list.append(by('filmProfile'))
-by('films').onclick = () => dialog.showModal()
+
+by('films').onclick = () => {dialog.showModal();dialog.scrollTop=0}
 by('filmClose').onclick = () => dialog.close()
 dialog.onclose = stop
 by('filmNext').onclick = () => show(current+1)
