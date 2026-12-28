@@ -20,10 +20,10 @@
 <dialog id="workshop" aria-label="U Ziomka">
 <canvas id="yard" width="1440" height="810" aria-label="Spotkanie przy warsztacie"></canvas>
 <div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
-<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
+<div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
 </dialog><dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / START</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
-<h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option></select>
+<div id="carTune"></div><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option></select>
 <div id="crew" role="group" aria-label="Kierowca">
 <button data-pilot="original">Ziomek<small>17 kwestii</small></button>
 <button data-pilot="skrzatu">Skrzatu<small>Okna · 18+</small></button>
@@ -186,4 +186,8 @@ body.paused #hang{display:none}
 #workshop #crewNext{background:#ffb749;color:#111927}
 @media(max-width:480px){#actions{gap:7px}#actions #go,#hang{padding:0 12px}#hang{font-size:12px}#yardFoot{gap:4px}#workshop button{padding:0 8px}}
 @media(max-height:500px){#workshop button,#hang{height:34px}#yardFoot{bottom:4px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=1167e1fe94","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=f45178fb35","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=161aa3228b","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=cbb322e9d9"></script></html>
+#carTune{font:700 13px Arial;color:#ffc666;margin:5px 0}
+#garage button em{white-space:nowrap;gap:3px;font-size:clamp(10px,.92vw,12px)}
+@media(max-height:550px) and (orientation:landscape){#garage button em{font-size:clamp(8px,1.05vw,11px)}#garage em:before{display:none}#setup #carTune{grid-column:1;grid-row:2;font-size:11px;align-self:start}#setup #setupTitle{grid-row:2;align-self:end;margin:19px 0 2px;font-size:17px}}
+@media(max-width:440px){#workshop #yardFoot button{padding:0 5px;font-size:10px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=b989e0e202","./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9ab5088b86","./drift.js":"./drift.js?v=147f8dbf10","./coupe.js":"./coupe.js?v=3d002f3a89","./aspal.js":"./aspal.js?v=161aa3228b","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=4db847937d"></script></html>

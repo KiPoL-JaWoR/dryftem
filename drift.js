@@ -6,8 +6,16 @@ const mix=(from,to,rate,h)=>from+(to-from)*(1-exp(-rate*h))
 export function chassis(){
  return {speed:0,reverse:false,brakeHold:0,slip:0,yaw:0,steering:0,gas:0,brake:0,lock:0,ax:0,heading:0,spin:0,hold:0,circle:0,turns:0,arc:0,driveDir:0,cam:0,roll:[0,0,0,0],wheelAngles:[0,0,0,0]}
 }
-export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1){
- const a=1.28,b=1.42,L=a+b, mass=1280,inertia=2010,g=9.81
+// Fictional workshop tunes. hp is metric horsepower at the engine.
+export const tunes=[
+ {hp:235,mass:1190,inertia:1650,thrust:6610,grip:1.00,rack:1.12,response:6.2,spin:1.10,feel:'Lekki i zwrotny'},
+ {hp:310,mass:1425,inertia:2320,thrust:8190,grip:1.05,rack:.98,response:5,spin:1,feel:'Stabilny w łuku'},
+ {hp:420,mass:1390,inertia:2130,thrust:10100,grip:1.02,rack:1.04,response:7.8,spin:1.17,feel:'Ostry gaz i szybka kontra'},
+ {hp:192,mass:1495,inertia:2680,thrust:6230,grip:1.06,rack:.92,response:4.2,spin:.89,feel:'Cięższy, łagodny na gazie'}
+]
+export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0){
+ const tune=tunes[id],{mass,inertia}=tune
+ const a=1.28,b=1.42,L=a+b,g=9.81
  // Only count uninterrupted braking at rest. The handbrake never selects R.
  c.brakeHold=!c.reverse&&braking&&!throttle&&!hand&&c.speed===0?c.brakeHold+h:0
  if(c.brakeHold>=.75-1e-9){
@@ -30,12 +38,12 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   return
  }
  let v=c.speed,beta=c.slip,r=c.yaw
- c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?5:9,h)
+ c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?tune.response:9,h)
  c.brake=mix(c.brake,braking?1:0,12,h)
  c.lock=mix(c.lock,hand?1:0,hand?23:10,h)
  const mu=(dry?1.09:.51)*gripScale
  const loadF=limit(b/L-.49*c.ax/(g*L),.30,.73)
- const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)
+ const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
  const power=throttle&&!braking&&!hand&&abs(input)>=(c.circle>.4?.72:.88)
@@ -46,16 +54,16 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const correction=assist?limit((abs(beta)-.035)*5,0,1):0
  const steerRange=.105+.52/(1+(v/10)**2)
  const opposite=beta*input<0
- let wheel=input*(steerRange+(opposite?min(.48,abs(beta)*.94):0))
+ let wheel=input*tune.rack*(steerRange+(opposite?min(.48,abs(beta)*.94):0))
  if(assist){
   // Countersteer reacts to body slip and yaw, never to the road centreline.
   wheel=wheel*(1-correction*(opposite?.47:.54))-correction*(beta*.93+r*.077)
  }
  wheel+=(input*.57-wheel)*c.circle
- c.steering=mix(c.steering,limit(wheel,-.69,.69),opposite||!input?12:7.6,h)
+ c.steering=mix(c.steering,limit(wheel,-.69,.69),(opposite||!input?12:7.6)*tune.rack,h)
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
  const slipF=steer-atan2(side+a*r,longitudinal),slipR=-atan2(side-b*r,longitudinal)
- const drive=c.gas*min(dry?7200:3890,141000/max(v,1))*(1-c.lock)*(assist?1-.53*limit((abs(beta)-.20)*2.7,0,1):1)
+ const drive=c.gas*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.53*limit((abs(beta)-.20)*2.7,0,1):1)
  const fxF=-.92*c.brake*front
  const fxR=limit(drive-.7*c.brake*rear-c.lock*rear,-rear,.94*rear)
  // Combined braking/traction leaves only part of each tyre's grip for cornering.
@@ -82,7 +90,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  // and heading continuous. Releasing the controls restores normal grip.
  const spinDir=c.driveDir, grip=c.circle
  const targetV=dry?4.25:3.3
- const yawTarget=spinDir*(dry?2.23:1.88)
+ const yawTarget=spinDir*tune.spin*(dry?2.23:1.88)
  const slideTarget=spinDir*(dry?.84:.93)
  const follow=1-exp(-h*5.5)
  r+=(c.yaw+(yawTarget-c.yaw)*follow-r)*grip
