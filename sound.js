@@ -7,8 +7,13 @@ const copLines=["Zaraz cię złapię, łobuzie!", "Kierowco BMW! Proszę przesta
 const proLines=["Skrzatu jestem! Okna wstawiam prosto, beemkę bokiem!", "Kurwa, trzymaj szybę! Jeszcze nie zapianowałem!", "Kto mi tu, do cholery, poziomicę do kierownicy przykręcił?!", "Ale mnie wyniosło! Daj dwa kliny pod lewe koło!", "Piwo po robocie, mordy! Najpierw odstawiam furę!", "Miało być jedno okno uchylne, a ja cały zakręt otworzyłem!", "Ja pierdzielę! Kto mi uszczelkę z okna na felgę założył?!", "Szef pyta, czy robię nadgodziny. Robię, kurwa, nadsterowność!"],proCues=[[0.14, 4.4], [5.24, 4.4], [10.34, 4.4], [15.34, 4.5], [20.54, 4.5], [25.74, 5], [31.44, 4.8], [36.74, 5.1]]
 const pilot=$('#pilot')
 const macLines=["Maciek z Zuzmatu! Automaty naprawiam, gumy palę!","Ziomeczku, co tak dymi? Opony czy Skrzatu?!","Skrzatu, zioło po jeździe! Teraz palimy gumę!","Wczoraj z Ziomeczkiem jaraliśmy zioło. Skrzatu podlewał popielniczkę!","Kurwa, kto mi wrzucił parking w środku zakrętu?!","Skrzatu mówi, że ma dobry skręt. A ja pytam, ile stopni?!","Ziomeczku, puść tę gałkę! To automat, do cholery!","Panie, ta skrzynia szarpie? To pan się trzymaj!"]
+const newLines={"maniek":["Maniek za kółkiem! Szerszeń Mańka! Mały, czerwony, a jak żądli!","Skrzatu, pamiętasz ten sedan? Klocki założyłem na odwrót!","Sprzedałem Skrzatowi beemkę. Dzwoni, że ręcznego nie ma!","Mówię mu, Skrzatu, spróbuj na wstecznym! Klocki są odwrotnie!","Ręczny był! Przecież sam widziałem dźwignię!","Skrzatu chciał zwrotu kasy. Odwróciłem banknoty i oddałem!","Na fakturze napisałem, montaż klocków. O kierunku ani słowa!","Trzysta dwadzieścia koni! I ani jeden nie umie parkować!","Kurwa, Skrzatu! Miałeś kupić sedana, a nie go sprawdzać!","Jak ja to, kurwa, złożyłem? Został mi jeszcze jeden klocek!"],"japczan":["Japczan za kierownicą! Dziś na trzeźwo. Odlot gwarantowany!","Moje ufo ma gałkę na kierownicy. Jedną ręką robimy orbitę!","W banku pytali o wkład własny. Pokazałem dwie łyse opony!","Zdolność kredytowa? Żadna. Zdolność do driftu? Proszę patrzeć!","Panie, rata jest stała! Tylko tył mi trochę pływa!","Skrzatu, zatwierdziłem ci kredyt! Pod zastaw ręcznego. O, cholera!","Ja pierdolę! To miał być przelew, a wyszedł przewrót!","Ziomek, debet na koncie, dym na torze. Kurwa, bilans się zgadza!"]}
+const recordings={}
+function loadPilot(id){
+ return recordings[id]??=clip(id).then(data=>{if(!data)delete recordings[id];return data})
+}
 let maciek,skrzatu,officerIndex=0
-try{if(['maciek','skrzatu'].includes(localStorage.dryftemPilot))pilot.value=localStorage.dryftemPilot}catch{}
+try{if(['maciek','skrzatu','maniek','japczan'].includes(localStorage.dryftemPilot))pilot.value=localStorage.dryftemPilot}catch{}
 function shuffle(items){
  let bag=[],last
  return ()=>{
@@ -87,14 +92,14 @@ async function shout(preview=false,cop=false){
  const status=$('#setup').open?$('#line'):$('#voiceInfo')
  const mac=!cop&&pilot.value==='maciek'
  const pro=!cop&&pilot.value==='skrzatu'
- const pool=pools[cop?'police':pilot.value]
+ const id=cop?'police':pilot.value,pool=pools[id]
  const n=preview?(cop?officerIndex++:previewIndex++)%pool.ids.length:0
  const index=preview?pool.ids[n]:pool.pick()
  const job=talk={preview}
  job.timeout=setTimeout(()=>{if(job===talk)stopVoice()},10000)
  if(preview)status.textContent='Wczytywanie…'
- const buffer=ac&&await (cop?(police??=clip('patrol')):mac?(maciek??=clip('maciek')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
- if(!buffer){if(cop)police=null;else if(mac)maciek=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
+ const buffer=ac&&await (newLines[id]?loadPilot(id):cop?(police??=clip('patrol')):mac?(maciek??=clip('maciek')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
+ if(!buffer&&!newLines[id]){if(cop)police=null;else if(mac)maciek=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
  if(job!==talk)return
  if(!buffer||ac.state!=='running'){
   status.textContent='Dźwięk niedostępny. Sprawdź ustawienia przeglądarki.'
@@ -111,7 +116,7 @@ async function shout(preview=false,cop=false){
   stopVoice()
  }
  volume()
- const [offset,length]=mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
+ const [offset,length]=newLines[id]?[index*6+.12,5.6]:mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
  player.start(0,offset,length)
  if(preview)status.textContent=(n+1)+' / '+pool.ids.length
 }
@@ -119,7 +124,7 @@ function pilotLabel(){
  for(const b of document.querySelectorAll('[data-pilot]'))b.setAttribute('aria-pressed',String(b.dataset.pilot===pilot.value))
  const name=pilot.selectedOptions[0].textContent.split(' · ')[0]
  const count=pools[pilot.value].ids.length
- const bio={maciek:'Właściciel Zuzmatu. Naprawia automaty.',skrzatu:'Montażysta okien.',original:'Kierowca E36.'}
+ const bio={maniek:'Szerszeń i historia klocków.',japczan:'Bankowiec. Za kółkiem zawsze trzeźwy.',maciek:'Właściciel Zuzmatu. Naprawia automaty.',skrzatu:'Montażysta okien.',original:'Kierowca E36.'}
  const label=count+(count===2||count===3?' kwestie':' kwestii')
  $('#line').textContent=bio[pilot.value]+' '+label+'.'+(adultMode&&pilot.value!=='original'?' Bez cenzury.':'')
  status.textContent=name+' · '+label+' · co 30 s'
@@ -133,14 +138,14 @@ function chooseEdition(adult){
   const ids=adult||!allowed?list.map((_,i)=>i):allowed
   return {ids,pick:shuffle(ids)}
  }
- pools={original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
+ pools={maniek:pool(newLines.maniek,[0,1,2,3,4,5,6,7]),japczan:pool(newLines.japczan,[0,1,2,3,4]),original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
   skrzatu:pool(proLines,[0,3,5]),maciek:pool(macLines,[0,7]),police:pool(copLines)}
  $('#hang').hidden=!adult
  change.textContent=(adult?'18+ · Bez cenzury':'Poniżej 18 lat · Z cenzurą')+'   /   Zmień'
  for(const b of document.querySelectorAll('[data-pilot]')){
   const id=b.dataset.pilot
   const n=pools[id].ids.length
-  const name={original:'Ziomek',maciek:'Maciek',skrzatu:'Skrzatu'}[id]
+  const name={maniek:'Maniek',japczan:'Japczan',original:'Ziomek',maciek:'Maciek',skrzatu:'Skrzatu'}[id]
   const tag=adult&&id!=='original'?' · 18+':''
   pilot.querySelector('option[value="'+id+'"]').textContent=name+tag
   b.querySelector('small').textContent=n+(n===2||n===3?' kwestie':' kwestii')+tag
@@ -206,7 +211,7 @@ export function soundState(mode){
  if(alarmGain)alarmGain.gain.value=0
  if(!mode){nextCall=3;current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
  playRadio();syncFX()
- if(playing&&voice&&ac){if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
+ if(playing&&voice&&ac){if(newLines[pilot.value])loadPilot(pilot.value);else if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
 export function soundFrame(c,dt,dry,pursuit){
  if(pursuit&&pursuit.time>=nextCall&&!talk&&voice&&elapsed<23500){

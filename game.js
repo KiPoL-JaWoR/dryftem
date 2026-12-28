@@ -35,16 +35,21 @@ function record(){
 }
 const radio=$('#music')
 const slider=$('#steering')
-let steeringPointer=null,analog=0
+let steeringPointer=null,analog=0,originY=0,lever=0
 function centerSlider(){
  const id=steeringPointer
- steeringPointer=null;analog=0
+ steeringPointer=null;analog=lever=0;slider.removeAttribute("data-lever")
  slider.style.setProperty('--pos','50%')
  slider.setAttribute('aria-valuenow','0')
  if(id!==null&&slider.hasPointerCapture(id))slider.releasePointerCapture(id)
 }
 function dragSteering(e){
  if(e.pointerId!==steeringPointer)return
+ if(activeCar===5){
+  const dy=originY-e.clientY
+  lever=dy>16?1:dy< -16?-1:0
+  slider.dataset.lever=lever>0?'GAZ':lever<0?'HAMULEC':'↑ GAZ · ↓ HAMULEC'
+ }
  const rail=slider.firstElementChild.getBoundingClientRect()
  const raw=clamp(2*(e.clientX-rail.left)/rail.width-1,-1,1)
  // Small centre dead zone, finer control around straight ahead.
@@ -56,7 +61,7 @@ function dragSteering(e){
 slider.onpointerdown=e=>{
  if(mode!==1||steeringPointer!==null||e.button!==0)return
  e.preventDefault()
- steeringPointer=e.pointerId
+ originY=e.clientY;steeringPointer=e.pointerId
  slider.setPointerCapture(e.pointerId)
  dragSteering(e)
 }
@@ -88,11 +93,11 @@ let realistic=false
 try{realistic=localStorage.dryftemPhysics==='pro'}catch{}
 function refreshPower(){
  const specs=realistic?builds:tunes,tune=specs[activeCar]
- $('#carTune').textContent=models[activeCar].name+' · '+tune.hp+' KM · '+tune.feel
+ $('#carTune').textContent=models[activeCar].name+' · '+tune.hp+' KM · '+(activeCar===5?'Suwak ↑ gaz ↓ hamulec':tune.feel)
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=['Ziomek','Ziomek','Maciek','Zuzmat'][id]+' · '+specs[id].hp+' KM'
+  button.querySelector('em').textContent=['Ziomek','Ziomek','Maciek','Zuzmat','Maniek','Japczan'][id]+' · '+specs[id].hp+' KM'
   button.title=specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
@@ -118,7 +123,7 @@ window.onkeydown=e=>{
  }
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
- if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&/^Digit[1-6]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
@@ -141,7 +146,7 @@ document.addEventListener('visibilitychange',()=>{
  else if(mode===1)state(2)
 })
 const pad=$('#pad'),pedals=new Map()
-const heldPedal=key=>pedals.has(key)
+const heldPedal=key=>pedals.has(key)||(key==='KeyW'&&lever===1)||(key==='KeyS'&&lever===-1)
 pad.addEventListener('touchstart',e=>{
  if(mode===1&&e.cancelable)e.preventDefault()
 },{passive:false})
@@ -220,7 +225,8 @@ function showLocation(){
 function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
  activeCar=id
- if(preview&&id!==3){const driver=$('#pilot');driver.value=id===2?'maciek':'original';driver.onchange()}
+ slider.classList.toggle("adapt",id===5)
+ if(preview&&id!==3){const driver=$('#pilot');driver.value=({2:'maciek',4:'maniek',5:'japczan'})[id]||'original';driver.onchange()}
  if(choose)fallbackCar=choose(id)
  else winterFX.select(id)
  if(preview&&inside){inside=false;reflectUI()}
@@ -563,6 +569,11 @@ function cockpit(){
  ring(0,0,160,29,'#05060a');ring(0,0,170,4,'#323949');ring(0,0,149,2,'#242731')
  box('#ff982c',-6,-174,12,27)
  poly('#191e27',-154,-37,-43,-23,43,-23,154,-37,153,-9,48,12,15,144,-15,144,-48,12,-153,-9)
+ if(activeCar===5){
+  ring(-135,-77,28,8,'#042432')
+  ring(-135,-77,22,32,'#55ffe9')
+  ring(-135,-77,14,20,'#153e51')
+ }
  ring(0,0,24,47,'#0a0c11');label('D / 36',0,4,13,'#d7dae0')
  g.restore()
 }

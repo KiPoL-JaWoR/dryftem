@@ -3,11 +3,13 @@ export const models=[
  {name:'E36 Compact',paint:0x10131a,label:'Czarny',plate:'Ziomek E36'},
  {name:'E46 Coupé',paint:0x0b0c12,label:'Czarny',plate:'Ziomek E46',coupe:true},
  {name:'E46 Coupé',paint:0xe81422,label:'Czerwony',plate:'Maciek E46',coupe:true},
- {name:'E36 Touring',paint:0xb1bdc9,label:'Srebrny · Zuzmat',plate:'Ziomek E36',wagon:true}
+ {name:'E36 Touring',paint:0xb1bdc9,label:'Srebrny · Zuzmat',plate:'Ziomek E36',wagon:true},
+ {name:'E46 Compact Turbo',paint:0xff2027,label:'Szerszeń Mańka',plate:'Szerszeń Mańka',turbo:true},
+ {name:'UFO Japczana',paint:0x5024d5,label:'Fioletowy',plate:'JAPCZAN',coupe:true,ufo:true}
 ]
 export function garage(env){
  const cache=[]
- return id=>cache[id]??(cache[id]=buildCar(env,id===4?{coupe:true,police:true,paint:0xc9d5e0,plate:'POLICJA'}:models[id]))
+ return id=>cache[id]??(cache[id]=buildCar(env,id==='police'?{coupe:true,police:true,paint:0xc9d5e0,plate:'POLICJA'}:models[id]))
 }
 function buildCar(env,model){
  const {coupe,wagon}=model,tail=coupe?.29:wagon?.33:0
@@ -46,7 +48,7 @@ function buildCar(env,model){
  }
  const roof=wagon?1.455:coupe?1.33:1.365
  const glassBase=wagon?2.23:coupe?1.735:1.85
- const glassTop=wagon?2.035:coupe?.91:1.15
+ const glassTop=model.turbo?1.31:wagon?2.035:coupe?.91:1.15
  const backAt=y=>glassBase+(glassTop-glassBase)*(y-.89)/(roof-.89)
  shell(coupe?[[.14,.795,-2.07,rear-.16],[.27,.89,-2.14,rear-.02],[.43,.893,-2.15,rear],[.68,.884,-2.11,rear-.055],[.84,.85,-1.96,rear-.079],[.935,.795,-1.09,rear-.13]]:
  [[.17,.77,-2.03,rear-.14],[.32,.865,-2.11,rear],[.68,.88,-2.09,rear-.04],[.84,.85,-2,rear-.08],[.92,.82,-1.05,rear-.2]],paint)
@@ -59,6 +61,22 @@ function buildCar(env,model){
   box(0,.981,rear-.082,1.47,.02,.065,trim)
   box(0,.818,rear-.065,.73,.027,.059,silver)
   box(0,.33,rear+.004,1.44,.048,.03,rubber)
+ }
+ if(model.turbo){
+  box(0,roof+.04,glassTop+.07,1.43,.048,.22,trim)
+  box(0,.27,-2.116,1.19,.18,.04,silver)
+  for(let j=0;j<4;j++)box(0,.21+j*.04,-2.14,1.18,.014,.01,rubber)
+  for(const k of [-1,1])box(k*.76,.325,rear-.008,.19,.035,.02,amber)
+ }
+ if(model.ufo){
+  const neon=lamp(0x55ffe9)
+  for(const k of [-1,1]){
+   box(k*.54,1.055,rear-.21,.045,.29,.12,trim)
+   box(k*.89,1.207,rear-.21,.04,.12,.32,neon)
+   box(k*.89,.235,0,.045,.05,1.93,neon)
+  }
+  box(0,1.2,rear-.21,1.8,.047,.245,trim)
+  box(0,.28,rear+.006,1.45,.025,.02,neon)
  }
  if(wagon){
   box(0,roof+.01,glassTop+.052,1.36,.055,.14,paint)
@@ -93,12 +111,15 @@ function buildCar(env,model){
  box(s*.604,.683,rear-.029,.419,.205,.049,rubber)
  box(s*.61,.641,rear+.002,.382,.085,.02,red);box(s*.703,.731,rear,.181,.06,.02,amber);box(s*.514,.731,rear,.166,.06,.02,white)
  }
- box(s*.557,.657,-2.102,.448,.139,.032,white);box(s*.139,.667,-2.11,.23,.145,.028,silver);box(s*.139,.667,-2.13,.205,.12,.028,rubber)
+ if(model.turbo){
+  for(const x of [.435,.664])mesh(new T.CylinderGeometry(.098,.098,.064,16),white,x*s,.663,-2.106).rotation.x=Math.PI/2
+ }else box(s*.557,.657,-2.102,.448,.139,.032,white)
+ box(s*.139,.667,-2.11,.23,.145,.028,silver);box(s*.139,.667,-2.13,.205,.12,.028,rubber)
  for(let z of [-1.33,1.37]){
  let root=new T.Group();car.add(root);root.position.set(.799*s,.326,z);root.rotation.order="YXZ";wheels.push(root)
  function disc(x,r,len,m){let a=mesh(new T.CylinderGeometry(r,r,len,env?28:12),m,x,0,0,root);a.rotation.z=Math.PI/2}
  disc(0,.327,.216,rubber);disc(.111*s,.234,.015,silver);disc(.121*s,.202,.012,trim);disc(.134*s,.063,.022,silver)
- const spokes=coupe?8:wagon?6:5
+ const spokes=model.turbo?7:coupe?8:wagon?6:5
  for(let k=0;k<spokes;k++)box(.132*s,0,0,.018,.414,coupe?.017:.024,silver,root).rotation.x=k*Math.PI/spokes
  }
  
@@ -108,9 +129,9 @@ function buildCar(env,model){
  let c=document.createElement('canvas');c.width=512;c.height=112;let g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,112);g.fillStyle=fg;g.font=text===model.plate?'bold 86px Arial':'italic 1000 88px Arial';g.textAlign='center';g.fillText(text,256,89,480)
  let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}),0,y,z)
  }
- decal(coupe?.527:.561,rear+.024,.645,.137,model.plate,'#e9edff','#13151b')
+ decal(coupe?.527:.561,rear+.024,model.turbo?.81:.645,.137,model.plate,'#e9edff','#13151b')
  const decalY=wagon?1.24:coupe?1.157:1.218
- decal(decalY,backAt(decalY)+.051,wagon?.96:.835,wagon?.216:.154,model.police?'POLICJA':wagon?'Zuzmat':'#DRYFTEM','transparent','#ffffff').rotation.x=Math.atan2(glassTop-glassBase,roof-.89)
+ decal(decalY,backAt(decalY)+.051,wagon?.96:.835,wagon?.216:.154,model.turbo?'SZERSZEŃ':model.ufo?'UFO':model.police?'POLICJA':wagon?'Zuzmat':'#DRYFTEM','transparent','#ffffff').rotation.x=Math.atan2(glassTop-glassBase,roof-.89)
  decal(.786,rear-.037,.082,.068,'BMW','#113457','white')
  let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.56,'#ffffffaa');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,128,128)
  let map=new T.CanvasTexture(c)

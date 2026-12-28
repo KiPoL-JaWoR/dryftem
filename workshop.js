@@ -39,19 +39,25 @@ function next(){
  scene=bag.pop()
  until=audio.currentTime+.25;level()
 }
+// A banking punchline after selected workshop conversations.
+const bankLines={0:2,3:5,6:7}
+let extraLine=false
 function speak(){
- who=order[scene][turn++];level()
+ extraLine=turn===order[scene].length
+ who=extraLine?'U':order[scene][turn++];level()
  shotTime=performance.now()/1000
  shot=turn===1?'':who
 
  let clip=source=audio.createBufferSource()
- clip.buffer=buffers[who];clip.connect(audio.destination)
+ clip.buffer=extraLine?buffers.bank:buffers[who];clip.connect(audio.destination)
  clip.onended=()=>{
   if(clip!==source)return
   source=null;who='';level()
+  if(turn===order[scene].length&&!extraLine&&buffers.bank&&scene in bankLines){until=audio.currentTime+.4;return}
   if(turn===order[scene].length){next();until=audio.currentTime+2.6}
   else until=audio.currentTime+.16
  }
+ if(extraLine){clip.start(0,6*bankLines[scene]+.12,5.6);return}
  const start=starts[who][scene]
  clip.start(0,start,scene*6+5.73-start)
 }
@@ -74,7 +80,7 @@ function loadVoices(){
   if(!r.ok)throw Error()
   return [k,await audio.decodeAudioData(await r.arrayBuffer())]
  })).then(entries=>{
-  buffers=Object.fromEntries(entries);$('#crewStatus').textContent=''
+  buffers=Object.fromEntries(entries);fetch('./japczan.mp3').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(b=>buffers.bank=b).catch(()=>{});$('#crewStatus').textContent=''
  }).catch(()=>{$('#crewStatus').textContent='Brak nagrań. Kliknij „Następna”, by spróbować ponownie.'}).finally(()=>loading=null)
 }
 export function workshop(drawCar){
@@ -179,7 +185,7 @@ function background(draw){
  sign(g,383,82,551,87)
  word(322,315,'#DRYFTEM',33,'#f3f5ff');word(980,315,'ZUZMAT',32,'#b3c9e6')
  let get
- for(let [j,[id,x,y,angle,size]] of [[3,790,416,.78,69],[0,458,457,-.83,71],[2,190,539,2.1,77],[4,1216,495,1.04,81]].entries()){
+ for(let [j,[id,x,y,angle,size]] of [[3,790,416,.78,69],[0,458,457,-.83,71],[2,190,539,2.1,77],['police',1216,495,1.04,81]].entries()){
   oval(x,y+3,size*2.35,size*.49,'#010817be')
   if(ready(cars)){park(g,j,x,y,size);continue}
   get??=garage(null)
@@ -218,7 +224,7 @@ function group(g,t,x,y,k,shirt,cap,dir){
  if(k==='U')g.rotate(.052*Math.sin(2*t)+.024*Math.sin(3*t))
  box(-32,-152,64,78,ink);box(-29,-149,58,68,shirt);box(-29,-149,9,68,'#0004')
  box(-27,-89,54,4,'#0005');box(-25,-145,52,4,'#ffffff3b')
- g.save();g.scale(dir,1);word(-dir*2,-123,({Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'UFO'})[k],k==='U'?16:k==='S'?11:12,'#ffffff');g.restore()
+ g.save();g.scale(dir,1);word(-dir*2,-123,({Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'Japczan'})[k],k==='U'?11:k==='S'?11:12,'#ffffff');g.restore()
  const skin='#f8b17a'
  if(k==='U'){
   g.lineCap='round';line(-29,-136,-35,-98,ink,18);line(-28,-136,-34,-98,shirt,14)
