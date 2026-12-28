@@ -19,8 +19,12 @@ Faza 1 ma [raport, zrzuty i dane z testów](audit/README.md). Wersja bazowa to [
 - [ ] 11. Regresja. Ponowny pomiar, błędy konsoli, zmiany rozmiaru, zasoby i utrata kontekstu WebGL.
 - [ ] 12. Wydanie testowe. Porównanie zdjęć, changelog, lista ograniczeń, akceptacja przed publikacją.
 
-## Do decyzji projektanta
+## Fazy 2 i 3 · przegląd
 
-Pierwszy eksperyment powinien osobno zmierzyć koszt odbić i cieni przy 1280 × 720, z identycznym kadrem i bez zmian pozostałych efektów. Zachować renderowanie awaryjne. Przed zmianami materiałów ustalić kolejność konwersji barw w shaderach. Do przeglądu zacząć od [game.js](game.js), [winter.js](winter.js) i [effects.js](effects.js).
+[Implementacja f742d84](https://github.com/KiPoL-JaWoR/dryftem/commit/f742d84b9dac586791d6d30e981d5db88b8dc775) · [Raport, galeria i wyniki](audit/phase23.md)
+
+- [x] Pięć profili, oddzielne przełączniki, oświetlenie pogodowe, HDR i postprocessing.
+- [x] Sześć modeli, materiały i koła, testy WebGL i wersji awaryjnej.
+- [ ] Porównanie cieni i odbić osobno na docelowym sprzęcie, sprawdzenie regresji HIGH i ULTRA oraz pełna próba pościgu przed odbiorem.
 
 Każda kolejna zmiana powinna zawierać opis, identyfikator commitu, warunki pomiaru, wyniki przed i po, zrzuty oraz znane ograniczenia. Aby odtworzyć bazę, utworzyć osobną gałąź od wskazanego commitu lub kopii. Nie wymuszać zmian historii produkcji.

@@ -13,11 +13,11 @@ const {chromium}=require('playwright')
  await page.route('http://127.0.0.1:8144/**',r=>{const p=new URL(r.request().url()).pathname.slice(1)||'index.html';if(!require('fs').existsSync(p))throw Error(p);return r.fulfill({path:p})})
  await page.route('**/game.js*',async r=>{
   const src=require('fs').readFileSync('game.js','utf8')
-  await r.fulfill({contentType:'text/javascript',body:src+'\nwindow.stats=()=>({renderer,mode,profile,v,route,W,H,fx:Array.from(fx),z,carState});renderer.info.autoReset=false;'})
+  await r.fulfill({contentType:'text/javascript',body:src+'\nwindow.stats=()=>({renderer,mode,profile:graphics.state.profile,v,route,W:renderer.domElement.width,H:renderer.domElement.height,fx:Array.from(fx),z,carState});renderer.info.autoReset=false;'})
  })
  await page.goto('http://127.0.0.1:8144/')
  await page.click('#junior')
- await page.click('#optionsBtn');await page.locator('#profiles button').nth(profile).click();await page.uncheck('#introOn');await page.keyboard.press('Escape')
+ await page.click('#optionsBtn');await page.locator('#profiles button').nth([0,2,3][profile]).click();await page.uncheck('#introOn');await page.keyboard.press('Escape')
  await page.click('#go');await page.click('#'+route)
  if(route==='original')await page.check('#lotStart')
  await page.click('#launch')
@@ -35,7 +35,7 @@ const {chromium}=require('playwright')
   }
   return {profile,route,W,H,gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown',rows,memory:r.info.memory,programs:r.info.programs.length,speed:stats().v}
  })
- await page.screenshot({path:name+'.jpg',quality:85,scale:'css'})
+ await page.screenshot({path:'after-'+name+'.jpg',quality:85,scale:'css'})
  console.log(JSON.stringify({name,width,height,dpr,...data,errors}))
  await page.close()
  }
