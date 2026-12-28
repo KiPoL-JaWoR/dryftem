@@ -17,6 +17,8 @@ W menu wybierz samochód przyciskiem lub klawiszem 1–4. Gra zapamięta wybór 
 3. BMW E46 Coupé – czerwony
 4. BMW E36 Touring – srebrny z napisem „Zuzmat”
 
+W grze oba czarne BMW należą do Ziomka, a czerwone do Maćka. Kierowcę można zmienić przed startem. Moce i charakterystyki jazdy to fikcyjne ustawienia gry. Compact ma 235 KM, czarne E46 ma 310 KM, czerwone E46 ma 420 KM, a Touring ma 192 KM.
+
 ## Sterowanie
 
 Przesuwaj suwak w lewym dolnym rogu palcem lub myszą. Im dalej od środka, tym mocniejszy skręt. Po puszczeniu suwak wraca do środka. Aby zrobić bączka, przytrzymaj gaz i przesuń suwak do końca przy małej prędkości. Głosy odtwarzają się bez napisów.
@@ -62,4 +64,6 @@ Pomiń intro spacją lub wyłącz je w opcjach. W trybach Pościg policyjny i No
 
 ## U Ziomka (18+)
 
-Wybierz U ZIOMKA w garażu, aby posłuchać fikcyjnych rozmów po jeździe. Dziewięć scenek z głosami Ziomka, Skrzata i Maćka odtwarza się w pętli. Przycisk Następna zmienia temat. Radio i syrenę można wyciszać osobno. Menu lub Escape kończy spotkanie. Wypowiedzi są żartami wymyślonymi do gry, a głosy wygenerowano za pomocą AI.
+Wybierz U ZIOMKA w garażu, aby posłuchać fikcyjnych rozmów po jeździe. Dziewięć scenek z głosami Ziomka, Skrzata, Maćka i UFO odtwarza się w pętli. Przycisk Następna zmienia temat. Radio i syrenę można wyciszać osobno. Menu lub Escape kończy spotkanie. Wypowiedzi są żartami wymyślonymi do gry, a głosy wygenerowano za pomocą AI.
+
+Przycisk Zbliżenia przełącza między planem ogólnym i ujęciami rozmów przy autach oraz wydechach. Szyld i zdjęcie pochodzą z przekazanego zrzutu profilu [Classic Customs Garage](https://www.facebook.com/p/Classic-Customs-Garage-100063704213953/).

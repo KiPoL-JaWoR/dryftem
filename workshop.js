@@ -1,12 +1,16 @@
 import * as T from './three.js'
 import {garage} from './coupe.js'
 const $=s=>document.querySelector(s)
-const order=['ZSM','MZS','SZM','ZMS','SMZ','MSZ','ZSM','MZS','SZM']
-const starts={Z:[.25,6.21,12.05,18.16,24.18,30.28,36.28,42.45,48.5],
+const order=['ZSM','MZS','SZM','ZMS','SMZ','MSZ','ZSM','MZS','SZM'].map(row=>row+'U')
+const starts={U:[.02,6.1,12.12,18.05,24.13,30.18,36.16,42.15,48.15],Z:[.25,6.21,12.05,18.16,24.18,30.28,36.28,42.45,48.5],
  S:[.62,8.75,13.16,19.61,25.85,31.76,36.36,42.81,48.6],
  M:[1,6.64,12.71,18.35,24.65,30.23,36.75,42.57,49.88]}
 const playlist=['sudety','noc','beton','zakret']
 let audio,buffers,beat,beacon,siren,radio,radioGain,song=-1,turn=0,scene=0,bag=[],who='',until=0,source,active=false,quiet=false,muted=false
+const assets=['parked.webp','ccg.png','exhaust.webp'].map(url=>{let img=new Image();img.src=url;return img})
+const [cars,logo,exhaust]=assets
+const ready=img=>img.complete&&img.naturalWidth>0
+let cameraAuto=true,shot='',shotTime=0
 function level(){
  const t=audio.currentTime
  radioGain.gain.setTargetAtTime(muted?0:who?.07:.25,t,.09)
@@ -30,19 +34,22 @@ function shuffleScenes(skipFirst=false){
  if(bag.at(-1)===scene)bag.unshift(bag.pop())
 }
 function next(){
- cancel();turn=0
+ cancel();turn=0;shot='';shotTime=performance.now()/1000
  if(!bag.length)shuffleScenes()
  scene=bag.pop()
  until=audio.currentTime+.25;level()
 }
 function speak(){
  who=order[scene][turn++];level()
+ shotTime=performance.now()/1000
+ shot=turn===1?'':who
+
  let clip=source=audio.createBufferSource()
  clip.buffer=buffers[who];clip.connect(audio.destination)
  clip.onended=()=>{
   if(clip!==source)return
   source=null;who='';level()
-  if(turn===3){next();until=audio.currentTime+2.6}
+  if(turn===order[scene].length){next();until=audio.currentTime+2.6}
   else until=audio.currentTime+.16
  }
  const start=starts[who][scene]
@@ -62,7 +69,7 @@ let loading
 function loadVoices(){
  if(buffers||loading)return
  $('#crewStatus').textContent='Ładowanie rozmów…'
- loading=Promise.all(['Z','S','M'].map(async k=>{
+ loading=Promise.all(['Z','S','M','U'].map(async k=>{
   const r=await fetch('./crew'+k+'.mp3')
   if(!r.ok)throw Error()
   return [k,await audio.decodeAudioData(await r.arrayBuffer())]
@@ -79,6 +86,7 @@ export function workshop(drawCar){
   if(now-last<33)return
   last=now
   if(buffers&&!source&&audio.currentTime>=until)speak()
+  if(!back)back=background(drawCar)
   paint(g,back,now/1000)
  }
  function exit(){
@@ -90,11 +98,13 @@ export function workshop(drawCar){
   if(panel.open)return
   panel.showModal();active=true
   if(!audio)initAudio()
-  audio.resume();loadVoices();scene=0;turn=0;shuffleScenes(true);until=audio.currentTime+.6
+  audio.resume();loadVoices();scene=0;turn=0;shot="";shuffleScenes(true);until=audio.currentTime+.6
   level();songNext()
   if(!back)back=background(drawCar)
   frame=requestAnimationFrame(tick)
  }
+ for(const img of assets)img.addEventListener('load',()=>{back=null})
+ $('#cameraMode').onclick=e=>{cameraAuto=!cameraAuto;e.currentTarget.setAttribute('aria-pressed',String(cameraAuto))}
  $('#yardExit').onclick=exit
  panel.oncancel=e=>{e.preventDefault();exit()}
  $('#crewNext').onclick=()=>{audio.resume();loadVoices();next()}
@@ -166,11 +176,13 @@ function background(draw){
  }
  box(365,70,593,111,ink);box(370,75,583,101,'#182134');box(376,81,571,89,ink)
  glow(654,117,356,124,'#ff501b40')
- word(659,137,'U ZIOMKA',65,'#ffb443');word(659,161,'W A R S Z T A T    /    T O M A S Z O W O',15,'#ffe7c0')
+ sign(g,383,82,551,87)
  word(322,315,'#DRYFTEM',33,'#f3f5ff');word(980,315,'ZUZMAT',32,'#b3c9e6')
- let get=garage(null)
- for(let [id,x,y,angle,size] of [[3,790,416,.78,69],[0,460,457,-.83,71],[2,189,521,2.1,81],[4,1216,495,1.04,81]]){
+ let get
+ for(let [j,[id,x,y,angle,size]] of [[3,790,416,.78,69],[0,458,457,-.83,71],[2,190,539,2.1,77],[4,1216,495,1.04,81]].entries()){
   oval(x,y+3,size*2.35,size*.49,'#010817be')
+  if(ready(cars)){park(g,j,x,y,size);continue}
+  get??=garage(null)
   const car=get(id),cam=new T.OrthographicCamera(-720/size,720/size,405/size,-405/size,.1,80)
   car.rotation.y=angle;cam.position.set(0,4,20);cam.lookAt(0,0,0)
   g.save();g.translate(x-720,y-405)
@@ -178,6 +190,19 @@ function background(draw){
  }
  glow(211,552,144,76,'#ff411125');glow(685,585,450,138,'#ff884627')
  return c
+}
+function park(g,j,x,y,size){
+ if(ready(cars))g.drawImage(cars,0,j*480,960,480,x-2.7*size,y-2.2*size,5.4*size,2.7*size)
+}
+function sign(g,x,y,w,h){
+ g.save();g.translate(x,y)
+ if(ready(logo)){
+  g.save();g.beginPath();g.arc(h/2,h/2,h/2,0,Math.PI*2);g.clip();g.drawImage(logo,0,0,h,h);g.restore()
+ }
+ g.textAlign='center';g.fillStyle='white';g.font='italic 900 '+h*.45+'px Arial'
+ g.fillText('Classic Customs Garage',(w+h)/2,h*.54,w-h-15)
+ g.fillStyle='#ffbd60';g.font='bold '+h*.29+'px Arial';g.fillText('Custom made 🤘',(w+h)/2,h*.91)
+ g.restore()
 }
 function group(g,t,x,y,k,shirt,cap,dir){
  const {box,oval,word,line}=tools(g)
@@ -190,28 +215,78 @@ function group(g,t,x,y,k,shirt,cap,dir){
   box(a-12,-15,31,15,ink);box(a-12,-4,32,4,'#bbc7ce')
  }
  g.translate(0,Math.sin(t*2+x)*1.6)
+ if(k==='U')g.rotate(.052*Math.sin(2*t)+.024*Math.sin(3*t))
  box(-32,-152,64,78,ink);box(-29,-149,58,68,shirt);box(-29,-149,9,68,'#0004')
  box(-27,-89,54,4,'#0005');box(-25,-145,52,4,'#ffffff3b')
- g.save();g.scale(dir,1);word(1,-124,k==='Z'?'DRIFT':k==='M'?'ZUZMAT':'OKNA',11,'#ffffff');g.restore()
+ g.save();g.scale(dir,1);word(-dir*2,-123,({Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'UFO'})[k],k==='U'?16:k==='S'?11:12,'#ffffff');g.restore()
  const skin='#f8b17a'
- box(-36,-137,14,54,ink);box(-34,-136,12,30,shirt);box(-33,-106,10,22,skin)
+ if(k==='U'){
+  g.lineCap='round';line(-29,-136,-35,-98,ink,18);line(-28,-136,-34,-98,shirt,14)
+  line(-34,-98,-10,-92+Math.sin(t)*1.3,skin,11)
+ }else{box(-36,-137,14,54,ink);box(-34,-136,12,30,shirt);box(-33,-106,10,22,skin)}
  g.save();g.translate(0,Math.round(v*2));box(-21,-193,46,44,ink);box(-17,-187,39,36,skin);box(-21,-173,8,11,skin)
  box(-17,-186,10,20,'#bc6748');box(21,-171,5,7,skin)
  box(-18,-192,41,10,cap);box(-20,-185,15,13,cap)
  if(k!=='M'){box(-22,-200,46,14,cap);box(-23,-190,57,6,cap)}
  if(k==='M'){box(-10,-189,29,8,skin);box(-8,-167,31,16,'#633f38')}
+ if(k==='U'){box(-17,-201,38,12,cap);box(-22,-191,47,8,'#92f3b4');box(-13,-165,13,16,'#573727');box(-9,-156,31,9,'#573727')}
  if(k==='S'){box(-4,-178,31,10,ink);box(1,-176,7,3,'#c8ebff')}
  else{box(0,-178,7,3,ink);box(15,-178,7,3,ink);box(3,-173,4,4,ink);box(17,-173,4,4,ink)}
  box(6,-163,13,speaking?5+3*v:2,ink);g.restore()
- let sip=!speaking&&Math.sin(t*.74+x)>.93
- let a=sip?30:48,b=sip?-156:-107+(speaking?v*6:0)
- g.lineCap='round';line(28,-134,34,-101,ink,19);line(28,-134,34,-101,shirt,14)
- line(34,-101,a,b,skin,11)
- g.translate(a,b);g.rotate(sip?-.98:0)
+ const lift=speaking?0:Math.min(1,Math.max(0,(Math.sin(t*1.12+k.charCodeAt(0))-.43)*2.65))
+ const a=49-14*lift,b=-107-46*lift+(speaking?v*5:0)
+ const elbowX=34+21*lift,elbowY=-101-22*lift
+ g.lineCap='round';line(28,-134,elbowX,elbowY,ink,19);line(28,-134,elbowX,elbowY,shirt,14)
+ line(elbowX,elbowY,a,b,skin,11)
+ g.translate(a,b);g.rotate(-1.07*lift)
  box(-9,-25,19,30,'#ffc040');box(-9,-25,19,5,'#fff2ca');box(-7,-19,4,19,'#fff6');box(10,-16,6,16,'#ffdf95');box(-8,-3,19,6,skin)
  g.restore()
 }
+const cast={
+ Z:[506,655,'Z','#333e59','#101626',1],
+ S:[650,597,'S','#23756d','#ffac30',1],
+ M:[918,654,'M','#9c3444','#4d2a27',-1],
+ U:[786,600,'U','#593888','#1b2a34',-1]
+}
+function actor(g,t,k,x,y,scale,dir){
+ const [,,name,shirt,cap]=cast[k]
+ g.save();g.translate(x,y);g.scale(scale,scale);group(g,t,0,0,name,shirt,cap,dir);g.restore()
+}
+function cutaway(g,t,k){
+ const {box,glow,word,line,grad,oval}=tools(g)
+ const left=k==='Z'||k==='S',focus=left?430:1010,opposite=left?1060:380
+ const dir=left?1:-1
+ const listener=order[scene][Math.max(0,turn-2)]
+ box(0,0,1440,810,grad(0,810,'#132336','#050c17'))
+ for(let i=0;i<1440;i+=54)box(i,0,3,565,'#0004')
+ box(0,540,1440,270,grad(540,265,'#394460','#080e1d'))
+ for(let x of [60,1380]){box(x,30,28,525,'#da5434');box(x+6,30,7,525,'#ffb96a')}
+ box(194,64,1052,8,'#ffe7c0');glow(720,75,690,210,'#ffc47155')
+ const boardX=left?710:110
+ box(boardX,102,620,128,ink);sign(g,boardX+14,115,592,100)
+ if(k==='U'||scene===4){
+  box(boardX,238,620,242,'#050a14')
+  if(ready(exhaust))g.drawImage(exhaust,boardX+7,245,606,224)
+  box(boardX,476,620,16,'#7899ba')
+ }else{
+  oval(opposite,544,411,58,'#060915')
+  park(g,left?5:4,opposite,537,167)
+ }
+ glow(opposite,506,580,256,k==='M'?'#ff3e1a30':'#227aff33')
+ actor(g,t,listener,opposite,738,1.79,-dir)
+ actor(g,t,k,focus,868,3.55,dir)
+ oval(720,809,404,120,'#432625')
+ oval(720,790,404,117,'#b37042')
+ for(let x of [646,694,802]){
+  box(x,639,31,84,'#49241a');box(x+8,605,15,37,'#67381d');box(x+5,605,21,6,'#cf9852')
+  box(x,662,31,34,'#f3b443');box(x+3,645,5,14,'#ffc8886b')
+ }
+}
 function paint(g,back,t){
+ if(cameraAuto&&shot&&t-shotTime<5.55&&ready(cars)){
+  cutaway(g,t,shot);return
+ }
+
  g.drawImage(back,0,0)
  const {box,glow,oval}=tools(g)
  let left=t%.88<.44,flash=t%.22<.15
@@ -221,9 +296,7 @@ function paint(g,back,t){
   glow(x,535,238,93,c+'6a');glow(x,596,45,190,c+'3b')
   box(x-9,374,19,6,'#efffff')
  }
- group(g,t,705,596,'S','#23756d','#ffac30',1)
- group(g,t,558,657,'Z','#333e59','#101626',1)
- group(g,t,868,647,'M','#9c3444','#4d2a27',-1)
+ for(const k of 'SUZM')group(g,t,...cast[k])
  oval(711,662,91,16,'#02081a88')
  box(649,582,123,72,'#152137')
  for(let i=0;i<4;i++){box(646,583+i*18,129,15,'#060e1b');box(653,584+i*18,106,3,'#303a47')}

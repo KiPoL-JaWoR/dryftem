@@ -2,7 +2,7 @@ import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {soundState,soundFrame,ignition,bang} from "./sound.js"
-import {chassis,integrate} from './drift.js'
+import {chassis,integrate,tunes} from './drift.js'
 import {at,delta,circuit,mapDraw,useOriginal} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
@@ -81,6 +81,8 @@ function state(m){
 const setup=$('#setup')
 function openSetup(){
  if(mode===2)return startRound()
+ const tune=tunes[activeCar]
+ $('#carTune').textContent=models[activeCar].name+' · '+tune.hp+' KM · '+tune.feel
  describe();setup.showModal()
 }
 $('#go').onclick=openSetup
@@ -200,6 +202,7 @@ function showLocation(){
 function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
  activeCar=id
+ if(preview&&id!==3){const driver=$('#pilot');driver.value=id===2?'maciek':'original';driver.onchange()}
  if(choose)fallbackCar=choose(id)
  else winterFX.select(id)
  if(preview&&inside){inside=false;reflectUI()}
@@ -207,7 +210,15 @@ function selectCar(id,preview=true){
  document.querySelectorAll('#garage button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
  try{localStorage.dryftemCar=String(id)}catch{}
 }
-document.querySelectorAll('#garage button').forEach((button,id)=>button.onclick=()=>selectCar(id))
+document.querySelectorAll('#garage button').forEach((button,id)=>{
+ const tune=tunes[id],name=['Ziomek','Ziomek','Maciek','Zuzmat'][id]
+ button.querySelector('em').textContent=name+' · '+tune.hp+' KM'
+ button.title=tune.feel+' · '+tune.mass+' kg'
+ button.onclick=()=>{
+  if(mode!==0)return
+  selectCar(id)
+ }
+})
 try{const id=Number(localStorage.dryftemCar);if(Number.isInteger(id)&&models[id])activeCar=id}catch{}
 selectCar(activeCar,false)
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
@@ -485,7 +496,7 @@ function step(dt){
  const oldZ=z,road=roadAngle(z)
  const before=car.turns
  const surface=weather()
- integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1)
+ integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,({rain:.74,snow:.57,fog:.94})[surface]||1,activeCar)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)

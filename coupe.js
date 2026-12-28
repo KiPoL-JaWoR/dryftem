@@ -2,7 +2,7 @@ import * as T from './three.js'
 export const models=[
  {name:'E36 Compact',paint:0x10131a,label:'Czarny',plate:'Ziomek E36'},
  {name:'E46 Coupé',paint:0x0b0c12,label:'Czarny',plate:'Ziomek E46',coupe:true},
- {name:'E46 Coupé',paint:0xe81422,label:'Czerwony',plate:'Ziomek E46',coupe:true},
+ {name:'E46 Coupé',paint:0xe81422,label:'Czerwony',plate:'Maciek E46',coupe:true},
  {name:'E36 Touring',paint:0xb1bdc9,label:'Srebrny · Zuzmat',plate:'Ziomek E36',wagon:true}
 ]
 export function garage(env){
