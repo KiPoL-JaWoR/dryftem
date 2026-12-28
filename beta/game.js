@@ -92,7 +92,9 @@ function openSetup(){
 }
 let realistic=false
 try{realistic=localStorage.beta_dryftemPhysics==='pro'}catch{}
+const vectors=$('#vectors')
 function refreshPower(){
+ document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
@@ -128,6 +130,7 @@ window.onkeydown=e=>{
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-6]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
@@ -346,13 +349,18 @@ function moveLot(distance,bearing){
  shift+=z-(base+s)
  z=base+s;x=u;short=branch;lot=null
 }
+const tyreOrder=[1,3,0,2] // rear left/right then front left/right → mesh order
 function sampleGround(car){
  const [X,,Z,a]=lot||lane(z,x),yaw=a+car.heading
- const cs=cos(yaw),sn=sin(yaw)
+ const cs=cos(yaw),sn=sin(yaw),sky=realistic?weather():null
  let mask=0,count=0,grass=0
  for(let i=0;i<4;i++){
   const side=i%2?.8:-.8,back=i<2?1.37:-1.27
   const kind=stage.surface(X+side*cs-back*sn,Z+side*sn+back*cs)
+  if(realistic){
+   car.surfaceGrip??=new Float64Array(4)
+   car.surfaceGrip[tyreOrder[i]]=sky==='snow'?.25:kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
+  }
   if(kind===2)grass++
   if(kind){
    mask|=1<<i;count++
@@ -481,10 +489,38 @@ function drawEffects(X,Z,a){
  if(fallbackCar)fallbackCar.userData.lights(!opening||intro>.8)
  if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),unit,opening&&intro<.8)
 }
+// Body-frame force vectors, shown in a small top-down inset.
+function drawForces(c){
+ const k=min(1,W/460,H/500)
+ g.save();g.translate(W*.04,H*(W<H?.31:.44));g.scale(k,k)
+ g.fillStyle='#061220e6';g.fillRect(0,0,144,157)
+ g.strokeStyle='#8ba3b9';g.strokeRect(45,28,54,93)
+ g.fillStyle='#f8b952';g.fillRect(51,30,42,5)
+ for(let i=0;i<4;i++){
+  const t=c.tyres[i],a=c.wheelAngles[i]
+  g.save();g.translate(i<2?42:102,i%2?108:43);g.rotate(a)
+  g.fillStyle='#fbfcff';g.fillRect(-5,-10,10,20)
+  const n=Math.hypot(t.fx,t.fy)
+  if(n>50){
+   g.rotate(Math.atan2(t.fy,t.fx))
+   const length=min(38,n/180)
+   g.fillStyle=t.kappa*t.kappa+t.alpha*t.alpha>.04?'#ff8b45':'#38e9ca'
+   g.fillRect(-1.5,-length,3,length)
+   g.beginPath();g.moveTo(-5,-length);g.lineTo(0,-length-6);g.lineTo(5,-length);g.fill()
+  }
+  g.restore()
+ }
+ g.fillStyle='#fff';g.font='bold 11px monospace';g.textAlign='center'
+ g.fillText('SIŁY OPON  ↑',72,15)
+ g.fillText(Math.round(c.rpm)+' RPM  ·  '+c.gear+' BIEG',72,137)
+ g.fillText(c.lock?'HYDRO':c.clutch<.1?'ROZŁĄCZONE':'LSD '+Math.round(abs(c.lsd))+' Nm',72,151)
+ g.restore()
+}
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin)cockpit();else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar)
+ if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
 }
 
 function renderCircuit(){
@@ -603,7 +639,9 @@ function step(dt){
  const loose=car.sand||0,turf=car.grass||0
  const grip=({rain:.75,snow:.57,fog:.94})[surface]||1
  const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
- integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic)
+ const clutch=realistic&&!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
+
+ integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
@@ -679,6 +717,7 @@ function showTelemetry(){
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
  $('#score').textContent=Math.floor(points);$('#km').textContent=((max(0,z+shift)+lotDistance)/1000).toFixed(2)+' km'
+ if(realistic)$('#clutch').classList.toggle('on',!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft')))
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
