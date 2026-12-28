@@ -77,12 +77,12 @@ export function effects(scene,g,camera,cpu){
    }
   }
   if(!inside){
-   const rear=id===0?2.08:id===3?2.41:2.37
+   const rear=id===5||id===0?2.08:id===3?2.41:2.37
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
     if(view>1.8){
-     glow(at(side*.60,.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
-     if(c.reverse)glow(at(side*.466,.74,rear),.27,'#ebfaff',.82)
+     glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
+     if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
       glow(at(side*.53,.18,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,.18,rear+.27),.21,'#fff6b0',.98)
      }

@@ -21,7 +21,7 @@
 <button><span>3</span>E46 Coupé<em>Czerwony</em></button>
 <button><span>4</span>E36 Touring<em>Srebrny · Zuzmat</em></button>
 <button><span>5</span>E46 Compact T<em>Maniek</em></button>
-<button><span>6</span>UFO Japczana<em>Japczan</em></button>
+<button><span>6</span>VW Golf IV<em>Japczan</em></button>
 </div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
@@ -44,7 +44,7 @@
 <div class="field">Trasa</div><div id="routes"><button id="original">ASPAL<br>ORYGINALNY</button><button id="aspal">ASPAL<br>KLASYCZNY</button><button id="sudety">SUDETY</button></div><canvas id="routeMap" width="600" height="154" aria-label="Podgląd wybranego toru"></canvas>
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
-<div id="rule"></div><div id="physics" role="group" aria-label="Fizyka jazdy"><span>FIZYKA</span><button id="classicDrive">Klasyczna</button><button id="proDrive">Superrealistyczna</button></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
+<div id="rule"></div><aside id="warpPower" hidden><b>MOC · JAPCZAN / 12,75 EW</b><q>w uniwersum Star Trek moc statku zależy od jego klasy oraz epoki, jednak dla najsłynniejszego okrętu, USS Enterprise-D (klasa Galaxy), reaktor warp generuje moc rzędu 12,75 miliarda gigawatów (12,75 eksawatów)</q></aside><div id="physics" role="group" aria-label="Fizyka jazdy"><span>FIZYKA</span><button id="classicDrive">Klasyczna</button><button id="proDrive">Superrealistyczna</button></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
 </dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / BETA · OPCJE</small><h2>Jazda</h2><button id="changeEdition">Zmień wersję gry</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
@@ -229,7 +229,7 @@ body.paused #hang{display:none}
 @media(max-height:650px){#physics{margin-bottom:4px}#setup #physics button{height:30px}}
 @media(max-width:350px){#physics span{display:none}}
 #garage button:nth-child(5) em:before{background:#ff2526;border-color:#ffb84c}
-#garage button:nth-child(6) em:before{background:#7229ff;border-color:#50ffeb}
+#garage button:nth-child(6) em:before{background:#bec5ce;border-color:#edf3ff}
 #garage button{font-size:clamp(12px,1vw,15px)}
 #garage span{display:none}
 #setup #crew{gap:4px}
@@ -254,4 +254,19 @@ body.paused #garage{display:none}
  #top{gap:4px;right:2vw}
  #top button{padding:0 7px}
 }
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=411ee169a7","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=f95200f89a","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=ad62159f9f","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=d0c0c40bbe","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=c10a1c5b29","./sound.js":"./sound.js?v=f56f154ac9","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=f4dbe4de19"}}</script><script type="module" src="game.js?v=9febc32c1e"></script></html>
+#warpPower{grid-column:1/-1;background:#0a1c30;border-left:3px solid #6be9e4;padding:8px 11px;margin:4px 0 9px;font:13px/1.35 Arial;color:#e3edf8}
+#warpPower b{display:block;color:#81f8e9;font:700 12px monospace;margin-bottom:3px}
+#warpPower q{quotes:"„" "”"}
+#garage button:nth-child(6) em{font-size:clamp(9px,.86vw,11px);gap:3px;white-space:nowrap}
+@media(max-width:440px),(max-height:650px){#garage button:nth-child(6) em{font-size:9px}#garage button:nth-child(6) em:before{display:none}#warpPower{font-size:12px}}
+@media(min-width:680px) and (max-height:500px) and (orientation:landscape){
+ #setup.warp[open]{max-height:98dvh;padding:7px 12px}
+ #setup.warp #demo{min-height:40px}
+ #setup.warp #warpPower{font-size:12px;padding:5px 8px;margin:2px 0 6px}
+ #setup.warp #warpPower b{display:inline;margin-right:8px}
+ #setup.warp #lotChoice{grid-column:1;grid-row:7}
+ #setup.warp #launch{grid-column:2;grid-row:7;height:34px}
+ #setup.warp #crew button{height:42px}
+ #setup.warp #setupTitle{margin-top:17px}
+}
+</style><audio id="track"  preload="none"></audio><script type="importmap">{"imports":{"./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=4cfe009431","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=1c85bde540","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=ad62159f9f","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=d0c0c40bbe","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=47af5b3d12","./sound.js":"./sound.js?v=f56f154ac9","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=f4dbe4de19"}}</script><script type="module" src="game.js?v=b2d932c1f8"></script></html>

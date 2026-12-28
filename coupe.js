@@ -5,7 +5,7 @@ export const models=[
  {name:'E46 Coupé',paint:0xe81422,label:'Czerwony',plate:'Maciek E46',coupe:true},
  {name:'E36 Touring',paint:0xb1bdc9,label:'Srebrny · Zuzmat',plate:'Ziomek E36',wagon:true},
  {name:'E46 Compact Turbo',paint:0xff2027,label:'Szerszeń Mańka',plate:'Szerszeń Mańka',turbo:true},
- {name:'UFO Japczana',paint:0x5024d5,label:'Fioletowy',plate:'JAPCZAN',coupe:true,ufo:true}
+ {name:'Golf IV',paint:0xbec5ce,label:'Srebrny',plate:'JAPCZAN',golf:true,brand:'Volkswagen'}
 ]
 export function garage(env){
  const cache=[]
@@ -46,16 +46,20 @@ function buildCar(env,model){
  }
  let geo=new T.BufferGeometry();geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.computeVertexNormals();m.side=T.DoubleSide;mesh(geo,m,0,0,0)
  }
- const roof=wagon?1.455:coupe?1.33:1.365
- const glassBase=wagon?2.23:coupe?1.735:1.85
- const glassTop=model.turbo?1.31:wagon?2.035:coupe?.91:1.15
+ const roof=model.golf?1.426:wagon?1.455:coupe?1.33:1.365
+ const glassBase = model.golf ? 2.015 : wagon?2.23:coupe?1.735:1.85
+ const glassTop = model.golf ? 1.797 : model.turbo?1.31:wagon?2.035:coupe?.91:1.15
  const backAt=y=>glassBase+(glassTop-glassBase)*(y-.89)/(roof-.89)
- shell(coupe?[[.14,.795,-2.07,rear-.16],[.27,.89,-2.14,rear-.02],[.43,.893,-2.15,rear],[.68,.884,-2.11,rear-.055],[.84,.85,-1.96,rear-.079],[.935,.795,-1.09,rear-.13]]:
+ shell(model.golf ? [
+      [.155,.78,-1.99,1.96],[.27,.85,-2.10,2.057],
+      [.43,.867,-2.104,2.08],[.64,.872,-2.086,2.054],
+      [.8,.851,-1.968,2.032],[.91,.826,-1.02,2.015]
+    ] : coupe ?[[.14,.795,-2.07,rear-.16],[.27,.89,-2.14,rear-.02],[.43,.893,-2.15,rear],[.68,.884,-2.11,rear-.055],[.84,.85,-1.96,rear-.079],[.935,.795,-1.09,rear-.13]]:
  [[.17,.77,-2.03,rear-.14],[.32,.865,-2.11,rear],[.68,.88,-2.09,rear-.04],[.84,.85,-2,rear-.08],[.92,.82,-1.05,rear-.2]],paint)
  shell([[.89,.819,-1.02,glassBase],[roof,.663,-.31,glassTop]],glass)
  shell([[roof-.015,.675,-.34,glassTop+.04],[roof+.04,.636,-.27,glassTop-.04]],paint)
  box(0,.41,rear-.017,1.68,.075,.05,coupe?paint:trim);box(0,.21,rear-.096,1.51,.075,.07,rubber)
- box(0,.94,rear-.17,1.63,.045,.18,paint)
+ if(!model.golf) box(0,.94,rear-.17,1.63,.045,.18,paint)
  if(coupe){
   box(0,.953,rear-.105,1.54,.038,.12,paint)
   box(0,.981,rear-.082,1.47,.02,.065,trim)
@@ -68,17 +72,16 @@ function buildCar(env,model){
   for(let j=0;j<4;j++)box(0,.21+j*.04,-2.14,1.18,.014,.01,rubber)
   for(const k of [-1,1])box(k*.76,.325,rear-.008,.19,.035,.02,amber)
  }
- if(model.ufo){
-  const neon=lamp(0x55ffe9)
-  for(const k of [-1,1]){
-   box(k*.54,1.055,rear-.21,.045,.29,.12,trim)
-   box(k*.89,1.207,rear-.21,.04,.12,.32,neon)
-   box(k*.89,.235,0,.045,.05,1.93,neon)
-  }
-  box(0,1.2,rear-.21,1.8,.047,.245,trim)
-  box(0,.28,rear+.006,1.45,.025,.02,neon)
- }
- if(wagon){
+ if (model.golf) {
+      // Short hatch, roof lip and single grille with three horizontal bars.
+      box(0, roof+.02, glassTop+.07, 1.34,.045,.15,paint)
+      box(0,.655,-2.116,.69,.165,.032,rubber)
+      for(const y of [.60,.655,.71]) box(0,y,-2.138,.66,.017,.022,paint)
+      box(0,.316,-2.116,1.34,.108,.022,rubber)
+      box(0,.59,rear-.003,.73,.182,.035,trim)
+      box(0,.72,rear-.014,.208,.023,.052,rubber)
+    }
+    if (wagon){
   box(0,roof+.01,glassTop+.052,1.36,.055,.14,paint)
   box(0,.69,rear-.029,.72,.035,.075,trim)
  }
@@ -89,7 +92,7 @@ function buildCar(env,model){
  }
  if(!coupe)rod([-.08,.958,backAt(.958)+.018],[.47,1.01,backAt(1.01)+.02],.023,rubber)
  for(let s of [-1,1]){
- const pillars=[[-1.02,-.31,.066],[wagon?.16:.47,wagon?.16:.47,.091],[glassBase-.075,glassTop-.04,coupe?.17:.135]]
+ const pillars=model.golf ? [[-1.02,-.31,.069],[.23,.27,.088],[glassBase-.115,glassTop-.12,.225]] : [[-1.02,-.31,.066],[wagon?.16:.47,wagon?.16:.47,.091],[glassBase-.075,glassTop-.04,coupe?.17:.135]]
  if(wagon){
   pillars.push([1.13,1.1,.09])
   box(.52*s,roof+.106,.91,.05,.058,1.97,trim)
@@ -100,8 +103,16 @@ function buildCar(env,model){
  for(let [a,b,w] of pillars)rod([s*.809,.89,a],[s*.65,roof,b],w,paint)
  box(s*.895,.97,-.78,.205,.117,.15,paint);box(s*.899,.974,-.696,.16,.078,.013,glass)
  box(s*.874,.48,0,.026,.057,3.87,trim);box(s*.86,.793,.35,.035,.038,.19,trim)
- if(coupe){
-  box(s*.584,.687,rear-.021,.492,.208,.05,rubber)
+ if (model.golf) {
+        box(s*.878,.67,.23,.012,.39,.014,trim)
+        box(s*.863,.788,1.23,.036,.035,.18,trim)
+        box(s*.691,.744,rear-.049,.29,.26,.062,rubber)
+        box(s*.691,.672,rear-.012,.266,.093,.027,red)
+        box(s*.691,.754,rear-.021,.266,.052,.025,white)
+        box(s*.691,.83,rear-.026,.266,.081,.026,red)
+        box(s*.842,.731,rear-.153,.038,.187,.21,red)
+      } else if (coupe) {
+        box(s*.584,.687,rear-.021,.492,.208,.05,rubber)
   box(s*.594,.637,rear+.01,.435,.076,.024,red)
   box(s*.675,.74,rear+.011,.281,.064,.024,red)
   box(s*.45,.74,rear+.011,.136,.064,.024,white)
@@ -111,10 +122,15 @@ function buildCar(env,model){
  box(s*.604,.683,rear-.029,.419,.205,.049,rubber)
  box(s*.61,.641,rear+.002,.382,.085,.02,red);box(s*.703,.731,rear,.181,.06,.02,amber);box(s*.514,.731,rear,.166,.06,.02,white)
  }
- if(model.turbo){
-  for(const x of [.435,.664])mesh(new T.CylinderGeometry(.098,.098,.064,16),white,x*s,.663,-2.106).rotation.x=Math.PI/2
+ if(model.golf){
+        box(s*.559,.66,-2.095,.43,.175,.038,trim)
+        for(const [x,r] of [[.451,.074],[.628,.085]])
+          mesh(new T.CylinderGeometry(r,r,.047,20),white,x*s,.663,-2.112).rotation.x=Math.PI/2
+        box(s*.768,.657,-2.107,.046,.131,.021,amber)
+      } else if (model.turbo) {
+        for (const x of [.435,.664])mesh(new T.CylinderGeometry(.098,.098,.064,16),white,x*s,.663,-2.106).rotation.x=Math.PI/2
  }else box(s*.557,.657,-2.102,.448,.139,.032,white)
- box(s*.139,.667,-2.11,.23,.145,.028,silver);box(s*.139,.667,-2.13,.205,.12,.028,rubber)
+ if(!model.golf) box(s*.139,.667,-2.11,.23,.145,.028,silver);if(!model.golf) box(s*.139,.667,-2.13,.205,.12,.028,rubber)
  for(let z of [-1.33,1.37]){
  let root=new T.Group();car.add(root);root.position.set(.799*s,.326,z);root.rotation.order="YXZ";wheels.push(root)
  function disc(x,r,len,m){let a=mesh(new T.CylinderGeometry(r,r,len,env?28:12),m,x,0,0,root);a.rotation.z=Math.PI/2}
@@ -129,10 +145,14 @@ function buildCar(env,model){
  let c=document.createElement('canvas');c.width=512;c.height=112;let g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,112);g.fillStyle=fg;g.font=text===model.plate?'bold 86px Arial':'italic 1000 88px Arial';g.textAlign='center';g.fillText(text,256,89,480)
  let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}),0,y,z)
  }
- decal(coupe?.527:.561,rear+.024,model.turbo?.81:.645,.137,model.plate,'#e9edff','#13151b')
+ decal(model.golf ? .59 : coupe ? .527 :.561,rear+.024,model.turbo?.81:.645,.137,model.plate,'#e9edff','#13151b')
  const decalY=wagon?1.24:coupe?1.157:1.218
- decal(decalY,backAt(decalY)+.051,wagon?.96:.835,wagon?.216:.154,model.turbo?'SZERSZEŃ':model.ufo?'UFO':model.police?'POLICJA':wagon?'Zuzmat':'#DRYFTEM','transparent','#ffffff').rotation.x=Math.atan2(glassTop-glassBase,roof-.89)
- decal(.786,rear-.037,.082,.068,'BMW','#113457','white')
+ decal(decalY,backAt(decalY)+.051,wagon?.96:.835,wagon?.216:.154,model.turbo?'SZERSZEŃ':model.golf ? 'GOLF IV':model.police?'POLICJA':wagon?'Zuzmat':'#DRYFTEM','transparent','#ffffff').rotation.x=Math.atan2(glassTop-glassBase,roof-.89)
+ if(model.golf){
+      decal(.805,rear+.006,.117,.092,'VW','#152134','#f0f3f6')
+      decal(.66,-2.156,.125,.09,'VW','#152134','#f0f3f6').rotation.y=Math.PI
+      decal(.585,rear-.012,.155,.05,'GOLF','transparent','#202832').position.x=-.465
+    } else decal(.786,rear-.037,.082,.068,'BMW','#113457','white')
  let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.56,'#ffffffaa');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,128,128)
  let map=new T.CanvasTexture(c)
  for(let s of [-1,1]){let sp=new T.Sprite(new T.SpriteMaterial({map,color:0xff280a,blending:T.AdditiveBlending,opacity:.48,depthWrite:false}));sp.position.set(.61*s,.646,rear+.033);sp.scale.set(.96,.41,1);car.add(sp)}

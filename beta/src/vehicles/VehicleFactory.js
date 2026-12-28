@@ -150,13 +150,15 @@ export class VehicleFactory {
       m.side = T.DoubleSide
       mesh(geo, m, 0, 0, 0)
     }
-    const roof = wagon ? 1.455 : coupe ? 1.33 : 1.365
-    const glassBase = wagon ? 2.23 : coupe ? 1.735 : 1.85
-    const glassTop = model.turbo ? 1.31 : wagon ? 2.035 : coupe ? 0.91 : 1.15
+    const roof = model.golf ? 1.426 : wagon ? 1.455 : coupe ? 1.33 : 1.365
+    const glassBase = model.golf ? 2.015 : wagon ? 2.23 : coupe ? 1.735 : 1.85
+    const glassTop = model.golf ? 1.797 : model.turbo ? 1.31 : wagon ? 2.035 : coupe ? 0.91 : 1.15
     const backAt = (y) => glassBase + ((glassTop - glassBase) * (y - 0.89)) / (roof - 0.89)
-    shell(
-      coupe
-        ? [
+    shell(model.golf ? [
+      [.155,.78,-1.99,1.96],[.27,.85,-2.10,2.057],
+      [.43,.867,-2.104,2.08],[.64,.872,-2.086,2.054],
+      [.8,.851,-1.968,2.032],[.91,.826,-1.02,2.015]
+    ] : coupe ? [
             [0.14, 0.795, -2.07, rear - 0.16],
             [0.27, 0.89, -2.14, rear - 0.02],
             [0.43, 0.893, -2.15, rear],
@@ -189,7 +191,7 @@ export class VehicleFactory {
     )
     box(0, 0.41, rear - 0.017, 1.68, 0.075, 0.05, coupe ? paint : trim)
     box(0, 0.21, rear - 0.096, 1.51, 0.075, 0.07, rubber)
-    box(0, 0.94, rear - 0.17, 1.63, 0.045, 0.18, paint)
+    if(!model.golf) box(0,.94,rear - 0.17, 1.63, 0.045, 0.18, paint)
     if (coupe) {
       box(0, 0.953, rear - 0.105, 1.54, 0.038, 0.12, paint)
       box(0, 0.981, rear - 0.082, 1.47, 0.02, 0.065, trim)
@@ -202,15 +204,14 @@ export class VehicleFactory {
       for (let j = 0; j < 4; j++) box(0, 0.21 + j * 0.04, -2.14, 1.18, 0.014, 0.01, rubber)
       for (const k of [-1, 1]) box(k * 0.76, 0.325, rear - 0.008, 0.19, 0.035, 0.02, amber)
     }
-    if (model.ufo) {
-      const neon = lamp(0x55ffe9)
-      for (const k of [-1, 1]) {
-        box(k * 0.54, 1.055, rear - 0.21, 0.045, 0.29, 0.12, trim)
-        box(k * 0.89, 1.207, rear - 0.21, 0.04, 0.12, 0.32, neon)
-        box(k * 0.89, 0.235, 0, 0.045, 0.05, 1.93, neon)
-      }
-      box(0, 1.2, rear - 0.21, 1.8, 0.047, 0.245, trim)
-      box(0, 0.28, rear + 0.006, 1.45, 0.025, 0.02, neon)
+    if (model.golf) {
+      // Short hatch, roof lip and single grille with three horizontal bars.
+      box(0, roof+.02, glassTop+.07, 1.34,.045,.15,paint)
+      box(0,.655,-2.116,.69,.165,.032,rubber)
+      for(const y of [.60,.655,.71]) box(0,y,-2.138,.66,.017,.022,paint)
+      box(0,.316,-2.116,1.34,.108,.022,rubber)
+      box(0,.59,rear-.003,.73,.182,.035,trim)
+      box(0,.72,rear-.014,.208,.023,.052,rubber)
     }
     if (wagon) {
       box(0, roof + 0.01, glassTop + 0.052, 1.36, 0.055, 0.14, paint)
@@ -242,7 +243,7 @@ export class VehicleFactory {
       box(-0.38, 1.02, -0.32, 0.293, 0.034, 0.032, trim, interior)
     }
     for (let s of [-1, 1]) {
-      const pillars = [
+      const pillars = model.golf ? [[-1.02,-.31,.069],[.23,.27,.088],[glassBase-.115,glassTop-.12,.225]] : [
         [-1.02, -0.31, 0.066],
         [wagon ? 0.16 : 0.47, wagon ? 0.16 : 0.47, 0.091],
         [glassBase - 0.075, glassTop - 0.04, coupe ? 0.17 : 0.135],
@@ -259,8 +260,16 @@ export class VehicleFactory {
       box(s * 0.899, 0.974, -0.696, 0.16, 0.078, 0.013, glass)
       box(s * 0.874, 0.48, 0, 0.026, 0.057, 3.87, trim)
       box(s * 0.86, 0.793, 0.35, 0.035, 0.038, 0.19, trim)
-      if (coupe) {
-        box(s * 0.584, 0.687, rear - 0.021, 0.492, 0.208, 0.05, rubber)
+      if (model.golf) {
+        box(s*.878,.67,.23,.012,.39,.014,trim)
+        box(s*.863,.788,1.23,.036,.035,.18,trim)
+        box(s*.691,.744,rear-.049,.29,.26,.062,rubber)
+        box(s*.691,.672,rear-.012,.266,.093,.027,red)
+        box(s*.691,.754,rear-.021,.266,.052,.025,reverse)
+        box(s*.691,.83,rear-.026,.266,.081,.026,red)
+        box(s*.842,.731,rear-.153,.038,.187,.21,red)
+      } else if (coupe) {
+        box(s*.584, 0.687, rear - 0.021, 0.492, 0.208, 0.05, rubber)
         box(s * 0.594, 0.637, rear + 0.01, 0.435, 0.076, 0.024, red)
         box(s * 0.675, 0.74, rear + 0.011, 0.281, 0.064, 0.024, red)
         box(s * 0.45, 0.74, rear + 0.011, 0.136, 0.064, 0.024, reverse)
@@ -272,13 +281,18 @@ export class VehicleFactory {
         box(s * 0.703, 0.731, rear, 0.181, 0.06, 0.02, amber)
         box(s * 0.514, 0.731, rear, 0.166, 0.06, 0.02, reverse)
       }
-      if (model.turbo) {
+      if(model.golf){
+        box(s*.559,.66,-2.095,.43,.175,.038,trim)
+        for(const [x,r] of [[.451,.074],[.628,.085]])
+          mesh(new T.CylinderGeometry(r,r,.047,20),white,x*s,.663,-2.112).rotation.x=Math.PI/2
+        box(s*.768,.657,-2.107,.046,.131,.021,amber)
+      } else if (model.turbo) {
         for (const x of [0.435, 0.664])
           mesh(new T.CylinderGeometry(0.098, 0.098, 0.064, 16), white, x * s, 0.663, -2.106).rotation.x =
             Math.PI / 2
       } else box(s * 0.557, 0.657, -2.102, 0.448, 0.139, 0.032, white)
-      box(s * 0.139, 0.667, -2.11, 0.23, 0.145, 0.028, silver)
-      box(s * 0.139, 0.667, -2.13, 0.205, 0.12, 0.028, rubber)
+      if(!model.golf) box(s*.139, 0.667, -2.11, 0.23, 0.145, 0.028, silver)
+      if(!model.golf) box(s*.139, 0.667, -2.13, 0.205, 0.12, 0.028, rubber)
       for (let z of [-1.33, 1.37]) {
         const pivot = new T.Group()
         pivot.position.set(0.799 * s, 0.326, z)
@@ -358,7 +372,7 @@ export class VehicleFactory {
       return mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true }), 0, y, z)
     }
     decal(
-      coupe ? 0.527 : 0.561,
+      model.golf ? .59 : coupe ? .527 : 0.561,
       rear + 0.024,
       model.turbo ? 0.81 : 0.645,
       0.137,
@@ -372,11 +386,15 @@ export class VehicleFactory {
       backAt(decalY) + 0.051,
       wagon ? 0.96 : 0.835,
       wagon ? 0.216 : 0.154,
-      model.turbo ? 'SZERSZEŃ' : model.ufo ? 'UFO' : model.police ? 'POLICJA' : wagon ? 'Zuzmat' : '#DRYFTEM',
+      model.turbo ? 'SZERSZEŃ' : model.golf ? 'GOLF IV' : model.police ? 'POLICJA' : wagon ? 'Zuzmat' : '#DRYFTEM',
       'transparent',
       '#ffffff',
     ).rotation.x = Math.atan2(glassTop - glassBase, roof - 0.89)
-    decal(0.786, rear - 0.037, 0.082, 0.068, 'BMW', '#113457', 'white')
+    if(model.golf){
+      decal(.805,rear+.006,.117,.092,'VW','#152134','#f0f3f6')
+      decal(.66,-2.156,.125,.09,'VW','#152134','#f0f3f6').rotation.y=Math.PI
+      decal(.585,rear-.012,.155,.05,'GOLF','transparent','#202832').position.x=-.465
+    } else decal(0.786, rear - 0.037, 0.082, 0.068, 'BMW', '#113457', 'white')
     let c = document.createElement('canvas')
     c.width = c.height = 128
     let g = c.getContext('2d'),

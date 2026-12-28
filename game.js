@@ -93,12 +93,15 @@ let realistic=false
 try{realistic=localStorage.dryftemPhysics==='pro'}catch{}
 function refreshPower(){
  const specs=realistic?builds:tunes,tune=specs[activeCar]
- $('#carTune').textContent=models[activeCar].name+' · '+tune.hp+' KM · '+(activeCar===5?'Suwak ↑ gaz ↓ hamulec':tune.feel)
+ const golf=!!models[activeCar].golf
+ setup.classList.toggle('warp',golf)
+ $('#warpPower').hidden=!golf
+ $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+tune.hp+' KM · '+tune.feel
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=['Ziomek','Ziomek','Maciek','Zuzmat','Maniek','Japczan'][id]+' · '+specs[id].hp+' KM'
-  button.title=specs[id].feel+' · '+tunes[id].mass+' kg'
+  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':['Ziomek','Ziomek','Maciek','Zuzmat','Maniek','Japczan'][id]+' · '+specs[id].hp+' KM'
+  button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
 for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
@@ -220,7 +223,7 @@ function reflectUI(){
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=0
 function showLocation(){
- $('#location').textContent=(route==='original'?'/// ASPAL ORYGINALNY  /  TOMASZOWO':trackMode?'/// TOR ASPAL  /  TOMASZOWO':'/// SUDETY  /  NOCNY RAJD')+'  /  BMW '+models[activeCar].name
+ $('#location').textContent=(route==='original'?'/// ASPAL ORYGINALNY  /  TOMASZOWO':trackMode?'/// TOR ASPAL  /  TOMASZOWO':'/// SUDETY  /  NOCNY RAJD')+'  /  '+(models[activeCar].brand||'BMW')+' '+models[activeCar].name
 }
 function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
@@ -574,7 +577,7 @@ function cockpit(){
   ring(-135,-77,22,32,'#55ffe9')
   ring(-135,-77,14,20,'#153e51')
  }
- ring(0,0,24,47,'#0a0c11');label('D / 36',0,4,13,'#d7dae0')
+ ring(0,0,24,47,'#0a0c11');label(activeCar===5?'VW':'D / 36',0,4,13,'#d7dae0')
  g.restore()
 }
 function roadAngle(s){return trackMode?lane(s)[3]:Math.atan(slope(s))}

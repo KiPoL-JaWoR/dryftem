@@ -45,14 +45,14 @@ const cars = [
     turbo: true,
   },
   {
-    id: 'ufo_japczan',
+    id: 'golf_iv_japczan',
     owner: 'Japczan',
-    name: 'UFO Japczana',
-    paint: 0x5024d5,
-    label: 'Fioletowy',
+    name: 'Golf IV',
+    paint: 0xbec5ce,
+    label: 'Srebrny',
     plate: 'JAPCZAN',
-    coupe: true,
-    ufo: true,
+    golf: true,
+    brand: 'Volkswagen',
   },
 ]
 
