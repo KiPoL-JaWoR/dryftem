@@ -1,0 +1,25 @@
+# Tor ASPAL | #DRYFTEM
+
+Przeglądarkowa gra driftowa z dwiema trasami. Na torze w Tomaszowie możesz bić rekord okrążenia, a w zimowych Sudetach zbierać punkty za poślizgi.
+
+Układ pętli o długości 720 m jest przybliżony i oparty na [schemacie toru ASPAL](https://aspal.pl/tor). Gra jest niezależnym projektem.
+
+## Sterowanie
+
+| Klawisz | Działanie |
+| --- | --- |
+| W / S | Gaz / hamulec |
+| A / D | Skręt |
+| Spacja | Hamulec ręczny |
+| C | Zmiana kamery |
+| L | Światła drogowe |
+| M | Radio |
+| G | Ustawienia grafiki |
+| P | Pauza |
+| R | Powrót do wyboru trasy |
+
+## Uruchamianie
+
+Pliki są gotowe do serwowania przez HTTP bez kompilacji. Lokalnie uruchom w katalogu projektu `python -m http.server 8000` i otwórz [grę](http://localhost:8000/). Pełne efekty graficzne wymagają WebGL.
+
+Gra korzysta z [Three.js](three-license.txt).
