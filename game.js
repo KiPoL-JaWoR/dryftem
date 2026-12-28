@@ -37,16 +37,25 @@ function state(m){
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
  mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
- document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JEDŹ  ❯❯'
+ document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JAZDA  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  $('#backMenu').hidden=!m;record()
  if(!m)resetRound()
  $('#pursuit').hidden=m!==1||!chasing()
  $('#challenge').hidden=m!==1||chasing()||race.value==='free'
 }
-$('#go').onclick=()=>startRound();$('#pause').onclick=()=>state(2)
+const setup=$('#setup')
+function openSetup(){
+ if(mode===2)return startRound()
+ describe();setup.showModal()
+}
+$('#go').onclick=openSetup
+$('#leave').onclick=()=>setup.close()
+$('#launch').onclick=()=>{setup.close();startRound()}
+$('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if(setup.open)return
  if(mode===4){if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click();return}
  if(mode===3){
   if(e.code==='Space'||e.code==='Enter'){e.preventDefault();launch()}
@@ -64,7 +73,7 @@ window.onkeydown=e=>{
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter'].includes(e.code))e.preventDefault()
  if(!e.repeat){
  if(e.code==='KeyP'||e.code==='Escape'){if(mode)state(mode===1?2:1)}
- if(mode!==1&&['Enter','KeyW','ArrowUp'].includes(e.code))startRound()
+ if(mode!==1&&['Enter','KeyW','ArrowUp'].includes(e.code)){openSetup();return}
  if(e.code==='KeyN')$('#nextSong').click()
  if(e.code==='KeyM')radio.click();if(e.code==='KeyL')$('#lights').click();if(mode&&e.code==='KeyR')$('#backMenu').click()
  }keys[e.code]=true
@@ -208,11 +217,15 @@ for(const box of [introBox,$('#sirenOn')]){
  box.onchange=()=>{try{localStorage[box.id]=box.checked?'on':'off'}catch{}}
 }
 function describe(){
+ if(race.value==='night'&&!sky.disabled){sky.dataset.before=sky.value;sky.value='night'}
+ if(race.value!=='night'&&sky.disabled)sky.value=sky.dataset.before||'default'
  sky.disabled=race.value==='night'
+ for(const id of ['aspal','sudety'])$('#'+id).setAttribute('aria-pressed',String((id==='aspal')===trackMode))
  $('#info').textContent=chasing()?'Uciekaj 60 s lub zyskaj 105 m przewagi. Nie daj się zatrzymać!':
  race.value==='donuts'?'Masz 60 s na pełne obroty. Trzymaj gaz i skręt.':
  race.value==='drift'?'Zdobądź jak najwięcej punktów za drift w 60 sekund.':
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
+ $('#rule').textContent=$('#info').textContent
  $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 race.onchange=sky.onchange=describe

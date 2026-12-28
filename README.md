@@ -48,7 +48,7 @@ Przytrzymaj S, strzałkę w dół lub STOP/R przez 0,75 s po zatrzymaniu. Gdy po
 
 ## Dźwięk
 
-Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć okrzyki kierowcy i napisy. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Wybierz kierowcę w menu. Ziomek ma 17 kwestii, a Skrzatu 8 (18+, wulgaryzmy). Policjant ma 8 odzywek przez megafon. To nagrania fikcyjnych głosów AI. W opcjach można odsłuchać kwestie i wyłączyć syrenę.
+Radio losuje cztery utwory bez powtórzeń w serii. Przycisk SILNIK steruje też piskiem opon. W opcjach można wyłączyć okrzyki kierowcy i napisy. Gra losuje okrzyk co 30 sekund aktywnej rozgrywki, również na postoju. Kliknij JAZDA, wybierz kierowcę, trasę, tryb oraz pogodę i naciśnij START. Przycisk ODSŁUCH pozwala sprawdzić głos przed startem. Ziomek ma 17 kwestii, Skrzatu i Maciek z Zuzmatu po 8 (18+, wulgaryzmy). Kwestie postaci są fikcyjnymi żartami. Policjant ma 8 odzywek przez megafon. To nagrania fikcyjnych głosów AI. W opcjach można odsłuchać kwestie i wyłączyć syrenę.
 
 ## Pościg i wyzwania
 

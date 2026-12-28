@@ -5,12 +5,8 @@
 @media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
 </style>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
-<section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="routes"><button id="aspal">TOR ASPAL</button><button id="sudety">SUDETY</button></div>
-<div id="raceSelect"><select id="race" aria-label="Tryb jazdy">
-<option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select>
-<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select><select id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option></select></div>
-<div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>720 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
-<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><button id="go">JEDŹ &nbsp; ❯❯</button><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<section id="menu"><small class="lime" id="location">TOR ASPAL / TOMASZOWO</small><h1><b>#</b>DRYFTEM</h1><div id="preview"><canvas width="600" height="154" id="layout"></canvas><div>720 M &nbsp; / &nbsp; BETON &nbsp; / &nbsp; 12 M</div></div>
+<div id="info">Utrzymaj poślizg na drodze i bij rekord punktów.</div><button id="go">JAZDA &nbsp; ❯❯</button><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
@@ -21,7 +17,19 @@
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
 <div id="hud"><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="driver" hidden lang="pl"></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
-<dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Okrzyki kierowcy i napisy<input type="checkbox" id="voiceOn"></label>
+<dialog id="setup" aria-labelledby="setupTitle">
+<header><small class="lime">#DRYFTEM / START</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
+<h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option></select>
+<div id="crew" role="group" aria-label="Kierowca">
+<button data-pilot="original">Ziomek<small>17 kwestii</small></button>
+<button data-pilot="skrzatu">Skrzatu<small>Okna · 18+</small></button>
+<button data-pilot="maciek">Maciek<small>Zuzmat · 18+</small></button></div>
+<div id="demo"><button id="listen">▶ ODSŁUCH</button><span id="line" aria-live="polite"></span></div>
+<div class="field">Trasa</div><div id="routes"><button id="aspal">TOR ASPAL</button><button id="sudety">SUDETY</button></div>
+<div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
+<option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
+<div id="rule"></div><button id="launch">START ❯❯</button>
+</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / OPCJE</small><h2>Jazda</h2><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Okrzyki kierowcy i napisy<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
 <div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2><div id="profiles"><button>LOW</button><button>HIGH</button><button>ULTRA</button></div><div id="options"></div><p id="details"></p></dialog>
@@ -121,4 +129,26 @@ body.paused #raceSelect,body.intro #menu,body.intro #top,body.intro #drive,body.
 @media(max-height:480px){#pursuit{top:55px;width:134px}#driver{bottom:23vh}#challenge{bottom:4vh}}
 @media(orientation:portrait){#combo{top:30%}#pursuit{width:39vw}}
 #pad button{padding:0 2px;font-size:clamp(11px,2.7vw,14px)}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=4fa88f87d8","./drift.js":"./drift.js?v=7fb74635ab","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=e8650a2503","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=2ad6eea33a"></script></html>
+#setup{width:min(510px,95vw);max-height:94dvh;padding:22px;border-radius:14px;color:#fff;border:1px solid #536381;background:linear-gradient(145deg,#17263e,#07101f 70%);box-shadow:0 20px 70px #0009;overflow:auto}
+#setup,#setup *{touch-action:pan-y}
+#setup::backdrop{background:#010710ab;backdrop-filter:blur(4px)}
+#setup header,#demo,#crew{display:flex;align-items:center;gap:8px}
+#setup header{justify-content:space-between}
+#setup button{padding:0 9px;height:40px;font:bold 13px Arial;color:white;background:#0b1528;border:1px solid #475771;border-radius:7px}
+#setup #leave{font-size:21px;height:30px;width:32px}
+#crew button{height:63px;flex:1;font:bold 16px Arial;min-width:0}
+#crew small{display:block;font:12px Arial;margin-top:5px;letter-spacing:0}
+#setup button:hover{border-color:#ffb749}
+#setup button[aria-pressed=true],#setup #launch{background:#ffb749;color:#091527;border-color:#ffc870}
+#demo{min-height:62px;font:13px/1.3 Arial;color:#d4dfef}
+#setup #listen{flex:none;font:700 12px monospace;white-space:nowrap;color:#ffca78;height:34px}
+#setup .field,#setup label{font:700 12px monospace;color:#adc3df;text-transform:uppercase;letter-spacing:1px}
+#setup #routes{display:flex;margin:7px 0 15px}
+#setup #routes button,#setup label{flex:1;min-width:0}
+#setup #raceSelect{display:flex;max-width:none;gap:10px}
+#setup #raceSelect select{display:block;margin-top:7px;width:100%;max-width:none;height:39px;font-size:13px;padding:4px;color:#fff}
+#rule{font:14px/1.35 Arial;min-height:45px;padding:4px 0 10px}
+#setup #launch{width:100%;height:48px;font:italic 900 19px Arial}
+@media(max-width:440px),(max-height:530px){#setup{padding:12px}#setup h2{font-size:22px;margin:2px 0 10px}#setup #crew{gap:4px}#crew button{font-size:14px;padding:0 2px;height:51px}#crew small{font-size:11px}#setup #raceSelect select{font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){#setup[open]{width:min(750px,96vw);display:grid;grid-template-columns:1fr 1fr;column-gap:18px}#setup header,#setup h2,#crew,#demo{grid-column:1}#setup .field,#setup #routes,#setup #raceSelect,#rule{grid-column:2}#setup .field{grid-row:1}#setup #routes{grid-row:2;margin:0 0 6px}#setup #raceSelect{grid-row:3}#rule{grid-row:4;font-size:12px}#setup #launch{grid-column:1/-1;height:38px}}
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./pursuit.js":"./pursuit.js?v=5e20d85adb","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=686968f8b1","./drift.js":"./drift.js?v=7fb74635ab","./coupe.js":"./coupe.js?v=5378dff25b","./aspal.js":"./aspal.js?v=e8650a2503","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=5967faf39e"></script></html>
