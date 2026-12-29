@@ -1,4 +1,4 @@
-import {makeCB} from './cb.js?v=3c4c64a708'
+import {makeCB} from './cb.js?v=a4a9e10348'
 import {garage,models} from './coupe.js'
 import {effects} from './effects.js'
 import {Vector3} from './three.js'
@@ -43,19 +43,60 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   const pc=r.pc
   r.pc=r.channel=null;r.signal='';r.direct=0;r.received=-1
   if(pc){cb.reset();pc.close()}
+  r.started=0;r.pending=null
+ }
+ const resetPrefix='v=0\r\na=x-duo-reset:'
+ function retry(r,manual=false){
+  if(room!==r||!r.allow)return
+  if(!r.guest)r.stale=r.lastAnswer||r.pc?.remoteDescription?.sdp
+  disconnect(r)
+  if(manual)r.failures=0
+  r.retryAt=performance.now()+(manual?0:Math.min(15000,500*2**Math.min(5,r.failures||0)))
+  if(r.guest&&manual){
+   r.oldOffer=r.answerTo
+   r.signal=resetPrefix+crypto.randomUUID()
+  }
+  cb.report(manual?'Ponawiam połączenie P2P…':'Auta przez serwer. Ponawiam P2P…')
+ }
+ by('cbRetry').onclick=()=>{if(room){cb.unlock();retry(room,true)}}
+ function checkLink(r,signal){
+  if(!r.allow)return
+  if(!window.RTCPeerConnection){cb.report('Przeglądarka nie obsługuje WebRTC.');return}
+  if(!r.guest&&signal?.startsWith(resetPrefix)){
+   if(r.resetId!==signal){r.resetId=signal;retry(r,true)}
+   signal=''
+  }
+  if(r.guest&&r.oldOffer&&signal===r.oldOffer)return
+  if(r.guest&&signal)r.oldOffer=''
+  const now=performance.now(),pc=r.pc
+  if(pc&&r.channel?.readyState==='open'){
+   r.failures=0
+   cb.report('Auta połączone P2P. Brak kanału głosu. Odświeżcie obie gry.')
+  }else if(pc&&(!r.pending||now-r.started>25000)&&
+   (pc.connectionState==='failed'||pc.iceConnectionState==='failed'||r.channel?.readyState==='closed'||now-r.started>25000)){
+   retry(r,true)
+   cb.report('Nie udało się połączyć P2P. Sprawdźcie inną sieć. Ponawiam…')
+   return
+  }else if(!r.pending&&now>=(r.retryAt||0)){
+   cb.report(!signal?(r.guest?'Czekam na P2P gospodarza.':'Czekam na odpowiedź P2P partnera.'):'Łączę głos przez P2P…')
+  }
+  if(now>=(r.retryAt||0))negotiate(r,signal)
+
  }
  async function negotiate(r,signal){
   if(!r.allow||!window.RTCPeerConnection||r.pending||room!==r)return
-  if(r.pc?.connectionState==='failed'||r.channel?.readyState==='closed')disconnect(r)
+  if(!r.guest&&signal&&signal===r.stale)signal=''
   if(r.guest&&!signal)return
   if(r.guest&&r.pc&&r.answerTo!==signal)disconnect(r)
   if(r.pc&&(r.guest||!signal||r.pc.remoteDescription||!r.signal))return
-  r.pending=true
+  const attempt=r.pending={}
   try{
    if(r.pc){
+    r.lastAnswer=signal
     await r.pc.setRemoteDescription({type:'answer',sdp:signal})
     return
    }
+   r.started=performance.now()
    const pc=r.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
    function attach(ch){
     if(pc!==r.pc||ch.label!=='aspal')return
@@ -82,12 +123,16 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
    }
    await pc.setLocalDescription(r.guest?await pc.createAnswer():await pc.createOffer())
    if(pc.iceGatheringState!=='complete')await new Promise(done=>{
-    const timeout=setTimeout(done,2800)
+    const timeout=setTimeout(done,5500)
     pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(timeout);done()}}
    })
    if(pc===r.pc)r.signal=pc.localDescription.sdp
-  }catch{if(!r.pc?.remoteDescription)disconnect(r)}
-  finally{r.pending=false}
+  }catch{
+   if(room===r&&r.pending===attempt){
+    r.failures=(r.failures||0)+1
+    retry(r)
+   }
+  }finally{if(r.pending===attempt)r.pending=null}
  }
  function sendPose(r){
   if(r.channel?.readyState!=='open'||r.channel.bufferedAmount>3200)return
@@ -139,9 +184,12 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
     if(room!==r)return
     lastOK=performance.now()
     if(data.profile&&data.pose&&models[data.profile.car]){
-     negotiate(r,data.signal)
+     checkLink(r,data.signal)
      cb.name(data.profile.nick)
-    }else if(!data.profile&&r.pc)disconnect(r)
+    }else if(!data.profile){
+     if(r.pc)disconnect(r)
+     cb.report('Czekam na drugiego kierowcę.')
+    }
     if(r.direct&&lastOK-r.direct<750){wait=4000}
     else if(!data.profile||!data.pose||!models[data.profile.car]||data.age>10000){
      if(!data.profile)disconnect(r)
@@ -162,6 +210,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   }catch(e){
    if(room!==r)return
    if(e.message==='410'){exit();open.onclick();info.textContent='Pokój wygasł. Załóż nowy lub wpisz kod ponownie.';return}
+   cb.report('Brak odpowiedzi serwera. Ponawiam…')
    wait=900
   }
   if(room===r)r.timer=setTimeout(()=>sync(r),wait)
@@ -196,7 +245,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
  }
  function paint(){
   if(!room)return
-  by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2'):'1/2')
+  by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2 SERWER'):'1/2')
   by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam na partnera':other[12]?'Partner na pauzie':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
   if(!shown)return
   g.save()

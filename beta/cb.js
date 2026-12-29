@@ -11,8 +11,11 @@ export function makeCB(duck){
  let pointer=null,key=false,speaking=false,until=0,timer,active=false,allowed=false,rx=true
  const live=()=>pc?.connectionState==='connected'||pc?.iceConnectionState==='connected'||pc?.iceConnectionState==='completed'
  const ready=()=>active&&allowed&&sender&&live()&&sender.transport?.state!=='closed'
+ let reason='Czekam na drugiego kierowcę.'
  function label(msg){
-  status.textContent=msg||(!allowed?'Włącz P2P w menu ONLINE.':!ready()?'CB czeka na połączenie P2P.':pending?'Czekam na zgodę…':mode==='open'?'Mikrofon otwarty':mode==='hold'?'Przytrzymaj MÓW lub T.':'Mikrofon wyłączony')
+  el('cbRetry').hidden=!allowed||!!ready()
+
+  status.textContent=msg||(!allowed?'Włącz P2P w menu ONLINE.':!ready()?reason:pending?'Czekam na zgodę…':mode==='open'?'Mikrofon otwarty':mode==='hold'?'Przytrzymaj MÓW lub T.':'Mikrofon wyłączony')
   for(const [b,type] of [[off,'off'],[open,'open'],[hold,'hold']])b.setAttribute('aria-pressed',String(type===mode))
   open.disabled=hold.disabled=!ready()||pending
   talk.hidden=mode!=='hold'
@@ -113,12 +116,14 @@ export function makeCB(duck){
   }
   peer.addEventListener('connectionstatechange',change)
   peer.addEventListener('iceconnectionstatechange',change)
-  listen();label()
+  try{listen()}catch{source=null}
+  label()
  }
  function pause(){
   active=false;mute();clearInterval(timer);listen();bar.hidden=panel.hidden=true
  }
  function resume(p2p){
+  if(!partner)reason='Czekam na drugiego kierowcę.'
   active=true;allowed=p2p;bar.hidden=false;label();listen()
   clearInterval(timer);timer=setInterval(sample,70)
  }
@@ -146,5 +151,7 @@ export function makeCB(duck){
  window.addEventListener('keyup',e=>{if(e.code==='KeyT'&&key){key=false;gate()}})
  window.addEventListener('blur',release)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()})
- return {attach,reset,resume,pause,unlock,name(n){partner=n},get speaking(){return speaking}}
+ return {attach,reset,resume,pause,unlock,
+  report(message){if(reason!==message){reason=message;if(!ready())label()}},
+  name(n){partner=n},get speaking(){return speaking}}
 }

@@ -1,4 +1,4 @@
-import {online} from './duo.js?v=21d1f43826'
+import {online} from './duo.js?v=849c5d5894'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
