@@ -1,0 +1,205 @@
+import {garage,models} from './coupe.js'
+import {effects} from './effects.js'
+import {Vector3} from './three.js'
+const endpoint='https://dryftem-duo.captivatingbug32.chatgpt.site/duo'
+const by=id=>document.getElementById(id)
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+export function bonus(a,b,d){
+ if(!a[6]||!b[6]||a[12]||b[12]||d>10||d<1.6||Math.abs(wrap(a[2]-b[2]))>.85)return 0
+ const gap=d-1.6
+ return gap<1&&Math.abs(wrap(a[2]-b[2]))<.16&&Math.abs(a[5]-b[5])<.13?8:gap<1?5:gap<3?3:gap<5?2:1.5
+}
+async function request(data){
+ const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),12000)
+ try{
+  const res=await fetch(endpoint,{method:'POST',body:JSON.stringify(data),signal:cancel.signal,credentials:'omit',cache:'no-store',keepalive:data.action==='leave'})
+  if(!res.ok)throw Error(String(res.status))
+  return await res.json()
+ }finally{clearTimeout(timer)}
+}
+export function online(scene,g,camera,profile,start,exit,cpu){
+ const menu=by('duoDialog'),nick=by('duoNick'),pin=by('duoCode'),info=by('duoMessage'),open=by('duoOpen')
+ const buttons=[by('duoCreate'),by('duoJoin')]
+ const choose=garage(true),q=new Vector3()
+ let room=null,epoch=0,latest,other,remote,vehicle,smoke,lastUpdate,lastOK,stamp,score=0,mult=0,roll=0,shown=false,pose,modelKey
+ const busy=b=>buttons.forEach(el=>el.disabled=b)
+ open.onclick=()=>{
+  by('duoCar').textContent=models[profile().car].name+' · Twój tuning'
+  info.textContent=cpu?'Do jazdy online włącz WebGL.':'Wybierz auto w menu przed połączeniem.'
+  busy(cpu);menu.showModal()
+ }
+ menu.onclose=()=>{epoch++}
+ by('duoCancel').onclick=()=>menu.close()
+ pin.oninput=()=>pin.value=pin.value.replace(/\D/g,'').slice(0,6)
+ function hide(){
+  shown=false
+  if(vehicle)vehicle.visible=false
+  smoke?.reset()
+ }
+ // Only a data channel. No microphone, camera, media tracks or permissions.
+ function disconnect(r){
+  const pc=r.pc
+  r.pc=r.channel=null;r.signal='';r.direct=0;r.received=-1
+  if(pc)pc.close()
+ }
+ async function negotiate(r,signal){
+  if(!r.allow||!window.RTCPeerConnection||r.pending||room!==r)return
+  if(r.pc?.connectionState==='failed'||r.channel?.readyState==='closed')disconnect(r)
+  if(r.guest&&!signal)return
+  if(r.guest&&r.pc&&r.answerTo!==signal)disconnect(r)
+  if(r.pc&&(r.guest||!signal||r.pc.remoteDescription||!r.signal))return
+  r.pending=true
+  try{
+   if(r.pc){
+    await r.pc.setRemoteDescription({type:'answer',sdp:signal})
+    return
+   }
+   const pc=r.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
+   function attach(ch){
+    if(pc!==r.pc||ch.label!=='aspal')return
+    r.channel=ch
+    ch.onmessage=e=>{
+     if(room!==r||pc!==r.pc||!remote||typeof e.data!=='string'||e.data.length>700)return
+     try{
+      const [seq,p]=JSON.parse(e.data)
+      if(!Number.isSafeInteger(seq)||seq<=r.received||!Array.isArray(p)||p.length!==13||!p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return
+      r.received=seq;other=p;lastUpdate=r.direct=performance.now();r.delay=.03
+     }catch{}
+    }
+   }
+   r.received=-1
+   if(r.guest){
+    r.answerTo=signal
+    pc.ondatachannel=e=>attach(e.channel)
+    await pc.setRemoteDescription({type:'offer',sdp:signal})
+   }else attach(pc.createDataChannel('aspal',{ordered:false,maxRetransmits:0}))
+   await pc.setLocalDescription(r.guest?await pc.createAnswer():await pc.createOffer())
+   if(pc.iceGatheringState!=='complete')await new Promise(done=>{
+    const timeout=setTimeout(done,2800)
+    pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(timeout);done()}}
+   })
+   if(pc===r.pc)r.signal=pc.localDescription.sdp
+  }catch{if(!r.pc?.remoteDescription)disconnect(r)}
+  finally{r.pending=false}
+ }
+ function sendPose(r){
+  if(r.channel?.readyState!=='open'||r.channel.bufferedAmount>3200)return
+  const now=performance.now()
+  if(now-(r.sent||0)<45)return
+  r.sent=now
+  try{r.channel.send(JSON.stringify([++r.seq,latest]))}catch{}
+ }
+ function leave(){
+  if(!room)return
+  const old=room;room=null
+  clearTimeout(old.timer)
+  disconnect(old)
+  request({code:old.code,key:old.key,guest:old.guest,action:'leave'}).catch(()=>{})
+  hide();other=remote=latest=stamp=null;score=mult=0
+ }
+ async function enter(guest){
+  const name=nick.value.trim()
+  if(!/[\p{L}\p{N}]/u.test(name)){info.textContent='Wpisz nick z literą lub cyfrą.';nick.focus();return}
+  if(guest&&pin.value.length!==6){info.textContent='Podaj 6 cyfr od kolegi.';pin.focus();return}
+  const id=++epoch,key=crypto.randomUUID()
+  busy(true);info.textContent='Łączenie z ASPAL-em…'
+  try{
+   const {car,setup:s}=profile()
+   const profileData={nick:name,car,paint:s.paint,rim:s.rim,sticker:s.sticker,height:s.height,rhd:s.rhd,pipe:s.pipe}
+   const r=await request({action:guest?'join':'create',profile:profileData,code:pin.value,key})
+   const next={guest,code:r.code,key,allow:by('duoDirect').checked,seq:0}
+   if(id!==epoch||!menu.open){request({...next,action:'leave'}).catch(()=>{});return}
+   menu.close()
+   start(guest,()=>{room=next})
+   lastOK=performance.now()
+   next.timer=setTimeout(()=>sync(next),70)
+  }catch(e){
+   if(id!==epoch)return
+   info.textContent=e.message==='409'?'Pokój pełny lub nieaktywny. Sprawdź kod.':'Nie udało się połączyć. Spróbuj ponownie.'
+   busy(false)
+  }
+ }
+ buttons[0].onclick=()=>enter(false)
+ buttons[1].onclick=()=>enter(true)
+ async function sync(r){
+  if(room!==r)return
+  let wait=140
+  const sent=performance.now()
+  try{
+   if(latest&&!document.hidden){
+    const data=await request({action:'sync',guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal})
+    if(room!==r)return
+    lastOK=performance.now()
+    if(data.profile&&data.pose&&models[data.profile.car])negotiate(r,data.signal)
+    if(r.direct&&lastOK-r.direct<750){wait=4000}
+    else if(!data.profile||!data.pose||!models[data.profile.car]||data.age>10000){
+     if(!data.profile)disconnect(r)
+     other=null;remote=null;hide();wait=data.profile?380:750
+    }else if(stamp!==data.stamp){
+     const key=JSON.stringify(data.profile)
+     if(key!==modelKey){
+      if(vehicle)scene.remove(vehicle)
+      vehicle=choose(data.profile.car,false);scene.add(vehicle);vehicle.visible=false
+      modelKey=key;remote=null
+     }
+     if(!remote)remote=data.profile
+     stamp=data.stamp;other=data.pose;lastUpdate=lastOK
+     r.grace=Math.min(8,(lastOK-sent)/1000+1);r.delay=Math.min(.25,(data.age+(lastOK-sent)/2)/1000)
+    }
+    wait=Math.max(15,wait-(lastOK-sent))
+   }else wait=500
+  }catch(e){
+   if(room!==r)return
+   if(e.message==='410'){exit();open.onclick();info.textContent='Pokój wygasł. Załóż nowy lub wpisz kod ponownie.';return}
+   wait=900
+  }
+  if(room===r)r.timer=setTimeout(()=>sync(r),wait)
+ }
+ function update(local,dt,quality){
+  if(!room)return
+  latest=local;sendPose(room)
+  const now=performance.now(),age=(now-lastUpdate)/1000
+  mult=0
+  if(!other||age>Math.max(1.3,room.grace||0)||local[12]){if(shown)hide();return}
+  const [x,z,yaw,speed,steering,slip,drift,brake,high,reverse,smoking,wheel,paused]=other
+  const lead=paused?0:Math.min(.32,age+room.delay)*speed*(reverse?-1:1)
+  const X=x+Math.sin(yaw-slip)*lead,Z=z-Math.cos(yaw-slip)*lead
+  const p=vehicle.position
+  const mix=!shown||Math.hypot(X-p.x,Z-p.z)>12?1:1-Math.exp(-dt*17)
+  p.x+=(X-p.x)*mix;p.z+=(Z-p.z)*mix
+  vehicle.rotation.y+=wrap(-yaw-vehicle.rotation.y)*mix
+  pose=[p.x,0,p.z,-vehicle.rotation.y]
+  shown=vehicle.visible=true
+  roll+=paused?0:speed*dt*3*(reverse?-1:1)
+  const motion={setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:[wheel,wheel,0,0],brake,speed,slip,drifting:!!smoking&&!paused,lock:0,circle:0}
+  vehicle.userData.update(motion,brake,true)
+  vehicle.userData.lights(!!high)
+  smoke??=effects(scene,g,camera,false)
+  smoke.update(dt,pose,motion,quality,false,false)
+  const d=Math.hypot(p.x-local[0],p.z-local[1])
+  room.distance=Math.round(d)
+  if(age<.55&&!paused){
+   mult=bonus(local,other,d)
+   score+=Math.min(.1,dt)*100*mult
+  }
+ }
+ function paint(){
+  if(!room)return
+  by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2'):'1/2')
+  by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam na partnera':other[12]?'Partner na pauzie':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
+  if(!shown)return
+  g.save()
+  smoke.paint(pose,{brake:other[7],reverse:other[9]},null,'default',false,-1,0,remote.car,false,false)
+  q.set(pose[0],2.18,pose[2]).project(camera)
+  if(q.z>-1&&q.z<1&&Math.abs(q.x)<1&&Math.abs(q.y)<1){
+   const {width:w,height:h}=g.canvas,x=(q.x+1)*w/2,y=(1-q.y)*h/2
+   const size=Math.max(12,Math.min(w,h)*.029)
+   g.font='bold '+size+'px Arial';g.textAlign='center'
+   const span=g.measureText(remote.nick).width+size
+   g.fillStyle='#061320e8';g.fillRect(x-span/2,y-size*1.14,span,size*1.55)
+   g.fillStyle=mult?'#ffbf57':'#7bffcf';g.fillText(remote.nick,x,y)
+  }
+  g.restore()
+ }
+ return {get active(){return !!room},leave,update,paint,pause(){if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
+}
