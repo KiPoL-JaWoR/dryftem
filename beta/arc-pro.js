@@ -1,4 +1,4 @@
-import {arcSteer} from './arc-assist.js?v=a3b742052a'
+import {arcSteer,transfer} from './arc-assist.js?v=4e50392dc5'
 // SI units. Body axes forward/right, positive yaw right. Mesh order FL, RL, FR, RR.
 const { abs, sign, min, max, sin, cos, tan, atan2, exp, hypot, PI } = Math
 const clip = (x, l, h) => max(l, min(h, x))
@@ -109,7 +109,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   const range = 0.135 + 0.68 / (1 + (v / 11) ** 2)
   const request = input * rack * (range + (input * beta < 0 ? min(0.65, abs(beta)) : 0))
   // Let the driver carry a larger angle under power. On lift the original
-  // countersteer returns. Only steer the front wheels, never inject yaw.
+  // countersteer returns. The transfer assist runs only during a side change.
   const powered = !open && !hand && !brake ? c.gas * clip(c.spin, 0, 1) : 0
   const counter =
     atan2(w + a * r, max(u, 3)) + clip(0.25 * (input - r) + 0.14 * (input * (1 + 1.25 * powered * (dry ? clip((scale - 0.5) * 2, 0, 1) : 0)) - beta), -0.28, 0.28)
@@ -117,6 +117,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   let target = request + (counter - request) * help + sat * (1 - help)
   if(assist&&!tight&&!open)target=arcSteer(c,target,input,a,true)
   c.steering = follow(c.steering, clip(target, c.setup?.angle ? -1 : -.84, c.setup?.angle ? 1 : .84), 10 * rack + help * 15, h)
+  if(assist&&!tight)c.steering=transfer(c,c.steering,h,input)
   const tangent = tan(c.steering)
   const cg = height + (c.setup?.height || 0)/100
   const frontLoad = m * clip(9.81 * front - (cg * c.ax) / L, 1.8, 8.1)
@@ -164,7 +165,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   c.align = align
   c.ax = follow(c.ax, Fx / m, 10, h)
   c.ay = follow(c.ay, Fy / m, 13, h)
-  c.yaw = r + (moment / inertia - 0.23 * r) * h
+  c.yaw += (moment / inertia - 0.23 * r) * h
   const du = u + (Fx * h) / m,
     dw = w + (Fy * h) / m
   c.speed = max(0, hypot(du, dw) - (0.17 + 0.00051 * v * v) * h)

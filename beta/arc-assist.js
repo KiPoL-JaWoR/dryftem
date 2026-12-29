@@ -12,3 +12,21 @@ export function arcSteer(c,request,input,a,pro){
  const bite=dir*(pro?.046:.072)+clamp((yawGoal-r)*(pro?.115:.165),-.22,.22)
  return request+weight*(flow+bite-request)
 }
+
+// When the tail crosses over, let the rack follow the velocity through zero
+// instead of holding the previous turn until the new slide is established.
+export function transfer(c,wheel,h,input){
+ const b=c.slip,d=Math.abs(b)
+ if(c.reverse||c.speed<6||d>1.45){c.swing=0;c.transferTime=0;return wheel}
+ if(d>.17&&input*b<-.105)c.swing=Math.sign(input)
+ if(!input||c.swing*input<0||b*c.swing>.24)c.swing=0
+ if(c.swing&&d>.15&&c.swing*b<0)c.transferTime=.62
+ else c.transferTime=Math.max(0,(c.transferTime||0)-h)
+ if(!c.transferTime)return wheel
+ const t=Math.max(0,Math.min(1,(.25-d)/.13))
+ if(c.swing&&input*c.swing>0&&c.gas>.3){
+  const wanted=c.swing*(1.25+Math.abs(input)*.35)
+  c.yaw+=(wanted-c.yaw)*(1-Math.exp(-h*8*t*Math.abs(input)))
+ }
+ return wheel+(-b-wheel)*t*t*(3-2*t)
+}

@@ -7,10 +7,12 @@ function ramp(x,a,b){
 const views=new WeakMap()
 export function wheelView(car,pro){
  const slip=Math.abs(car.slip)
- if(car.reverse||car.speed<=1.5||slip<=.065||slip>=2.25)return car
+ // During a transition follow lateral travel even through the dead zone.
+ const crossing=ramp(car.transferTime||0,0,.15)
+ if(car.reverse||car.speed<=1.5||(!crossing&&slip<=.045)||slip>=2.25)return car
  // Don't fight the normal slip of a bicycle-model turn at parking speed.
  const moving=ramp(car.speed,3,6)
- const sideways=ramp(slip,.065,.16)
+ const sideways=Math.max(crossing,ramp(slip,.045,.155))
  const donut=ramp(slip,.35,.64)*ramp(car.speed,1.5,3)
  const weight=Math.max(moving*sideways,donut)*(1-ramp(slip,1.63,2.25))
  if(!weight)return car

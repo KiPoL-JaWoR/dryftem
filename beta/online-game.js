@@ -1,4 +1,4 @@
-import {wheelView as visualCounter} from './countersteer.js?v=622023ac16'
+import {wheelView} from './countersteer.js?v=8632402585'
 import {online} from './duo.js?v=cfa298de23'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
@@ -28,10 +28,6 @@ try{best=+localStorage.beta_dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 let route='original',lapKey='aspalOriginalLap'
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
-// Show the simulated rack during an assisted slide, also in replays and Duo.
-function wheelView(car,pro){
- return assist&&car.speed>=6&&car.circle<.2?car:visualCounter(car,pro)
-}
 let carState=chassis(),assist=true,laps=0,accumulator=0
 const aid=$('#assist')
 try{assist=localStorage.beta_dryftemAssist!=='off'}catch{}

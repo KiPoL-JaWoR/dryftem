@@ -1,6 +1,6 @@
-import {arcSteer} from './arc-assist.js?v=a3b742052a'
+import {arcSteer,transfer} from './arc-assist.js?v=4e50392dc5'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate} from './arc-pro.js?v=18b42a07a0'
+import {simulate} from './arc-pro.js?v=44ee74248d'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -73,6 +73,8 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(assist)wheel=arcSteer(c,wheel,input,a,false)
  wheel+=(input*.57-wheel)*c.circle
  c.steering=mix(c.steering,limit(wheel,s.angle?-.92:-.69,s.angle?.92:.69),((opposite||!input?12:7.6)+correction*19)*tune.rack,h)
+ if(assist&&c.circle<.2)c.steering=transfer(c,c.steering,h,input)
+ r=c.yaw
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
  const slipF=steer-atan2(side+a*r,longitudinal),slipR=-atan2(side-b*r,longitudinal)
  const drive=c.gas*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*limit((abs(beta)-.65)*4,0,1):1)
