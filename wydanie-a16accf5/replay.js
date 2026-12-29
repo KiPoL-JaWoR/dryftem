@@ -1,0 +1,225 @@
+const $=id=>document.getElementById(id)
+const turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a))
+export function interpolate(a,b,time){
+ const k=b.time===a.time?0:(time-a.time)/(b.time-a.time),p={...a,time}
+ for(const key of ['X','Z','speed','steering','slip','z','x'])p[key]+=k*(b[key]-a[key])
+ for(const key of ['yaw','bearing'])p[key]=turn(a[key],b[key],k)
+ p.roll=a.roll.map((r,i)=>turn(r,b.roll[i],k))
+ p.wheelAngles=a.wheelAngles.map((r,i)=>r+k*(b.wheelAngles[i]-r))
+ return p
+}
+// Place fixed tripods along the driven line. Cut halfway between stations.
+export function tripods(frames){
+ const stations=[]
+ let length=0,last=frames[0]
+ for(const p of frames){
+  length+=Math.hypot(p.X-last.X,p.Z-last.Z)
+  last=p
+  if(!stations.length||length>=32){
+   const side=stations.length%2?-11:11
+   stations.push({X:p.X+side*Math.cos(p.bearing),Z:p.Z+side*Math.sin(p.bearing),time:p.time})
+   length=0
+  }
+  p.station=stations.length-1
+  p.distance=length
+ }
+ for(const p of frames)if(p.distance>16&&stations[p.station+1])p.station++
+ return stations
+}
+export function cameraShot(cam,p,stations,view,vertical){
+ let x=p.X,y=.64,z=p.Z
+ cam.rotation.order='YXZ'
+ if(view==='track'){
+  const s=stations[p.station]
+  cam.position.set(s.X,2.2,s.Z)
+  cam.fov=360/Math.PI*Math.atan((vertical?5.8:2.7)/Math.hypot(x-s.X,z-s.Z,1.56))
+ }else{
+  const wheel=view==='wheel',a=wheel?p.yaw:p.bearing
+  const side=wheel?-1.57:4,back=wheel?2.75:7.6,c=Math.cos(a),s=Math.sin(a)
+  cam.position.set(x+side*c-back*s,wheel?.49:9,z+side*s+back*c)
+  if(wheel){
+   x-=.66*c+1.05*s;z+=1.05*c-.66*s;y=.47
+   cam.fov=vertical?89:57
+  }else cam.fov=vertical?62:42
+ }
+ cam.aspect=vertical?9/16:16/9
+ cam.lookAt(x,y,z)
+ cam.updateProjectionMatrix()
+ cam.updateMatrixWorld()
+}
+export function replay(draw,restore,audio){
+ const panel=$('cinema'),canvas=$('take'),ctx=canvas.getContext('2d'),seek=$('timeline'),play=$('rpPlay')
+ const portrait=$('portrait'),save=$('rpSave'),link=$('rpLink'),note=$('rpNote'),speed=$('rpRate')
+ let frames=[],stations=[],time=0,start=0,end=0,cursor=0,playing=false,vertical=false,view='drone',job=null,dirty=true
+ let clip=null,source=null,baseTime=0,baseCursor=0,rate=1,waiting=0
+ function silence(){
+  if(!source)return
+  source.stop();source.disconnect();source=null
+ }
+ function listen(){
+  silence()
+  if(!playing||!clip||cursor>=end)return
+  const ac=audio.ctx
+  if(ac.state!=='running')ac.resume().catch(()=>{})
+  const node=ac.createBufferSource()
+  node.buffer=clip
+  rate=Number(speed.value)
+  node.playbackRate.value=rate
+  node.connect(ac.destination)
+  if(job?.sink)node.connect(job.sink)
+  baseCursor=cursor;baseTime=ac.currentTime
+  node.start(baseTime,cursor-start)
+  source=node;waiting=0
+ }
+ const buttons=[...panel.querySelectorAll('[data-shot]')]
+ function reset(){
+  silence();clip=null;audio?.reset()
+  frames=[];time=0;cursor=0
+  $('rpOpen').hidden=$('rpFinish').hidden=true
+ }
+ function sample(p){
+  p.time=time++/60
+  frames.push(p)
+  if(frames.length>1801)frames.shift()
+  if(frames.length===2)$('rpOpen').hidden=$('rpFinish').hidden=false
+ }
+ function run(on){
+  playing=on;listen()
+  play.textContent=on?'Ⅱ Pauza':'▶ Odtwórz'
+ }
+ function position(value){
+  cursor=Math.min(end,Math.max(start,value))
+  seek.value=cursor-start
+  $('rpTime').textContent=(cursor-start).toFixed(1)+' / '+(end-start).toFixed(1)+' s'
+  dirty=true
+ }
+ function open(){
+  if(frames.length<2)return
+  stations=tripods(frames)
+  start=frames[0].time;end=frames.at(-1).time
+  seek.max=end-start
+  clip=audio?.snapshot(start,end)
+  position(start);panel.showModal();run(true)
+  note.textContent=clip?'Dźwięk z przejazdu':'Brak dźwięku z jazdy · eksport bez audio'
+ }
+ $('rpOpen').onclick=$('rpFinish').onclick=open
+ $('rpClose').onclick=()=>panel.close()
+ panel.onclose=()=>{
+  run(false);stop(true);clip=null;clearLink();restore()
+ }
+ function clearLink(){
+  if(link.href)URL.revokeObjectURL(link.href)
+  link.removeAttribute('href');link.hidden=true
+ }
+ for(const btn of buttons)btn.onclick=()=>{
+  view=btn.dataset.shot
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b===btn))
+  dirty=true
+ }
+ speed.onchange=listen
+ play.onclick=()=>{if(cursor>=end)position(start);run(!playing)}
+ seek.oninput=()=>{run(false);position(start+Number(seek.value))}
+ function format(on){
+  vertical=on
+  portrait.setAttribute('aria-pressed',String(on))
+  canvas.width=on?720:1280;canvas.height=on?1280:720;dirty=true
+ }
+ portrait.onclick=()=>format(!vertical)
+ function paint(){
+  const i=Math.max(0,Math.min(frames.length-2,Math.floor((cursor-start)*60)))
+  const p=interpolate(frames[i],frames[i+1],cursor)
+  draw(ctx,p,cam=>cameraShot(cam,p,stations,view,vertical),frames,i)
+  const w=canvas.width,h=canvas.height
+  const fade=ctx.createLinearGradient(0,0,0,h)
+  fade.addColorStop(0,'#030913af');fade.addColorStop(.21,'#03091300')
+  fade.addColorStop(.76,'#03091300');fade.addColorStop(1,'#030913cb')
+  ctx.fillStyle=fade;ctx.fillRect(0,0,w,h)
+  ctx.font='italic 1000 46px Arial';ctx.fillStyle='#ffba43';ctx.fillText('#',38,76)
+  ctx.fillStyle='white';ctx.fillText('DRYFTEM',64,76)
+  ctx.font='bold 22px Arial';ctx.fillText(p.title,42,110,w-88)
+  ctx.fillStyle='#ffba43';ctx.fillRect(42,h-94,6,56)
+  ctx.font='italic bold 34px Arial';ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' KM/H',63,h-68)
+  ctx.fillStyle='white';ctx.font='bold 20px Arial';ctx.fillText(p.car,63,h-38,w-100)
+  dirty=false
+ }
+ function lock(on){
+  for(const b of [portrait,play,speed,seek])b.disabled=on
+  save.textContent=on?'■ Zakończ':'Nagraj 9:16'
+ }
+ function stop(discard=false){
+  if(!job)return
+  const j=job
+  j.discard||=discard
+  if(j.rec.state!=='inactive')j.rec.stop()
+  if(discard){job=null;lock(false);j.stream.getTracks().forEach(t=>t.stop())}
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&panel.open){run(false);stop()}
+ })
+ save.onclick=()=>{
+  if(job){run(false);stop();return}
+  run(false);clearLink()
+  let stream
+  try{
+   if(!canvas.captureStream||!window.MediaRecorder)throw Error()
+   format(true);position(start);paint()
+   stream=canvas.captureStream(30)
+   let sink=null
+   if(clip){
+    sink=audio.ctx.createMediaStreamDestination()
+    const track=sink.stream.getAudioTracks()[0]
+    if(!track||track.readyState==='ended')throw Error()
+    stream.addTrack(track)
+   }
+   const types=clip?
+    ['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/webm;codecs=vp8,opus','video/mp4','video/webm']:
+    ['video/mp4','video/webm']
+   let rec
+   for(const mimeType of [...types,'']){
+    try{
+     if(mimeType&&MediaRecorder.isTypeSupported&&!MediaRecorder.isTypeSupported(mimeType))continue
+     rec=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:5500000,...(clip?{audioBitsPerSecond:128000}:{})})
+     rec.start()
+     break
+    }catch{rec=null}
+   }
+   if(!rec)throw Error()
+   const chunks=[],j=job={rec,stream,sink}
+   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+   rec.onerror=()=>{j.failed=true}
+   rec.onstop=()=>{
+    stream.getTracks().forEach(t=>t.stop())
+    if(job!==j)return
+    job=null;lock(false);run(false)
+    if(!chunks.length||j.failed){note.textContent='Nie udało się zapisać filmu';return}
+    const mimeType=chunks[0].type||rec.mimeType||'video/webm'
+    const ext=mimeType.includes('mp4')?'mp4':'webm'
+    link.download='DRYFTEM-'+Date.now()+'.'+ext
+    link.href=URL.createObjectURL(new Blob(chunks,{type:mimeType.split(';')[0]}))
+    link.textContent='Pobierz '+ext.toUpperCase();link.hidden=false
+    note.textContent='720 × 1280 · '+(sink?'z dźwiękiem':'bez audio')
+   }
+   lock(true);run(true);dirty=true
+   note.textContent=sink?'● Nagrywanie z dźwiękiem':'● Nagrywanie bez audio'
+  }catch{
+   run(false);stop(true);stream?.getTracks().forEach(t=>t.stop());job=null;lock(false)
+   note.textContent='Nagrywanie niedostępne w tej przeglądarce'
+  }
+ }
+ return {reset,sample,
+  driving(on){audio?.driving(on,frames.at(-1)?.time||0)},
+  sync(){audio?.sync(frames.at(-1)?.time||0)},
+  tick(dt){
+  if(!panel.open)return false
+  if(playing){
+   if(source&&audio.ctx.state==='running'){waiting=0;position(baseCursor+(audio.ctx.currentTime-baseTime)*rate)}
+   else if(!source)position(cursor+dt*Number(speed.value))
+   else if((waiting+=dt)>1.5||audio.ctx.state==='closed'||audio.ctx.state==='interrupted'){
+    run(false);stop();note.textContent='Dźwięk przerwany. Wznów odtwarzanie.'
+   }
+  }
+  if(dirty)paint()
+  if(cursor>=end&&playing){run(false);stop()}
+  return true
+ }}
+}
