@@ -40,27 +40,53 @@ export function dynamics(c,s,base,build){
   thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(s.lsd?1.1:1)},
   {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
 }
-export function install(dialog,id,name,base,build,apply){
+export function install(dialog,id,name,base,build,apply,preview){
  const s={...settings(id)}
  const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
  const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output> ${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
  const select=(k,title,opts)=>`<label>${title}<select name="${k}"><option value="">Seria</option>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`
- dialog.innerHTML=`<form><header><small>CLASSIC CUSTOMS GARAGE</small><button type="button" aria-label="Anuluj">×</button></header>
- <h2>${name}</h2><strong></strong><p></p><section>
- ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
- ${slider('pressure','Tył · ciśnienie',1.6,3,.1,'bar')}${slider('spring','Sztywność tyłu',-2,2,1,'')}${slider('height','Wysokość',-5,2,1,'cm')}
- </section><h3>Kabina · <span id="ccSide"></span></h3><section>
- ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
- <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
- </section><h3>Wygląd</h3><section>
+ dialog.innerHTML=`<form><header><small>CLASSIC CUSTOMS GARAGE  /  3D</small><button type="button" aria-label="Anuluj">×</button></header>
+ <div class="ccStage">
+ <div class="ccScreen">
+ <div class="ccZoom"><button type="button" data-zoom="1.17" aria-label="Przybliż">+</button><button type="button" data-zoom=".855" aria-label="Oddal">−</button></div>
+ <div class="ccHint">Przeciągnij, aby obrócić · Zbliż dwoma palcami</div>
+ </div>
+ <div class="ccViews">${[['all','Auto'],['side','Bok'],['back','Tył'],['cut','Podwozie'],['engine','Silnik']].map(([key,title])=>`<button type="button" data-view="${key}">${title}</button>`).join('')}</div>
+ <div class="ccCaption"></div>
+ </div>
+ <div class="ccOptions"><h2>${name}</h2><strong></strong><p></p>
+ <nav>${['Wygląd','Mechanika','Kabina','Efekty'].map((title,i)=>`<button type="button" data-panel="${i}">${title}</button>`).join('')}</nav>
+ <div class="ccScroll">
+ <div data-page="0"><section>
  ${select('paint','Lakier',[['#e64415','Lawa'],['#253bea','Kobalt'],['#e9edf4','Perła'],['#16191d','Grafit'],['#95ca19','Limonka']])}
  ${select('rim','Felgi',[['#d49335','Złote'],['#f7f8ff','Białe'],['#34353b','Grafitowe']])}
  ${select('sticker','Naklejka',['#DRYFTEM','ASPAL','BOKIEM!','CCG'].map(v=>[v,v]))}
  ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
- <h3>Symulacja i efekty</h3><section>${items([['wear','Zużycie','Opony i silnik · nowy komplet na starcie'],['smoke','Dym z opon','Zależny od jakości grafiki'],['flame','Ogień i strzały','Przy odjęciu gazu'],['shake','Drgania kamery','Wysokie obroty']])}</section>
- <footer><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`
+ </div>
+ <div data-page="1"><section>
+ ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
+ ${slider('pressure','Tył · ciśnienie',1.6,3,.1,'bar')}${slider('spring','Sztywność tyłu',-2,2,1,'')}${slider('height','Wysokość',-5,2,1,'cm')}
+ </section></div>
+ <div data-page="2"><h3>Kabina · <span id="ccSide"></span></h3><section>
+ ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
+ <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
+ </section></div>
+ <div data-page="3"><section>${items([['wear','Zużycie','Opony i silnik · nowy komplet na starcie'],['smoke','Dym z opon','Zależny od jakości grafiki'],['flame','Ogień i strzały','Przy odjęciu gazu'],['shake','Drgania kamery','Wysokie obroty']])}</section>
+</div>
+ </div></div>
+ <footer><button type="button" id="ccCancel">Anuluj</button><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`
  const f=dialog.querySelector('form')
- function update(){
+ const display=preview(dialog,id)
+ const pages=f.querySelectorAll('[data-page]'),tabs=f.querySelectorAll('[data-panel]')
+ function page(n){
+  pages.forEach((el,i)=>el.hidden=i!==n)
+  tabs.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)))
+  f.querySelector('.ccScroll').scrollTop=0
+ }
+ tabs.forEach((el,i)=>el.onclick=()=>page(i))
+ page(0)
+ function update(field){
+  display(s,field)
   f.querySelector('#ccSide').textContent=s.rhd?'prawa strona':'lewa strona'
   const stats=spec(s,base,build)
   f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg'
@@ -69,10 +95,10 @@ export function install(dialog,id,name,base,build,apply){
  }
  function fill(){
   for(const k in s){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=s[k];else el.value=s[k]}
-  update()
+  update("reset")
  }
- f.oninput=({target:e})=>{s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;update()}
- f.querySelector('header button').onclick=()=>dialog.close()
+ f.oninput=({target:e})=>{s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;update(e.name)}
+ f.querySelector('#ccCancel').onclick=f.querySelector('header button').onclick=()=>dialog.close()
  f.querySelector('#ccReset').onclick=()=>{Object.assign(s,stock);fill();dialog.scrollTop=0}
  f.onsubmit=e=>{
   e.preventDefault();cache.set(id,s)

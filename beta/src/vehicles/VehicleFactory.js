@@ -73,6 +73,7 @@ export class VehicleFactory {
         `)
       }
     }
+    const shiftShader=paint.onBeforeCompile
     const silver = mats.createRim(model.turbo ? 0x959daa : 0xd5dae1),
       trim = mats.material({ color: 0x242731, roughness: 0.43 })
     const rotor = mats.createBrakeDisc(),
@@ -480,6 +481,12 @@ export class VehicleFactory {
     function style(s){
       if(!s||s===previous)return
       previous=s
+      if(model.chameleon&&paint.userData.chameleon!==!s.paint){
+        paint.userData.chameleon=!s.paint
+        paint.onBeforeCompile=s.paint?()=>{}:shiftShader
+        paint.customProgramCacheKey=()=>s.paint?'ccg-solid':'e36-shift-v1'
+        paint.needsUpdate=true
+      }
       paint.color.set(s.paint||model.paintConfig.color)
       rim.color.copy(silver.color)
       if(s.rim)rim.color.set(s.rim)

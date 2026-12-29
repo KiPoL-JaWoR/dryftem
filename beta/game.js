@@ -1,3 +1,4 @@
+import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
@@ -105,7 +106,7 @@ function refreshPower(){
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const s=settings(activeCar),stats=spec(s,tunes[activeCar],tune)
- $('#customize').textContent='⚙  Classic Customs Garage  ·  '+stats.hp+' KM'+(modified(s)?'  /  trening':'')
+ $('#customize').textContent='⚙  Classic Customs Garage 3D  ·  '+stats.hp+' KM'+(modified(s)?'  /  trening':'')
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
  $('#warpPower').hidden=!golf
@@ -124,7 +125,7 @@ for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
 }
 $('#customize').onclick=()=>install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record()
-})
+},(dialog,id)=>showroom(dialog,id,drawFallbackCar))
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
@@ -724,7 +725,7 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- if(!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
+ if(!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
 }
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
@@ -811,7 +812,7 @@ function software(){
  }
  return {setSize(w,h){b.width=w;b.height=h},render:renderCPU,cpu:true}
 }
-function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
+function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false,preview=false){
  if(!police){
  if(trackMode){let [X,,Z,yaw]=lot||lane(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
@@ -820,10 +821,10 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false){
  car.updateMatrixWorld();cam.updateMatrixWorld()
  let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
  const eye=car.worldToLocal(cam.position.clone())
- car.traverse(o=>{
+ car.traverseVisible(o=>{
  if(!o.isMesh)return
  if(o.material.map&&eye.clone().sub(o.position).applyQuaternion(o.quaternion.clone().invert()).z<0)return
- const wheel=o.parent!==car
+ const wheel=preview?o.parent.userData.showWheel:o.parent!==car
  if(wheel&&Math.abs(eye.x)<.96&&o.parent.position.z*eye.z<0)return
  if(wheel&&Math.abs(eye.x)>1.05&&o.parent.position.x*eye.x<0)return
  const nearWheel=wheel&&Math.sign(o.parent.position.x)*eye.x>1.05
