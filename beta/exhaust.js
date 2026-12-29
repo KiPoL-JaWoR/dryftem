@@ -35,11 +35,28 @@ export function makeCut(ctx,osc,output){
  }
  const loop=ctx.createBufferSource();loop.buffer=b;loop.loop=true
  loop.connect(depth);loop.start()
+ // Low-frequency pipe resonance and the uneven return of combustion
+ // after each cut. Use the same audio clock as the pitch envelope.
+ const bark=ctx.createBuffer(1,n*8,ctx.sampleRate),wave=bark.getChannelData(0)
+ let low=0,mid=0
+ for(let i=0;i<wave.length;i++){
+  const phase=(i%n)/n,x=Math.max(0,phase-.395)*.126,cycle=Math.floor(i/n)
+  const noise=Math.random()*2-1
+  low+=.032*(noise-low);mid+=.19*(noise-mid)
+  const p=2*Math.PI*((96+cycle%3*9)*x+1.6*(1-Math.exp(-x*165)))
+  const env=Math.min(1,x*1300,(1-phase)*16)*Math.exp(-x*26)
+  wave[i]=env*Math.tanh((low*3.1+mid*.54+Math.sin(p)*.52+Math.sin(2.2*p)*.2)*1.6)
+ }
+ const pipe=ctx.createBufferSource(),volume=ctx.createGain()
+ pipe.buffer=bark;pipe.loop=true;
+ volume.gain.value=0
+ pipe.connect(volume);volume.connect(output);pipe.start()
  let active=false
  return {gate,set(on,eight=false){
   if(on===active)return
   active=on
-  loop.playbackRate.value=eight?.88:1
+  pipe.playbackRate.value=loop.playbackRate.value=eight?.88:1
+  volume.gain.setTargetAtTime(on?.135:0,ctx.currentTime,.009)
   depth.gain.setTargetAtTime(on?1:0,ctx.currentTime,.007)
  }}
 }

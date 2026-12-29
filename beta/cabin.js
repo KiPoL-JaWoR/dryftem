@@ -1,4 +1,4 @@
-import {revs} from './exhaust.js?v=dc7cf0004a'
+import {revs} from './exhaust.js?v=14f962b3ba'
 // The driver's view is composed in screen space. Keep writing and scales
 // upright when moving the cluster and the console to the opposite side.
 const trims=[
