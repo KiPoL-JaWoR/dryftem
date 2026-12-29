@@ -37,7 +37,7 @@ export class VehicleFactory {
   constructor(detailed = true) {
     this.mats = new CarMaterials(detailed)
   }
-  createVehicleMesh(model, sculpt) {
+  createVehicleMesh(model, sculpt, onTrack = false) {
     const detailed = this.mats.detailed,
       mats = this.mats
     const { coupe, wagon } = model,
@@ -515,7 +515,8 @@ export class VehicleFactory {
       red.color.set(brake ? 0xff7350 : 0xff2511)
       paint.roughness = rough ? 0.18 : 0.38
     }
-    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels})
+    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,lamps:onTrack?{red,white,reverse}:null})
+    if (onTrack && sculpt) for (const wheel of wheels) batch(wheel.children[0])
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
   }

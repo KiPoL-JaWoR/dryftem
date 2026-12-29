@@ -137,11 +137,11 @@ void main(){
  gl_FragColor=vec4(color,1.);
 }`
 
-export function winter(scene, camera, renderer, settings) {
+export function winter(scene, camera, renderer, settings, hd) {
   const fx = settings.fx,
     env = new EnvironmentMaps(renderer),
     choose = garage(env)
-  let car = choose(0)
+  let car = choose(0, hd)
   scene.add(car)
   let U = {
     sunDir: new T.Vector3(),
@@ -228,9 +228,9 @@ export function winter(scene, camera, renderer, settings) {
       U.lightOn.value = dark ? 0 : 1
       car.userData.lights(!dark)
     },
-    select(id) {
+    select(id, detailed) {
       scene.remove(car)
-      car = choose(id)
+      car = choose(id, detailed)
       scene.add(car)
       sampling()
     },

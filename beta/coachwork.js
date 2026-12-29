@@ -3,7 +3,7 @@ const {abs,sin,cos,sqrt,PI,min,max,exp}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 // Garage bodywork. Coordinates follow the same wheel centres and suspension
 // as the driving model. Each glasshouse has its own longitudinal stations.
-export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels}){
+export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,lamps}){
  const {golf,coupe,wagon,turbo}=model,e46=coupe||turbo
  const plate=body.children.find(o=>o.material.map&&o!==sticker&&o.position.y<.65&&o.position.z>rear)
  for(const group of [body,windows,lights]){
@@ -15,7 +15,8 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  const mat=(color,metalness=.1,roughness=.34)=>new T.MeshStandardMaterial({color,metalness,roughness})
  const seal=mat(0x101419),chrome=mat(0xb9c6d1,.72,.24),lens=mat(0x33404b,.46,.17)
  const glow=c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.12,roughness:.18})
- const ruby=glow(0xb00610),amber=glow(0xf58a18),ice=glow(0xe4f6ff),red=glow(0xfa1720)
+ const ruby=glow(0xb00610),amber=glow(0xf58a18),ice=glow(0xe4f6ff),red=lamps?.red??glow(0xfa1720)
+ const head=lamps?.white??ice,back=lamps?.reverse??ice
  paint.userData.enamel=true
  glass.userData.window=true
  glass.opacity=.89;glass.color.set(0x142334);glass.depthWrite=true
@@ -264,11 +265,11 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
    disc(chrome,x*s,fy,front-.029,r)
    disc(lens,x*s,fy,front-.035,r*.8)
    disc(chrome,x*s,fy,front-.043,r*.57)
-   disc(ice,x*s,fy,front-.051,r*.31)
-   mesh(new T.TorusGeometry(r*.88,.005,6,32),e46?ice:chrome,x*s,fy,front-.045)
+   disc(head,x*s,fy,front-.051,r*.31)
+   mesh(new T.TorusGeometry(r*.88,.005,6,32),e46?head:chrome,x*s,fy,front-.045)
   }
   if(!turbo)round(e46?ice:amber,s*(golf?.752:.727),fy,front-.024,.067,.137,.061,.024)
-  round(ice,s*.607,.302,front-.056,.161,.064,.043,.018)
+  round(head,s*.607,.302,front-.056,.161,.064,.043,.018)
   if(!turbo){
    round(chrome,s*lampX,fy+.068,front-.023,golf?.375:.42,.008,.014)
    if(e46)round(paint,s*.565,fy+.084,front-.022,.439,.021,.054)
@@ -285,11 +286,11 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
    for(const a of [.486,.665]){
     disc(lens,s*a,h,rear+.035,.083)
     disc(red,s*a,h,rear+.046,.067)
-    disc(a>.6?amber:ice,s*a,h,rear+.055,.032)
+    disc(a>.6?amber:back,s*a,h,rear+.055,.032)
    }
   }else{
    round(golf?ice:amber,x+s*w*.245,h+(golf?.009:.042),rear+.033,w*.46,.058,.019)
-   round(ice,x-s*w*.24,h+(golf?.009:.042),rear+.033,w*.452,.058,.019)
+   round(back,x-s*w*.24,h+(golf?.009:.042),rear+.033,w*.452,.058,.019)
    round(red,x,h-.049,rear+.035,w*.925,.027,.014)
    if(golf)round(red,x,h+.09,rear+.035,w*.91,.027,.014)
   }

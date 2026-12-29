@@ -1,3 +1,4 @@
+import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=abdf6e14fd'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
@@ -83,13 +84,16 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
- if(m===1&&mode!==2){prepareBoost();cinema.reset();parity=0;capturePose()}
+ if(m===1&&mode!==2){
+  for(const s of stats)s.ms=s.n=0
+  $('#carStats').textContent='Pomiar w widoku z zewnątrz po sekundzie jazdy'
+  prepareBoost();cinema.reset();parity=0;capturePose()}
  if(m===1&&mode!==2&&!modified(settings(activeCar)))beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
  carState.brakeHold=0
- mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
+ resetFrames();mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JAZDA  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  $('#backMenu').hidden=!m;record()
@@ -222,7 +226,42 @@ const labels=['Proceduralna faktura śniegu','Mapy normalnych','Chropowatość p
 
 
 
-const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics),material=winterFX?.material
+const hdBox=$('#hdCar'),fpsBox=$('#fpsOn'),fps=$('#carFps')
+for(const input of [hdBox,fpsBox]){
+ try{input.checked=localStorage['beta_'+input.id]!=='off'}catch{}
+ input.onchange=()=>{
+  try{localStorage['beta_'+input.id]=input.checked?'on':'off'}catch{}
+  fps.hidden=!fpsBox.checked
+  if(input===hdBox)loadBody(activeCar)
+  resetFrames()
+ }
+}
+fps.hidden=!fpsBox.checked
+const stats=[{n:0,ms:0},{n:0,ms:0}]
+let since=0,count=0
+function resetFrames(){
+ since=count=0
+ fps.textContent=(hdBox.checked?'CCG':'STD')+' · — FPS'
+}
+function frameRate(now){
+ if(mode!==1||!fpsBox.checked||inside||document.hidden){
+  since=count=0
+  fps.hidden=true
+  return
+ }
+ fps.hidden=false
+ if(!since){resetFrames();since=now;return}
+ count++
+ const ms=now-since
+ if(ms<1000)return
+ const sample=stats[+hdBox.checked]
+ sample.n+=count;sample.ms+=ms
+ fps.textContent=(hdBox.checked?'CCG':'STD')+' · '+Math.round(count*1000/ms)+' FPS'
+ $('#carStats').textContent=(renderer.cpu?'CPU':'WebGL')+' · Średnia z jazdy z zewnątrz · '+stats.map((s,i)=>(i?'CCG ':'STD ')+(s.ms?(s.n*1000/s.ms).toFixed(1)+' FPS':'—')).join(' / ')
+ since=now;count=0
+}
+resetFrames()
+const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics,hdBox.checked),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
 function selectRoute(id){
  route=id
@@ -267,6 +306,10 @@ function reflectUI(){
 }
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=0
+function loadBody(id){
+ if(choose)fallbackCar=choose(id,hdBox.checked)
+ else winterFX.select(id,hdBox.checked)
+}
 function showLocation(){
  $('#location').textContent=(route==='original'?'/// ASPAL ORYGINALNY  /  TOMASZOWO':trackMode?'/// TOR ASPAL  /  TOMASZOWO':'/// SUDETY  /  NOCNY RAJD')+'  /  '+(models[activeCar].brand||'BMW')+' '+models[activeCar].name
 }
@@ -275,8 +318,7 @@ function selectCar(id,preview=true){
  activeCar=id;carState.setup=settings(id);refreshPower();record()
  slider.classList.toggle("adapt",id===5)
  if(preview&&models[id].pilot){const driver=$('#pilot');driver.value=models[id].pilot;driver.onchange()}
- if(choose)fallbackCar=choose(id)
- else winterFX.select(id)
+ loadBody(id)
  if(preview&&inside){inside=false;reflectUI()}
  showLocation()
  document.querySelectorAll('#garage button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
@@ -796,6 +838,7 @@ function loop(now){
  if(cinema.tick(dt)){requestAnimationFrame(loop);return}
  t+=dt
  if(showIntro()){requestAnimationFrame(loop);return}
+ frameRate(now)
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)capturePose()}
@@ -890,11 +933,21 @@ function software(){
  }
  return {setSize(w,h){b.width=w;b.height=h},render:renderCPU,cpu:true}
 }
+// Depth-test the CCG mesh separately, then composite it over the software track.
+let carLayer
 function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false,preview=false){
  if(!police){
  if(trackMode){let [X,,Z,yaw]=lot||lane(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
  car.userData.update(carState,takeBrake??brakeLights(),1)
+ if(car.userData.ccg){
+  carLayer??=document.createElement('canvas')
+  const ratio=min(1,960/max(width,height)),w=Math.round(width*ratio)||1,h=Math.round(height*ratio)||1
+  if(carLayer.width!==w||carLayer.height!==h){carLayer.width=w;carLayer.height=h}
+  renderStudio(carLayer.getContext('2d'),car,cam,w,h)
+  ctx.drawImage(carLayer,0,0,width,height)
+  return
+ }
  }
  car.updateMatrixWorld();cam.updateMatrixWorld()
  let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
