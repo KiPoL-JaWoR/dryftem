@@ -52,7 +52,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  <div class="ccZoom"><button type="button" data-zoom="1.17" aria-label="Przybliż">+</button><button type="button" data-zoom=".855" aria-label="Oddal">−</button></div>
  <div class="ccHint">Przeciągnij, aby obrócić · Zbliż dwoma palcami</div>
  </div>
- <div class="ccViews">${[['all','Auto'],['side','Bok'],['back','Tył'],['cut','Podwozie'],['engine','Silnik']].map(([key,title])=>`<button type="button" data-view="${key}">${title}</button>`).join('')}</div>
+ <div class="ccViews">${[['all','Auto'],['front','Przód'],['side','Bok'],['back','Tył'],['cut','Podwozie'],['engine','Silnik']].map(([key,title])=>`<button type="button" data-view="${key}">${title}</button>`).join('')}</div>
  <div class="ccCaption"></div>
  </div>
  <div class="ccOptions"><h2>${name}</h2><strong></strong><p></p>

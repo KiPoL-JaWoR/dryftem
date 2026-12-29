@@ -37,7 +37,7 @@ export class VehicleFactory {
   constructor(detailed = true) {
     this.mats = new CarMaterials(detailed)
   }
-  createVehicleMesh(model) {
+  createVehicleMesh(model, sculpt) {
     const detailed = this.mats.detailed,
       mats = this.mats
     const { coupe, wagon } = model,
@@ -349,7 +349,7 @@ export class VehicleFactory {
           mesh(
             new T.LatheGeometry(
               profile.map((p) => new T.Vector2(...p)),
-              40,
+              sculpt ? 72 : 40,
             ),
             rubber,
             0,
@@ -357,7 +357,7 @@ export class VehicleFactory {
             0,
             root,
           ).rotation.z = Math.PI / 2
-          mesh(new T.TorusGeometry(0.217, 0.017, 8, 40), silver, 0.116 * s, 0, 0, root).rotation.y =
+          mesh(new T.TorusGeometry(0.217, 0.017, 8, sculpt ? 72 : 40), silver, 0.116 * s, 0, 0, root).rotation.y =
             Math.PI / 2
           disc(0.107 * s, 0.184, 0.012, rotor)
           disc(0.142 * s, 0.057, 0.024, silver)
@@ -389,7 +389,7 @@ export class VehicleFactory {
       g.fillStyle = bg
       g.fillRect(0, 0, 512, 112)
       g.fillStyle = fg
-      g.font = text === model.plate ? 'bold 86px Arial' : 'italic 1000 88px Arial'
+      g.font = text === model.plate ? 'bold 86px Arial' : sculpt ? 'italic bold 84px Arial' : 'italic 1000 88px Arial'
       g.textAlign = 'center'
       g.fillText(text, 256, 89, 480)
       let map = new T.CanvasTexture(c)
@@ -515,6 +515,7 @@ export class VehicleFactory {
       red.color.set(brake ? 0xff7350 : 0xff2511)
       paint.roughness = rough ? 0.18 : 0.38
     }
+    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels})
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
   }

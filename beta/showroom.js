@@ -1,3 +1,5 @@
+import {coachwork} from './coachwork.js'
+import {renderStudio} from './studioRaster.js'
 import * as T from './three.js'
 import {VehicleFactory} from './src/vehicles/VehicleFactory.js'
 import {models} from './coupe.js'
@@ -7,10 +9,10 @@ const {sin,cos,min,max,PI,hypot}=Math
 const clamp=(v,l,h)=>max(l,min(h,v))
 const steel=0x9caab5, rubber=0x212933, copper=0xd77a32, teal=0x30ddc2
 // A simplified inspection rig. The wheel centres and seat rails follow the game mesh.
-export function rig(model,detailed){
- const {root,body,lights,glass,interior,wheels}=new VehicleFactory(detailed).createVehicleMesh(model)
+export function rig(model){
+ const {root,body,lights,glass,interior,wheels}=new VehicleFactory(true).createVehicleMesh(model,coachwork)
  const motion=chassis(),parts=new T.Group()
- const panels=detailed?[body,lights,glass]:root.children.filter(o=>o.isMesh)
+ const panels=[body,lights,glass]
  const sprites=root.children.filter(o=>o.isSprite)
  const mats=new Map()
  function add(group,geom,color,x,y,z){
@@ -67,18 +69,9 @@ export function rig(model,detailed){
  block(parts,rubber,0,.324,1.37,.32,.268,.31)
  pipe(diff,teal,0,.34,1.37,.192,.25,'x')
  block(parts,0x394554,0,.22,.21,1.24,.075,1.61)
- if(!detailed)for(const x of [-.36,.36]){
-  block(parts,rubber,x,.36,.25,.46,.17,.48)
-  block(parts,rubber,x,.67,.5,.46,.61,.112).rotation.x=.17
- }
  block(extra,rubber,0,.475,1.09,1.12,.32,.43)
  pipe(lever,0xf34422,0,.59,.13,.032,.55,'y').rotation.x=-.24
  block(parts,rubber,0,.23,end-.37,1.33,.16,.29)
- if(!detailed){
-  const column=pipe(parts,steel,0,1,-.38,.05,.22)
-  const wheel=add(parts,new T.TorusGeometry(.16,.022,6,24),rubber,0,1,-.26)
-  parts.userData.driver=s=>{wheel.position.x=column.position.x=s.rhd?.38:-.38}
- }
  root.add(parts)
  function update(s,cut,testSteer){
   // The vehicle caches the last configuration by identity. Never mutate the saved one.
@@ -86,7 +79,6 @@ export function rig(model,detailed){
   motion.wheelAngles[0]=motion.wheelAngles[2]=motion.steering=testSteer?(s.angle?.92:.69):0
   root.userData.update(motion,false,true)
   parts.visible=cut;parts.position.y=s.height/100
-  parts.userData.driver?.(s)
   for(const o of panels)o.visible=!cut
   for(const o of sprites)o.visible=false
   straight.visible=!s.v8;v8.visible=s.v8;turbo.visible=s.turbo||!!model.turbo
@@ -138,13 +130,13 @@ function createStudio(){
  }catch{renderer=null;canvas=document.createElement('canvas')}
  return {canvas,scene,camera,renderer,cars:new Map()}
 }
-export function showroom(dialog,id,software){
+export function showroom(dialog,id){
  studio??=createStudio()
  const {scene,camera,canvas,renderer,cars}=studio
  const stage=dialog.querySelector('.ccStage'),screen=stage.querySelector('.ccScreen'),caption=stage.querySelector('.ccCaption')
  screen.prepend(canvas)
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Obrót auta strzałkami, przybliżenie klawiszami plus i minus')
- if(!cars.has(id))cars.set(id,rig(models[id],!!renderer))
+ if(!cars.has(id))cars.set(id,rig(models[id]))
  const car=cars.get(id)
  scene.add(car.root)
  let state,yaw=-.82,pitch=.29,zoom=1,cut=false,testSteer=false,focus='all',frame=0
@@ -153,7 +145,7 @@ export function showroom(dialog,id,software){
   frame=0
   const w=screen.clientWidth,h=screen.clientHeight
   if(!dialog.open||!state||!w||!h)return
-  const ratio=min(2,window.devicePixelRatio||1,1550/w)
+  const ratio=min(fingers.size && !renderer ? 1 : max(2,window.devicePixelRatio||1),1650/w,1460/h)
   const W=Math.round(w*ratio),H=Math.round(h*ratio)
   if(canvas.width!==W||canvas.height!==H){
    if(renderer)renderer.setSize(W,H,false)
@@ -161,18 +153,13 @@ export function showroom(dialog,id,software){
   }
   const aspect=W/H
   const dist=max(5.65,9.7/aspect)/zoom
-  const target=new T.Vector3(0,cut?.52:.7,focus==='engine'?-1.15:focus==='back'?1.27:0)
+  const target=new T.Vector3(0,cut?.52:.7,focus==='front'?-.58:focus==='engine'?-1.15:focus==='back'?1.27:0)
   camera.aspect=aspect;camera.updateProjectionMatrix()
   camera.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(dist).add(target)
   camera.lookAt(target);camera.updateMatrixWorld()
   if(renderer)renderer.render(scene,camera)
   else{
-   const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H)
-   ctx.save();ctx.translate(W/2,H*.71);ctx.scale(.45*W,.13*H)
-   const shadow=ctx.createRadialGradient(0,0,0,0,0,1)
-   shadow.addColorStop(0,'#000e');shadow.addColorStop(1,'#0000')
-   ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()
-   software(ctx,car.root,camera,W,H,true,true)
+   renderStudio(canvas.getContext('2d'),car.root,camera,W,H)
   }
  }
  function request(){if(!frame)frame=requestAnimationFrame(draw)}
@@ -195,7 +182,7 @@ export function showroom(dialog,id,software){
  function view(id){
   focus=id==='cut'?'all':id
   cut=id==='cut'||id==='engine';testSteer=false
-  ;[yaw,pitch,zoom]=({all:[-.82,.29,1],side:[-PI/2,.095,1.02],back:[-.22,.19,1.33],cut:[-2.27,.62,.94],engine:[-2.73,.79,1.95]})[id]
+  ;[yaw,pitch,zoom]=({all:[-2.33,.245,1.05],front:[-2.98,.14,1.28],side:[-PI/2,.095,1.02],back:[-.22,.19,1.33],cut:[-2.27,.62,.94],engine:[-2.73,.79,1.95]})[id]
  }
  function scale(n){zoom=clamp(n,.72,focus==='all'||focus==='side'?1.83:2.13);request()}
  function turn(x,y){yaw+=x;pitch=clamp(pitch+y,.045,1.42);request()}
@@ -211,7 +198,7 @@ export function showroom(dialog,id,software){
   if(before>2)scale(zoom*gap()/before)
   else if(fingers.size===1)turn(-dx*.011,dy*.008)
  }
- canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>fingers.delete(e.pointerId)
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(fingers.delete(e.pointerId))request()}
  canvas.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015))}
  canvas.onkeydown=e=>{
   const move={ArrowRight:[.16,0],ArrowLeft:[-.16,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key]
