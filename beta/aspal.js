@@ -1,3 +1,4 @@
+import {forest} from './src/visual/Forest.js'
 import {billboards} from './boards.js?v=6d6ababe0e'
 import * as T from './three.js'
 // Reference points read by eye from the venue diagram. Distances along the closed spline are in metres.
@@ -256,9 +257,11 @@ export function circuit(material){
  block(s,15*side,0,7,4.35,8.92,gray);block(s,11.44*side,0,.15,3.55,7.6,dark)
  block(s,11.4*side,3.64,.2,.42,8.92,i%2?red:white)
  }
+ const base=pos.length/3,trees=[],grass=[]
  // Keep the lightweight silhouettes for the software renderer.
  if(material){
   const tree=(x,z,h,seed)=>{
+   trees.push([x,z,h,seed])
    for(let level=0;level<3;level++){
     const y=h*level*.22,r=h*(.24-.045*level)
     const ring=j=>[x+Math.cos(j*Math.PI/3+seed)*r,y,z+Math.sin(j*Math.PI/3+seed)*r]
@@ -286,6 +289,15 @@ export function circuit(material){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
  mesh=new T.Mesh(geo,material);mesh.frustumCulled=false
+ for(let i=0;i<lapLength;i+=.57){
+  for(const side of [-1,1]){
+   const [x,,z]=at(i,side*(7.6+1.6*Math.sin(i*42)**2))
+   if(lanes.some(([, ,X,,Z])=>(x-X)**2+(z-Z)**2<51))continue
+   if(yard.some(([a,b,w,d])=>x>a-1&&x<a+w+1&&z>b-1&&z<b+d+1))continue
+   grass.push([x,z,.24+.31*Math.sin(i*8)**2,i])
+  }
+ }
+ forest(mesh,base,trees,false,grass)
  const board=document.createElement('canvas');board.width=1024;board.height=96
  const ctx=board.getContext('2d')
  ctx.fillStyle='#101419';ctx.fillRect(0,0,1024,96)

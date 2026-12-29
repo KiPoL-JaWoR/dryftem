@@ -1,3 +1,4 @@
+import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=abdf6e14fd'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
@@ -136,7 +137,7 @@ function openCustoms(){
  if(mode!==0||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record()
-},showroom)
+},(dialog,id)=>showroom(dialog,id,graphics))
 }
 $('#customize').onclick=$('#garageBadge').onclick=openCustoms
 const story=$('#creatorStory')
@@ -177,6 +178,7 @@ window.onkeydown=e=>{
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
+ if(!e.repeat&&e.code==='KeyJ'&&!renderer.cpu&&mode===1){$('#compare').click();return}
  if(!e.repeat&&e.code==='KeyG'){$('#optionsBtn').click();return}
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter'].includes(e.code))e.preventDefault()
  if(!e.repeat){
@@ -223,7 +225,7 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.06,280)
 const center=s=>14*sin(s/45)+21*sin(s/73)+5*sin(s/26),slope=s=>(center(s+1)-center(s-1))/2
 const graphics=new VisualSettings(matchMedia('(pointer:coarse)').matches),fx=graphics.fx,panel=$('#settings')
 let inside=graphics.inside,resume=false
-const labels=['Proceduralna faktura śniegu','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia','Niebo HDRI','Miękkie cienie','Odbicia na drodze','Rozpraszanie podpowierzchniowe','Śnieg i rozbryzgi spod kół','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw','Poświata świateł','Dym opon']
+const labels=['Tekstury proceduralne','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia · GTAO','Niebo HDRI','Miękkie cienie · PCSS','Odbicia na drodze','Rozpraszanie podpowierzchniowe','Cząsteczki · deszcz, śnieg i rozbryzgi','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw','Poświata świateł · Bloom','Dym opon','Relief poboczy i tarki','Drzewa fraktalne','Maski roślinności','Przepływ wody · Flow Map']
 
 
 
@@ -238,6 +240,15 @@ for(const input of [hdBox,fpsBox]){
  }
 }
 fps.hidden=!fpsBox.checked
+let adaptiveScale=1,slow=0,fast=0
+const ab=[{n:0,ms:0},{n:0,ms:0}]
+function compareStats(){
+ $('#abStats').textContent=ab.map((s,i)=>(i?'2.0 ':'Klasyczna ')+(s.ms?(s.n*1000/s.ms).toFixed(1):'—')+' FPS').join('  /  ')
+}
+function changeGraphics(clear=true){
+ if(clear){for(const s of ab)s.n=s.ms=0;adaptiveScale=1}
+ slow=fast=0;resetFrames();resize();reflectUI()
+}
 const stats=[{n:0,ms:0},{n:0,ms:0}]
 let since=0,count=0
 function resetFrames(){
@@ -245,20 +256,31 @@ function resetFrames(){
  fps.textContent=(hdBox.checked?'CCG':'STD')+' · — FPS'
 }
 function frameRate(now){
- if(mode!==1||!fpsBox.checked||inside||document.hidden){
+ if(mode!==1||(!fpsBox.checked&&!graphics.auto)||document.hidden){
   since=count=0
   fps.hidden=true
   return
  }
- fps.hidden=false
+ fps.hidden=!fpsBox.checked
  if(!since){resetFrames();since=now;return}
  count++
  const ms=now-since
  if(ms<1000)return
+ const rate=count*1000/ms
+ if(!renderer.cpu){
+  const sampleAB=ab[+graphics.next]
+  sampleAB.n+=count;sampleAB.ms+=ms
+  compareStats()
+  if(graphics.auto && !$('#cinema').open){
+   slow=rate<48?slow+1:0;fast=rate>57?fast+1:0
+   const scale=clamp(adaptiveScale+(slow>=2?-.1:fast>=6?.05:0),.65,1)
+   if(scale!==adaptiveScale){adaptiveScale=scale;slow=fast=0;resize();reflectUI()}
+  }
+ }
  const sample=stats[+hdBox.checked]
  sample.n+=count;sample.ms+=ms
- fps.textContent=(hdBox.checked?'CCG':'STD')+' · '+Math.round(count*1000/ms)+' FPS'
- $('#carStats').textContent=(renderer.cpu?'CPU':'WebGL')+' · Średnia z jazdy z zewnątrz · '+stats.map((s,i)=>(i?'CCG ':'STD ')+(s.ms?(s.n*1000/s.ms).toFixed(1)+' FPS':'—')).join(' / ')
+ fps.textContent=(hdBox.checked?'CCG':'STD')+' · '+(renderer.cpu?'':graphics.next?'2.0 · ':'1.0 · ')+Math.round(rate)+' FPS'+(graphics.auto&&!renderer.cpu?' · '+Math.round(adaptiveScale*graphics.state.resolutionScale*100)+'%':'')
+ $('#carStats').textContent=(renderer.cpu?'CPU':'WebGL')+' · Średnia z jazdy · '+stats.map((s,i)=>(i?'CCG ':'STD ')+(s.ms?(s.n*1000/s.ms).toFixed(1)+' FPS':'—')).join(' / ')
  since=now;count=0
 }
 resetFrames()
@@ -296,13 +318,19 @@ function selectRoute(id){
 }
 for(const id of routeIds)$('#'+id).onclick=()=>selectRoute(id)
 function reflectUI(){
+ $('#ngPanel').hidden=!!renderer.cpu
+ $('#compare').textContent=graphics.next?'GRAFIKA 2.0  ⇄  Pokaż klasyczną':'KLASYCZNA  ⇄  Włącz 2.0'
+ $('#compare').setAttribute('aria-pressed',String(graphics.next))
+ $('#adaptive').checked=graphics.auto
+ compareStats()
  $('#view').textContent=inside?'Z ZEWN.':'KABINA'
  document.querySelectorAll('#options input').forEach((e,i)=>{
   e.checked=!!fx[i]
+  if(i>=14)e.disabled=!graphics.next
   if(flags[i]==='planar')e.disabled=!graphics.getProfileConfig().planar
  })
  document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===graphics.state.profile;e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
- $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
+ $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*adaptiveScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
  if(graphics.inside!==inside)graphics.set('inside',inside)
 }
 const choose=renderer.cpu?garage(null):null
@@ -342,12 +370,15 @@ panel.onclose=()=>{
  else state(1)
 }
 if(renderer.cpu){$('#profiles').style.display='none'}else{
- labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);resize();reflectUI()};$('#options').append(l)})
- document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);resize();reflectUI()})
+ $('#compare').onclick=()=>{graphics.set('next',!graphics.next);changeGraphics(false)}
+ $('#adaptive').onchange=e=>{graphics.set('auto',e.target.checked);changeGraphics()}
+ labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);changeGraphics()};$('#options').append(l)})
+ document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);graphics.set('next',true);changeGraphics()})
 }
 reflectUI()
 const chunks=new Map()
 function chunk(n){
+ const trees=[],oldPos=[],oldRgb=[]
  let pos=[],rgb=[]
  function tri(a,b,c,col){pos.push(...a,...b,...c);rgb.push(...col,...col,...col)}
  function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
@@ -372,6 +403,7 @@ function chunk(n){
  let r=i*sign+9001
  if(rnd(r)<.46)continue
  let X=center(i)+sign*(8+15*rnd(r+4)),Z=-i,h=5+11*rnd(r+3)
+ trees.push([X,Z,h,r]);const start=pos.length
  function ring(y,r,j){return [X+cos(j*PI/3)*r,y,Z+sin(j*PI/3)*r]}
  for(let j=0;j<6;j++){
  quad(ring(.3,.18,j),ring(.3,.18,j+1),ring(3,.13,j+1),ring(3,.13,j),[.14,.12,.12])
@@ -380,11 +412,15 @@ function chunk(n){
  let tip=[X,y+.34*h,Z]
  tri(ring(y,w,j),ring(y,w,j+1),tip,[.065,.14,.195])
  tri(ring(y+h*.045,w*.91,j),ring(y+h*.065,w*.93,j+1),[X,y+h*.36,Z],snow)
- }}}
+ }}
+ oldPos.push(...pos.splice(start));oldRgb.push(...rgb.splice(start))
  }
+ }
+ const base=pos.length/3
+ pos.push(...oldPos);rgb.push(...oldRgb)
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- let mesh=new T.Mesh(geo,material);scene.add(mesh);chunks.set(n,mesh)
+ let mesh=new T.Mesh(geo,material);forest(mesh,base,trees,true);scene.add(mesh);chunks.set(n,mesh)
 }
 let flakes=new Float32Array(4200),snowGeo=new T.BufferGeometry()
 snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
@@ -392,10 +428,10 @@ let snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xe6f4ff,size:.043,tra
 snow.castShadow=snow.receiveShadow=false
 snow.frustumCulled=false;scene.add(snow)
 function resize(){
- const ultra=['ULTRA','EXTREME'].includes(graphics.state.profile)
+ const ultra=['ULTRA','EXTREME','CINEMATIC'].includes(graphics.state.profile)
  let r=min(devicePixelRatio,ultra?2:1.5,(ultra?3840:1920)/innerWidth)
  W=c.width=Math.round(innerWidth*r);H=c.height=Math.round(innerHeight*r)
- const scale=renderer.cpu?1:graphics.state.resolutionScale
+ const scale=renderer.cpu?1:graphics.state.resolutionScale*adaptiveScale
  const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale))
  renderer.setSize(w,h,false);winterFX?.resize(w,h);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
@@ -623,7 +659,7 @@ function overlay(X,Z,a){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
   cockpit(g,W,H,carState,activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
  }else g.clearRect(0,0,W,H)
- vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar)
+ vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
  if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
 }
@@ -654,7 +690,7 @@ function renderCircuit(){
 function updateChunks(){
  let n=Math.floor(z/40)
  for(let j=n-5;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
- for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.geometry.dispose();chunks.delete(j)}
+ for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.traverse(o=>o.geometry?.dispose());chunks.delete(j)}
 }
 function render(){
  if(trackMode)return renderCircuit()

@@ -3,12 +3,57 @@ const postShader = `
 varying vec2 uv0;
 uniform sampler2D frame,depthMap;
 uniform vec2 size;
-uniform float fx[14],speed,turn,aoSamples,blurSamples,bloomGain;
+uniform float fx[18],modern,speed,turn,aoSamples,blurSamples,bloomGain;
 float depthAt(vec2 uv){float q=texture2D(depthMap,uv).r;return .06/(1.-q*(1.-.06/280.));}
+uniform vec2 invFocal;
+vec3 viewAt(vec2 uv){
+ return vec3((uv*2.-1.)*invFocal,-1.)*depthAt(uv);
+}
+// Half-angle integral of the projected cosine between the two slice horizons.
+float arc(float h,float n){
+ return .25*(cos(n)+2.*h*sin(n)-cos(2.*h-n));
+}
+float horizonAO(vec2 uv,vec3 p,vec3 normal){
+ vec3 v=normalize(-p);
+ float total=0.,slices=aoSamples>=6.?3.:2.;
+ float radius=clamp(size.y*.32/(-p.z*invFocal.y),3.,48.);
+ for(int i=0;i<3;i++){
+  if(float(i)>=slices)break;
+  float a=(float(i)+.17)*3.141593/slices;
+  vec2 dir=vec2(cos(a),sin(a));
+  vec3 axis=normalize(cross(v,vec3(dir,0.)));
+  vec3 tangent=cross(axis,v);
+  vec3 pn=normal-axis*dot(normal,axis);
+  float n=atan(dot(pn,tangent),max(.0001,dot(pn,v)));
+  float visibility=0.;
+  for(int j=0;j<2;j++){
+   float signDir=j==0?-1.:1.;
+   float horizon=-1.;
+   for(int k=1;k<=4;k++){
+    if(k==4&&aoSamples<8.)break;
+    float stepPx=1.+radius*float(k*k)/(aoSamples<8.?9.:16.);
+    vec3 delta=viewAt(uv+signDir*stepPx*dir/size)-p;
+    float dist=length(delta);
+    float h=dot(delta,v)/max(dist,.0001);
+    horizon=max(horizon,mix(h,-1.,smoothstep(.12,.85,dist)));
+   }
+   float limit=signDir*acos(clamp(horizon,-1.,1.));
+   visibility+=arc(clamp(limit,n-1.570796,n+1.570796),n);
+  }
+  total+=length(pn)*visibility;
+ }
+ return clamp(total/slices,.26,1.);
+}
 void main(){
  vec2 uv=uv0;vec3 color=texture2D(frame,uv).rgb;
  float z=depthAt(uv);
- if(fx[3]>.5&&z<65.){
+ vec3 p=vec3((uv*2.-1.)*invFocal,-1.)*z;
+ vec3 cr=cross(dFdx(p),dFdy(p));
+ vec3 normal=cr/max(length(cr),1e-10);
+ if(fx[3]>.5&&z<65.&&modern>.5){
+   float vis=horizonAO(uv,p,normal);
+   color*=mix(1.,vis,.76*(1.-smoothstep(24.,65.,z)));
+ }else if(fx[3]>.5&&z<65.){
  float ao=0.;
  for(int i=0;i<10;i++){
  if(float(i)>=aoSamples)break;
@@ -28,7 +73,15 @@ void main(){
  bloom+=max(texture2D(frame,uv+dir*4./size).rgb-.77,vec3(0.));
  bloom+=max(texture2D(frame,uv+vec2(dir.x-dir.y,dir.x+dir.y)*7.5/size).rgb-.84,vec3(0.));
  }
- color+=bloom*bloomGain*.125;
+ if(modern>.5){
+  for(int j=0;j<8;j++){
+   float a=float(j)*.785398+.3927;
+   vec2 dir=vec2(cos(a),sin(a));
+   bloom+=max(texture2D(frame,uv+dir*2./size).rgb-.68,vec3(0.))*.53;
+   bloom+=max(texture2D(frame,uv+dir*14./size).rgb-.95,vec3(0.))*.24;
+  }
+ }
+ color+=bloom*bloomGain*(modern>.5?.09:.125);
  }
  if(fx[10]>.5&&speed>.1){
  vec2 flow=((uv-.5)*min(.062,.35/z)+vec2(turn*.018,0.))*speed;
@@ -109,6 +162,7 @@ export class PostFXPipeline {
     } = this
     const f = U.front.value,
       key = this.lighting.sunLight
+    U.invFocal.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])
     car.visible = true
     snow.visible = spray.visible = false
     if (fx[5]) {

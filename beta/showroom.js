@@ -128,9 +128,33 @@ function createStudio(){
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.23
   lighting(scene)
  }catch{renderer=null;canvas=document.createElement('canvas')}
- return {canvas,scene,camera,renderer,cars:new Map()}
+ const mirror=camera.clone(),rt=new T.WebGLRenderTarget(1,1)
+ const floor=new T.Mesh(new T.CircleGeometry(2.81,112),new T.ShaderMaterial({
+  uniforms:{imageFloor:{value:rt.texture},viewportSize:{value:new T.Vector2()}},
+  vertexShader:`varying vec2 tile;
+  void main(){tile=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 tile;
+  uniform sampler2D imageFloor;
+  uniform vec2 viewportSize;
+  void main(){
+   vec2 st=gl_FragCoord.xy/viewportSize;st.y=1.-st.y;
+   float grain=fract(sin(dot(floor(tile*220.),vec2(12.9898,78.233)))*43758.54);
+   vec2 dx=vec2(2.,0.)/viewportSize,dy=vec2(0.,3.)/viewportSize;
+   vec3 shine=(texture2D(imageFloor,st+dx).rgb+texture2D(imageFloor,st-dx).rgb+
+    texture2D(imageFloor,st+dy).rgb+texture2D(imageFloor,st-dy).rgb)*.25;
+   float d=length(tile);
+   vec3 base=vec3(.026,.039,.056)*(.88+.21*grain+.21*cos(tile.y*2.));
+   base+=vec3(.12,.42,.49)*(1.-smoothstep(.0,.072,abs(d-2.7)));
+   gl_FragColor=vec4(base+shine*.31*(1.-smoothstep(2.,2.8,d)),1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`
+ }))
+ floor.rotation.x=-PI/2;floor.position.y=-.018
+ floor.visible=false;scene.add(floor)
+ return {canvas,scene,camera,renderer,cars:new Map(),floor,mirror,rt}
 }
-export function showroom(dialog,id){
+export function showroom(dialog,id,graphics){
  studio??=createStudio()
  const {scene,camera,canvas,renderer,cars}=studio
  const stage=dialog.querySelector('.ccStage'),screen=stage.querySelector('.ccScreen'),caption=stage.querySelector('.ccCaption')
@@ -157,7 +181,23 @@ export function showroom(dialog,id){
   camera.aspect=aspect;camera.updateProjectionMatrix()
   camera.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(dist).add(target)
   camera.lookAt(target);camera.updateMatrixWorld()
-  if(renderer)renderer.render(scene,camera)
+  if(renderer){
+   const {mirror,rt,floor}=studio
+   floor.visible=false
+   if(graphics?.next && graphics.state.profile!=='LOW' && !cut){
+    rt.setSize(Math.ceil(W*.5),Math.ceil(H*.5))
+    mirror.copy(camera)
+    mirror.position.y=-camera.position.y-.036
+    target.y=-target.y-.036
+    mirror.lookAt(target)
+    renderer.setRenderTarget(rt)
+    renderer.render(scene,mirror)
+    renderer.setRenderTarget(null)
+    floor.material.uniforms.viewportSize.value.set(W,H)
+    floor.visible=true
+   }
+   renderer.render(scene,camera)
+  }
   else{
    renderStudio(canvas.getContext('2d'),car.root,camera,W,H)
   }

@@ -500,7 +500,7 @@ export class VehicleFactory {
       }
       decalMap.image=s.sticker?custom:original;decalMap.needsUpdate=true
     }
-    car.userData.update = (motion, brake, rough) => {
+    car.userData.update = (motion, brake, rough, enhanced=true, wet=0) => {
       style(motion.setup)
       car.userData.driver?.(motion)
       wheels.forEach((wheel, i) => {
@@ -513,7 +513,9 @@ export class VehicleFactory {
       red.emissiveIntensity = brake ? 3 : 0.4
       reverse.emissiveIntensity = motion.reverse ? 1.5 : 0
       red.color.set(brake ? 0xff7350 : 0xff2511)
-      paint.roughness = rough ? 0.18 : 0.38
+      paint.roughness = rough ? (enhanced ? .156-.042*wet : .18) : .38
+      paint.envMapIntensity=enhanced?1.34+.18*wet:1.18
+      if(paint.isMeshPhysicalMaterial)paint.clearcoatRoughness=enhanced?.058:.085
     }
     sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,lamps:onTrack?{red,white,reverse}:null})
     if (onTrack && sculpt) for (const wheel of wheels) batch(wheel.children[0])

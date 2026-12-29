@@ -3,6 +3,17 @@ import { garage } from './coupe.js'
 import { EnvironmentMaps } from './src/visual/EnvironmentMaps.js'
 import { LightingPipeline } from './src/visual/LightingPipeline.js'
 import { PostFXPipeline } from './src/visual/PostFXPipeline.js'
+function makeFlow(){
+ const data=new Uint8Array(64*64*4)
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const u=x*Math.PI/32,v=y*Math.PI/32
+  data.set([128+110*Math.cos(v)*Math.sin(u),110-103*Math.cos(u)*Math.sin(v),0,255],4*(x+y*64))
+ }
+ const tex=new T.DataTexture(data,64,64)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ return tex
+}
 function normals() {
   let N = 256,
     data = new Uint8Array(N * N * 4),
@@ -28,8 +39,17 @@ function normals() {
 }
 const vertexShader = `
 varying vec3 col,w;
+uniform float modern,clockNG;
+uniform sampler2D norm;
+uniform float fx[18],concrete;
 void main(){
- w=position;col=color;
+ w=position;
+ if(modern*fx[14]>.5 && (abs(position.y-.006)<.0001 || abs(position.y-.49)<.0001)){
+  // Height field sampled in world space, separate from the driving surface.
+  float h=texture2D(norm,position.xz*.011).a*2.-1.;
+  if(concrete>.5 && abs(position.y-.006)<.0001)w.y+=.0025*h;
+  if(concrete<.5 && abs(position.y-.49)<.0001)w.y+=.125*h;
+ }col=color;
  // The ground follows the camera while grain remains fixed in world coordinates.
  if(position.y<-.024)w.xz+=floor(cameraPosition.xz/50.)*50.;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
@@ -37,13 +57,14 @@ void main(){
 `
 const fragmentShader = `
 varying vec3 col,w;
+uniform float modern,clockNG;
 uniform vec3 sunDir,direct,fill,haze;
 uniform float texel,visibility;
-uniform float fx[14],beam,pass,concrete;
+uniform float fx[18],beam,pass,concrete;
 uniform vec3 origin,front,patrolPos,beacon;
 uniform float wet,lightOn;
 uniform mat4 sunVP;
-uniform sampler2D norm,mirror,shadowTex;
+uniform sampler2D flowMap,norm,mirror,shadowTex;
 uniform vec2 size;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){
@@ -55,6 +76,17 @@ float shade(vec3 pos,float radius){
  if(any(greaterThan(abs(d.xy-.5),vec2(.495))))return 1.;
  // Account for the depth slope across the PCF footprint at grazing angles.
  float bias=max(.0019,1.9*radius*64./(159.*max(.2,sunDir.y)));
+ if(modern>.5 && distance(cameraPosition,pos)<42.){
+  float blockers=0.,sum=0.;
+  for(int j=0;j<8;j++){
+   float a=float(j)*2.39996;
+   vec2 offset=vec2(cos(a),sin(a))*radius*2.6;
+   float z=texture2D(shadowTex,d.xy+offset).r;
+   if(z<d.z-bias*1.45){sum+=z;blockers+=1.;}
+  }
+  if(blockers>0.)radius*=clamp((d.z-sum/blockers)*159.*.032/(64.*radius),.75,3.8);
+  bias=max(.0014,1.35*radius*64./(159.*max(.2,sunDir.y)));
+ }
  float s=0.;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(d.z-bias,texture2D(shadowTex,d.xy+vec2(float(i),float(j))*radius).r);
  return mix(s/9.,1.,smoothstep(.41,.49,max(abs(d.x-.5),abs(d.y-.5))));
@@ -90,6 +122,25 @@ void main(){
  if(asphalt){
    float wear=noise(w.xz*.16)+.28*(patches-.68);
    pool=smoothstep(.56,.78,wear)*wet;
+   if(modern>.5){
+    float closeUp=1.-smoothstep(8.,40.,d);
+    if(fx[0]>.5){
+     float chips=noise(w.xz*36.);
+     float seam=abs(noise(w.xz*1.35+noise(w.xz*9.)*.14)-.48);
+     float crack=(1.-smoothstep(.002,.021,seam))*smoothstep(.54,.77,wear);
+     base*=1.+closeUp*((chips-.5)*.24-.41*crack);
+     base*=mix(vec3(.94,.96,1.),vec3(1.05,1.,.92),wear);
+    }
+    if(fx[17]*wet>.5){
+     vec2 flow=texture2D(flowMap,w.xz*.036).rg*2.-1.;
+     float phase=fract(clockNG*.38);
+     vec2 p=w.xz*.42;
+     vec2 a=texture2D(norm,p-flow*phase*.13).xy;
+     vec2 b=texture2D(norm,p-flow*fract(phase+.5)*.13).xy;
+     vec2 wave=mix(a,b,abs(phase*2.-1.))-.5;
+     N=normalize(N+vec3(wave.x,0.,wave.y)*pool*.21*closeUp);
+    }
+   }
    float mottling=(wear-.5)*.32+(patches-.68)*.22+(aggregate.a-.5)*.5;
    base*=mix(.32,.54,night)*(1.+fx[0]*mottling)*(1.-wet*.26-pool*.21);
  }
@@ -97,6 +148,12 @@ void main(){
    base*=.74+fx[0]*((patches-.7)*.38+(aggregate.a-.5)*.8);
    float trail=-dot(P,front),width=abs(dot(P,vec3(-front.z,0.,front.x)));
    base*=1.-.7*(1.-smoothstep(.72,1.29,width))*(1.-smoothstep(1.7,2.52,abs(trail)));
+ }
+ if(modern*fx[0]>.5&&w.y>.02&&concrete>.5){
+  vec2 face=vec2(w.x+w.z,w.y);
+  float grit=noise(face*27.);
+  float stain=noise(face*vec2(2.5,.4));
+  base*=1.+(grit-.5)*.14+(stain-.5)*.22-.19*exp(-w.y*2.);
  }
  float diff=max(0.,dot(N,sun));
  vec3 color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76)*mix(.19,1.35,night)*(1.+wet*.55));
@@ -129,6 +186,15 @@ void main(){
  if(concrete>.5&&col.r>.98&&w.y>6.9)color+=vec3(3.,2.46,1.65)*night;
  if(col.r>1.)color=vec3(1.,.35,.052)*(1.+light);
  color=mix(color,haze,smoothstep(visibility*.1,visibility,d));
+ if(modern*fx[9]*fx[5]>.5&&pass<.5&&night<.5){
+  float reach=min(38.,d),lit=0.;
+  for(int i=0;i<6;i++){
+   vec3 q=cameraPosition+ray*reach*(float(i)+.5)/6.;
+   vec3 sc=(sunVP*vec4(q,1.)).xyz*.5+.5;
+   if(all(lessThan(abs(sc.xy-.5),vec2(.495))))lit+=step(sc.z-.002,texture2D(shadowTex,sc.xy).r);
+  }
+  color+=direct*lit*reach*.00081*(.15+pow(max(dot(ray,sun),0.),5.));
+ }
  if(fx[9]>.5&&lightOn>.5){
  float fog=0.,reach=min(d,54.);
  for(int i=0;i<8;i++)fog+=cone(cameraPosition-origin+ray*reach*(float(i)+.5)/8.);
@@ -163,6 +229,10 @@ export function winter(scene, camera, renderer, settings, hd) {
     front: new T.Vector3(),
     sunVP: new T.Matrix4(),
     norm: normals(),
+    modern: +settings.next,
+    clockNG: 0,
+    invFocal: new T.Vector2(),
+    flowMap: makeFlow(),
     mirror: null,
     shadowTex: null,
     size: new T.Vector2(),
@@ -182,9 +252,10 @@ export function winter(scene, camera, renderer, settings, hd) {
     fragmentShader,
   })
 
+  camera.layers.enable(1)
   const lighting = new LightingPipeline(scene, renderer, settings, U)
   const postFx = new PostFXPipeline(renderer, settings, camera, U, lighting)
-  const sprayPos = new Float32Array(360 * 3),
+  const sprayPos = new Float32Array(450 * 3),
     geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(sprayPos, 3))
   let spray = new T.Points(
@@ -200,6 +271,10 @@ export function winter(scene, camera, renderer, settings, hd) {
   spray.castShadow = spray.receiveShadow = false
   spray.frustumCulled = false
   scene.add(spray)
+  const drops=new T.BufferGeometry()
+  drops.setAttribute('position',new T.BufferAttribute(new Float32Array(750*6),3))
+  const rain=new T.LineSegments(drops,new T.LineBasicMaterial({color:0xc2dcff,transparent:true,opacity:.23,depthWrite:false}))
+  rain.layers.set(1);rain.frustumCulled=false;scene.add(rain)
 
   function sampling() {
     const n = Math.min(settings.get('anisotropy'), renderer.capabilities.getMaxAnisotropy())
@@ -235,6 +310,8 @@ export function winter(scene, camera, renderer, settings, hd) {
       sampling()
     },
     resize(w, h) {
+      U.modern.value=+settings.next
+      for(const o of scene.children)o.userData.refreshForest?.()
       lighting.onSettingsChanged()
       postFx.setSize(w, h)
       sampling()
@@ -242,7 +319,8 @@ export function winter(scene, camera, renderer, settings, hd) {
     draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion) {
       car.position.set(X, 0, -z)
       car.rotation.y = -yaw
-      car.userData.update(motion, brake, fx[2])
+      car.userData.update(motion, brake, fx[2], settings.next && !!fx[0], U.wet.value)
+      U.clockNG.value=t
       U.concrete.value = +track
       U.origin.value.copy(car.position)
       U.front.value.set(Math.sin(yaw), 0, -Math.cos(yaw))
@@ -251,8 +329,22 @@ export function winter(scene, camera, renderer, settings, hd) {
       U.turn.value = angle
 
       const showSnow = !track && !!fx[8],
-        showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2)
-      spray.material.opacity = track ? 0.22 : 0.57
+        showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2 || (settings.next && U.wet.value))
+      spray.material.opacity = track ? (settings.next&&U.wet.value?.4:.22) : .57
+      rain.visible=!!(settings.next && U.wet.value && fx[8])
+      if(rain.visible){
+        rain.position.copy(camera.position)
+        const arr=rain.geometry.attributes.position
+        const n=settings.get('particles')*150
+        rain.geometry.setDrawRange(0,n*2)
+        for(let i=0;i<n;i++){
+         const x=(((i*.618034+t*.061-camera.position.x/22)%1+1)%1-.5)*22
+         const z=(((i*.371373-camera.position.z/22)%1+1)%1-.5)*22
+         const y=((i*.7871-t*1.47)%1+1)%1*13-4
+         arr.setXYZ(i*2,x,y,z);arr.setXYZ(i*2+1,x+.032,y-.39,z)
+        }
+        arr.needsUpdate=true
+      }
       if (showSpray) {
         const count = settings.get('particles') * 90
         geo.setDrawRange(0, count)

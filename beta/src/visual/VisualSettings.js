@@ -5,6 +5,7 @@ export const GfxProfile = Object.freeze({
   HIGH: 'HIGH',
   ULTRA: 'ULTRA',
   EXTREME: 'EXTREME',
+  CINEMATIC: 'CINEMATIC',
 })
 // Keep the first twelve flags compatible with the original shader and saved preferences.
 export const flags = [
@@ -21,7 +22,7 @@ export const flags = [
   'motionBlur',
   'grade',
   'bloom',
-  'smoke',
+  'smoke', 'relief', 'trees', 'leaves', 'flow',
 ]
 function preset(
   profile,
@@ -59,9 +60,14 @@ function preset(
     grade: true,
     bloom: !!bloomIntensity,
     smoke: true,
+    relief: profile !== 'LOW',
+    trees: profile !== 'LOW',
+    leaves: profile !== 'LOW',
+    flow: profile !== 'LOW',
   })
 }
 const profiles = {
+  CINEMATIC: preset('CINEMATIC', 1, 2048, 8, .75, .86, 5, 5, 16),
   LOW: preset('LOW', 0.7, 0, 0, 0, 0, 0, 1, 1),
   MEDIUM: preset('MEDIUM', 0.9, 512, 4, 0, 0.45, 0, 2, 2),
   HIGH: preset('HIGH', 1, 1024, 4, 0, 0.6, 0, 3, 4),
@@ -80,6 +86,8 @@ export class VisualSettings {
     try {
       data = JSON.parse(localStorage.getItem(KEY)) || {}
     } catch {}
+    this.next = data.next ?? true
+    this.auto = data.auto ?? false
     this.inside = !!(data.inside ?? legacy.inside)
     const old = ['LOW', 'HIGH', 'ULTRA'][legacy.profile] || (legacy.ultra ? 'ULTRA' : null)
     this.setProfile(
@@ -106,7 +114,8 @@ export class VisualSettings {
     return this.state[key]
   }
   set(key, value) {
-    if (key === 'inside') this.inside = !!value
+    if (key === 'auto' || key === 'next') this[key] = !!value
+    else if (key === 'inside') this.inside = !!value
     else if (flags.includes(key)) this.state[key] = !!value
     else return
     this.sync(true)
@@ -125,7 +134,7 @@ export class VisualSettings {
     s.bloomIntensity = s.bloom ? p.bloomIntensity || 0.45 : 0
     if (save)
       try {
-        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 2, inside: this.inside }))
+        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 3, next:this.next, auto:this.auto, inside: this.inside }))
       } catch {}
   }
 }

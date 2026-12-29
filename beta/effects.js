@@ -107,7 +107,7 @@ export function effects(scene,g,camera,cpu){
   grad.addColorStop(0,color);grad.addColorStop(.33,color+'89');grad.addColorStop(1,color+'00')
   g.fillStyle=grad;g.fillRect(-R,-R,2*R,2*R);g.restore()
  }
- function paint(pose,c,police,weather,inside,sec,now,id){
+ function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true){
   const [X,,Z,a]=pose,W=g.canvas.width,H=g.canvas.height
   camera.updateMatrixWorld()
   const at=(u,y,v)=>project(X+cos(a)*u-sin(a)*v,y,Z+sin(a)*u+cos(a)*v)
@@ -167,7 +167,17 @@ export function effects(scene,g,camera,cpu){
     const fade=min(1,H/(k*3))*(1-p.age/2.8)
     const density=weather==='rain'?.105:weather==='night'?.14:.23
     g.globalAlpha=density*p.load*fade
-    g.drawImage(p.sprite,x-r,y-r*.8,r*2,r*1.6)
+    if(modern){
+     g.save()
+     g.translate(x+sin(p.age*2+p.x)*r*.15,y)
+     g.rotate(sin(p.z)*p.age*.41)
+     g.drawImage(p.sprite,-r,-r*.8,r*2,r*1.6)
+     if(weather==='sunset'||weather==='night'){
+      g.globalCompositeOperation='lighter'
+      glow([0,0,k],r*.72/k,weather==='sunset'?'#ffaf5d':'#ed4738',.065*fade)
+     }
+     g.restore()
+    }else g.drawImage(p.sprite,x-r,y-r*.8,r*2,r*1.6)
    }
    g.globalAlpha=1
   }
@@ -182,7 +192,7 @@ export function effects(scene,g,camera,cpu){
    f.addColorStop(0,weather==='fog'?'#d3dfea9a':'#fe772627');f.addColorStop(.42,weather==='fog'?'#d7dfeaa8':'#ff903b2e');f.addColorStop(1,'#00000000')
    g.fillStyle=f;g.fillRect(0,0,W,H)
   }
-  if(weather==='rain'||weather==='snow'){
+  if((weather==='rain'&&!modern)||(weather==='snow'&&(!modern||precip))){
    let rain=weather==='rain';g.strokeStyle=rain?'#c5e8ff68':'#ffffffae';g.lineWidth=rain?1:2;g.beginPath()
    for(let i=0;i<190;i++){const y=((i*.2783+now*(rain?1.6:.23)*(1+i%4*.18))%1)*H,x=((i*.61803+1+sin(now+i)*.04)%1)*W
     g.moveTo(x,y);g.lineTo(x+(rain?-5:1),y+(rain?17:2))}
