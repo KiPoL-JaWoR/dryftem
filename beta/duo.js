@@ -1,3 +1,4 @@
+import {partnerWheels} from './countersteer.js?v=622023ac16'
 import {makeCB} from './cb.js?v=a4a9e10348'
 import {garage,models} from './coupe.js'
 import {effects} from './effects.js'
@@ -231,7 +232,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   pose=[p.x,0,p.z,-vehicle.rotation.y]
   shown=vehicle.visible=true
   roll+=paused?0:speed*dt*3*(reverse?-1:1)
-  const motion={setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:[wheel,wheel,0,0],brake,speed,slip,drifting:!!smoking&&!paused,lock:0,circle:0}
+  const motion={setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:partnerWheels(steering,wheel),brake,speed,slip,drifting:!!smoking&&!paused,lock:0,circle:0}
   vehicle.userData.update(motion,brake,true)
   vehicle.userData.lights(!!high)
   smoke??=effects(scene,g,camera,false)

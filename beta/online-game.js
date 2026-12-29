@@ -1,4 +1,5 @@
-import {online} from './duo.js?v=849c5d5894'
+import {wheelView} from './countersteer.js?v=622023ac16'
+import {online} from './duo.js?v=cfa298de23'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -697,7 +698,7 @@ function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,carState,activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
+  cockpit(g,W,H,wheelView(carState,realistic),activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
  }else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
@@ -718,7 +719,7 @@ function renderCircuit(){
  }
  drawEffects(X,Z,yaw+angle)
  cabinLoads()
- if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,carState)
+ if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic))
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
  if(mode===1){
@@ -757,7 +758,7 @@ function render(){
  snowGeo.attributes.position.needsUpdate=true
  drawEffects(X,-z,Math.atan(slope(z))+angle)
  cabinLoads()
- if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,carState)
+ if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
  else renderer.render(scene,camera)
  overlay(X,-z,Math.atan(slope(z))+angle)
 }
@@ -866,8 +867,8 @@ function showTelemetry(){
 let parity=0,shotSize='',takeBrake=null
 const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio)
 function capturePose(){
- const [X,,Z,bearing]=lot||road(z,x),c=carState
- cinema.sample({X,Z,bearing,z,x,yaw:bearing+angle,speed:v,steering:steer,slip:c.slip,
+ const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
+ cinema.sample({X,Z,bearing,z,x,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
   roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
   smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})
 }
@@ -923,8 +924,8 @@ function loop(now){
   cinema.sync()
   driveFrame(dt)
   if(duo.active){
-   const [X,,Z,yaw]=lot||lane(z,x),c=carState
-   duo.update([X,Z,yaw+angle,v,c.steering,c.slip,+!!c.drifting,+!!brakeLights(),+!!high,+!!c.reverse,
+   const [X,,Z,yaw]=lot||lane(z,x),c=wheelView(carState,realistic)
+   duo.update([X,Z,yaw+angle,v,(c.wheelAngles[0]+c.wheelAngles[2])/2,c.slip,+!!c.drifting,+!!brakeLights(),+!!high,+!!c.reverse,
     +!!(c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0)
   }
   showTelemetry()
@@ -1033,7 +1034,7 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false,previe
  if(!police){
  if(trackMode){let [X,,Z,yaw]=lot||lane(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
- car.userData.update(carState,takeBrake??brakeLights(),1)
+ car.userData.update(takeBrake===null?wheelView(carState,realistic):carState,takeBrake??brakeLights(),1)
  if(car.userData.ccg){
   carLayer??=document.createElement('canvas')
   const ratio=min(1,960/max(width,height)),w=Math.round(width*ratio)||1,h=Math.round(height*ratio)||1
