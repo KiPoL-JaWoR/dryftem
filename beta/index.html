@@ -4,6 +4,35 @@
 @media(pointer:coarse),(max-width:760px){body.play #pad{display:flex}#meter{bottom:22vh}#help{display:none}}
 @media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
 </style>
+<dialog id="cinema" aria-label="Powtórka przejazdu">
+<header><strong>POWTÓRKA</strong><span id="rpNote" role="status"></span><button id="rpClose">Wróć ✕</button></header>
+<canvas id="take" width="1280" height="720"></canvas>
+<section><button id="rpPlay">Ⅱ Pauza</button><input id="timeline" type="range" min="0" step="0.001" aria-label="Przewiń powtórkę"><output id="rpTime"></output></section>
+<footer><button data-shot="drone" aria-pressed="true">Dron</button><button data-shot="wheel">Tylne koło</button><button data-shot="track">Tor</button>
+<select id="rpRate" aria-label="Tempo odtwarzania"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<button id="portrait" aria-pressed="false">9:16</button><button id="rpSave">Nagraj 9:16</button><a id="rpLink" hidden>Pobierz</a></footer>
+</dialog>
+<style>
+#cinema[open]{display:flex;flex-direction:column;gap:7px;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;padding:10px 2vw;margin:0;background:#070e19;color:white;border:0;overflow:auto;transform:none}
+#cinema header,#cinema section,#cinema footer{display:flex;align-items:center;justify-content:center;gap:7px;position:static;background:none;width:100%;margin:0;padding:0}
+#cinema header{justify-content:space-between;font:italic 900 17px Arial;letter-spacing:1px}
+#cinema footer{flex-wrap:wrap}
+#cinema #take{display:block;position:static;flex:1;min-height:80px;width:100%;height:0;object-fit:contain;pointer-events:none;background:#03070c;transform:none}
+#cinema button,#cinema select,#rpLink,#actions #rpOpen{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:38px;min-height:0;width:auto;padding:0 13px;border:1px solid #465366;border-radius:6px;background:#182536;color:#fff;text-decoration:none;font:700 14px Arial;cursor:pointer}
+#cinema [aria-pressed=true],#cinema #rpSave,#rpLink,#actions #rpOpen,#finish #rpFinish{background:#ffbc49;color:#091322}
+#cinema #rpSave{background:#e64343;color:white}
+#cinema :disabled{opacity:.6}
+body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hidden],body.paused #filmLinks,body.paused #records{display:none!important}
+#cinema #timeline{flex:1;width:0;min-width:45px;accent-color:#ffbc49;touch-action:none}
+#rpNote,#rpTime{font:600 13px Arial;color:#c5d5e7;letter-spacing:0;text-align:center;font-variant-numeric:tabular-nums}
+#cinema #rpPlay{width:102px}
+@media(max-width:720px),(max-height:490px){
+#cinema[open]{gap:4px;padding:4px 1vw}
+#cinema button,#cinema select,#rpLink{height:33px;padding:0 8px;font-size:12px}
+#cinema header,#rpNote,#rpTime{font-size:11px}
+#cinema #rpPlay{width:80px}
+}
+</style>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
 <dialog id="edition" aria-labelledby="editionTitle">
 <small> #DRYFTEM &nbsp; / &nbsp; BETA</small>
@@ -20,7 +49,7 @@
  <b>GARAŻ 3D</b>
 </button></div>
 <button type="button" id="creator" aria-haspopup="dialog" aria-controls="creatorStory" title="Jak powstało #DRYFTEM?"><span>Twórca gry</span>KiPoL</button>
-<div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button><div id="filmLinks"><button id="records" aria-haspopup="dialog">REKORDY</button><button id="films" aria-haspopup="dialog">▶ FILMY</button><a id="igProfile" aria-label="Instagram @dryftem" title="@dryftem" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
+<div id="actions"><button id="go">JAZDA &nbsp; ❯❯</button><button id="rpOpen" hidden>▶ POWTÓRKA</button><button id="hang" hidden>U ZIOMKA <small>18+</small></button><div id="filmLinks"><button id="records" aria-haspopup="dialog">REKORDY</button><button id="films" aria-haspopup="dialog">▶ FILMY</button><a id="igProfile" aria-label="Instagram @dryftem" title="@dryftem" href="https://www.instagram.com/dryftem?knvt=MTVqdW1naGgwZm0zMg==" target="_blank" rel="noopener noreferrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div></div><small id="best"></small><a id="venue" href="https://aspal.pl/tor" target="_blank" rel="noopener">aspal.pl/tor ↗</a>
 <div id="garage" role="group" aria-label="Wybierz samochód">
 <button><span>1</span>E36 Compact<em>Czarny</em></button>
 <button><span>2</span>E46 Coupé<em>Czarny</em></button>
@@ -40,7 +69,7 @@
  <footer><span>Twórca gry</span><b>KiPoL</b></footer>
 </dialog>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
-<div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="exitRace">MENU</button></div>
+<div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="rpFinish" hidden>▶ POWTÓRKA</button><button id="exitRace">MENU</button></div>
 <div id="hud"><button id="boost" title="Użycie mocy wyłącza ranking" hidden></button><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="condition"></div><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b></div></div>
 <dialog id="ranking" aria-labelledby="rankTitle">
 <header><div><small>#DRYFTEM / BETA · TOP 20</small><h2 id="rankTitle">Rekordy</h2></div><button id="rankClose" aria-label="Zamknij rekordy">✕</button></header>
@@ -476,4 +505,4 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 #setup #crew button{height:44px;font-size:14px;padding:1px}
 #setup #crew small{margin-top:2px;font-size:11px}
 @media(max-height:550px){#setup #crew button{height:34px;font-size:12px}#setup #crew small{font-size:10px}}
-</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=5735345ef0","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=78df052eb2","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=9ce6f61900","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=969e6fdbdc","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=6a7907daa5","./sound.js":"./sound.js?v=7704ce9099","./drift.js":"./drift.js?v=1d5ca9ca8b","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=1ce7eb06df"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="menuMusic.js?v=f94ca0dd25"></script></html>
+</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=5735345ef0","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=78df052eb2","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=9ce6f61900","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=969e6fdbdc","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=6a7907daa5","./sound.js":"./sound.js?v=7704ce9099","./drift.js":"./drift.js?v=1d5ca9ca8b","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=9650c9eb68"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="menuMusic.js?v=f94ca0dd25"></script></html>

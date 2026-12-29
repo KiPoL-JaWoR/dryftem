@@ -1,3 +1,4 @@
+import {replay} from './replay.js?v=abdf6e14fd'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
@@ -82,7 +83,7 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
- if(m===1&&mode!==2)prepareBoost()
+ if(m===1&&mode!==2){prepareBoost();cinema.reset();parity=0;capturePose()}
  if(m===1&&mode!==2&&!modified(settings(activeCar)))beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
@@ -148,6 +149,7 @@ $('#boost').onclick=()=>{if(mode===1)activate()}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#cinema').open||['rpOpen','rpFinish'].includes(e.target.id)&&['Space','Enter'].includes(e.code))return
  if(story.open||e.target.closest?.('#creator,#garageBadge')&&['Space','Enter'].includes(e.code))return
  if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
  if($('#edition').open){if(e.code==='Escape')e.preventDefault();return}
@@ -355,7 +357,7 @@ function resize(){
  renderer.setSize(w,h,false);winterFX?.resize(w,h);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
-window.onresize=resize;resize()
+window.onresize=()=>{if(!$("#cinema").open)resize()};resize()
 // Keep the centre of the power slide in view without moving the chassis.
 function frameSpin(worldYaw){
  const c=carState
@@ -606,11 +608,14 @@ function renderCircuit(){
  $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):boosted||modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
-function render(){
- if(trackMode)return renderCircuit()
+function updateChunks(){
  let n=Math.floor(z/40)
  for(let j=n-5;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
  for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.geometry.dispose();chunks.delete(j)}
+}
+function render(){
+ if(trackMode)return renderCircuit()
+ updateChunks()
  let X=center(z)+x,dir=Math.atan(slope(z))+angle-carState.slip*.13
  driverView(X,-z,Math.atan(slope(z))+angle,.009*sin(z*2))
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
@@ -738,15 +743,62 @@ function showTelemetry(){
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
+let parity=0,shotSize='',takeBrake=null
+const cinema=replay(drawTake,()=>{shotSize='';resize()})
+function capturePose(){
+ const [X,,Z,bearing]=lot||road(z,x),c=carState
+ cinema.sample({X,Z,bearing,z,x,yaw:bearing+angle,speed:v,steering:steer,slip:c.slip,
+  roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
+  smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})
+}
+function drawTake(ctx,p,place,frames,i){
+ const {width:w,height:h}=ctx.canvas,world=$('#world')
+ if(shotSize!==w){
+  renderer.setSize(w,h,false);winterFX?.resize(w,h);shotSize=w
+ }
+ place(camera)
+ const saved=[W,H,z,x,lot,angle,inside,carState,unit.car.visible]
+ try{
+  W=w;H=h;z=p.z;x=p.x;lot=[p.X,0,p.Z,p.bearing];angle=p.yaw-p.bearing
+  carState={...carState,...p};inside=false;unit.car.visible=false;takeBrake=p.stop
+  if(winterFX){
+   if(!trackMode)updateChunks()
+   winterFX.look(weather()==='default'?(trackMode?'day':'snow'):weather(),unit,false)
+   winterFX.draw(p.X,-p.Z,p.yaw,false,p.speed,p.steering,p.slip,p.time,p.high,p.stop,snow,trackMode,carState)
+  }else renderer.render(scene,camera)
+  ctx.fillStyle='#21395a';ctx.fillRect(0,0,w,h);ctx.drawImage(world,0,0,w,h)
+ }finally{
+  ;[W,H,z,x,lot,angle,inside,carState,unit.car.visible]=saved
+  takeBrake=null
+ }
+ // Reconstruct the tyre smoke from the timeline, including after a seek.
+ const v3=new T.Vector3()
+ for(let n=i-4;n>=0&&n>i-85;n-=4){
+  const q=frames[n],age=p.time-q.time
+  if(!q.smoke)continue
+  for(const side of [-.8,.8]){
+   v3.set(q.X+side*cos(q.yaw)-1.4*sin(q.yaw)+age*.7,.29+age*.64,q.Z+side*sin(q.yaw)+1.4*cos(q.yaw)).project(camera)
+   if(v3.z<0||v3.z>=1||abs(v3.x)>2||abs(v3.y)>2)continue
+   const u=(v3.x+1)*w/2,b=(1-v3.y)*h/2,r=min(h*.55,(.4+age)*h*camera.projectionMatrix.elements[5]*(1-v3.z)/.24)
+   const fog=ctx.createRadialGradient(u,b,0,u,b,r)
+   fog.addColorStop(0,'rgba(229,236,242,'+max(0,.27-age*.19)+')');fog.addColorStop(1,'#c7d7e300')
+   ctx.fillStyle=fog;ctx.fillRect(u-r,b-r,2*r,2*r)
+  }
+ }
+ p.title=(route==='original'?'ASPAL  /  ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')
+ p.car=models[activeCar].name+'   /   '+($('#rankName').value.trim()||$('#pilot').selectedOptions[0]?.textContent.split(' ·')[0]||'KiPoL')
+}
 const showIntro=tandemIntro()
 let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)/1000,0,.25),h=1/120
- last=now;t+=dt
+ last=now
+ if(cinema.tick(dt)){requestAnimationFrame(loop);return}
+ t+=dt
  if(showIntro()){requestAnimationFrame(loop);return}
  if(mode===1){
   accumulator+=dt
-  while(accumulator>=h){accumulator-=h;step(h)}
+  while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)capturePose()}
   driveFrame(dt)
   showTelemetry()
  }
@@ -761,7 +813,7 @@ function software(){
  stage.paint(ctx,camera,W,H)
  if(!inside||intro>=0){
  let [cx,,cz]=lot||lane(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
- ctx.fillStyle='#061024ab';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,Focal()*.24,Focal()*.07,0,0,PI*2);ctx.fill()
+ ctx.fillStyle='#061024ab';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,...(takeBrake===null?[Focal()*.24,Focal()*.07]:[H*.065,H*.017]),0,0,PI*2);ctx.fill()
  if(unit.car.visible&&unit.car.position.clone().applyMatrix4(camera.matrixWorldInverse).z< -2.7)drawFallbackCar(ctx,unit.car,camera,W,H,true)
  drawFallbackCar(ctx,fallbackCar)
  }
@@ -824,7 +876,7 @@ function software(){
  }}
  if(!inside||intro>=0){
  let pt=new T.Vector3(center(z)+x,.05,-z);camera.updateMatrixWorld();pt.project(camera)
- ctx.fillStyle='#050a16a8';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,F*.275,F*.075,0,0,PI*2);ctx.fill()
+ ctx.fillStyle='#050a16a8';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,...(takeBrake===null?[F*.275,F*.075]:[H*.065,H*.017]),0,0,PI*2);ctx.fill()
  if(unit.car.visible&&unit.car.position.clone().applyMatrix4(camera.matrixWorldInverse).z< -2.7)drawFallbackCar(ctx,unit.car,camera,W,H,true)
  drawFallbackCar(ctx,fallbackCar)
  }
@@ -842,7 +894,7 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false,previe
  if(!police){
  if(trackMode){let [X,,Z,yaw]=lot||lane(z,x);car.position.set(X,0,Z);car.rotation.y=-yaw-angle}
  else{car.position.set(center(z)+x,0,-z);car.rotation.y=-Math.atan(slope(z))-angle}
- car.userData.update(carState,brakeLights(),1)
+ car.userData.update(carState,takeBrake??brakeLights(),1)
  }
  car.updateMatrixWorld();cam.updateMatrixWorld()
  let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),faces=[],q=new T.Vector3(),N=new T.Vector3(),light=new T.Vector3(-.6,.8,.2)
