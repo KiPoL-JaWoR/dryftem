@@ -68,7 +68,10 @@ export function install(dialog,id,name,base,build,apply,preview){
  const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
  const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output> ${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
  const select=(k,title,opts)=>`<label>${title}<select name="${k}"><option value="">Seria</option>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`
- dialog.innerHTML=`<form><header><small>CLASSIC CUSTOMS GARAGE  /  3D</small><button type="button" aria-label="Anuluj">×</button></header>
+ dialog.innerHTML=`<form><header><small style="font-size:11px;letter-spacing:0;line-height:1.1;color:#ffba53">#DRYFTEM<br>Official Team</small>
+ <select id="teamPick" aria-label="Wybierz samochód · #DRYFTEM Official Team" style="min-width:0;max-width:76%;flex:1;background:#36182a;color:#ffdfaf;font-weight:bold">
+ <optgroup label="#DRYFTEM Official Team"><option value="7">#DRYFTEM 01 · Fioletowa rama</option><option value="8">#DRYFTEM 02 · Czarna rama</option></optgroup>
+ <optgroup label="Garaż"><option value="0">E36 Compact</option><option value="1">E46 Coupé · czarne</option><option value="2">E46 Coupé · czerwone</option><option value="3">E36 Touring</option><option value="4">E46 Compact Turbo</option><option value="5">Golf IV</option><option value="6">E36 Kameleon</option></optgroup></select><button type="button" aria-label="Anuluj">×</button></header>
  <div class="ccStage">
  <div class="ccScreen">
  <button type="button" class="ccCompare" aria-pressed="false">Porównaj</button>
@@ -145,6 +148,7 @@ export function install(dialog,id,name,base,build,apply,preview){
   update('frontGrip')
  }
  function update(field){
+  if(field!=='reset')f.dataset.dirty='1'
   compare.setAttribute('aria-pressed','false')
   compare.textContent='Porównaj'
   f.querySelector('[type=submit]').disabled=false
@@ -159,9 +163,9 @@ export function install(dialog,id,name,base,build,apply,preview){
   for(const k in s){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=s[k];else el.value=s[k]}
   update("reset")
  }
- f.oninput=({target:e})=>{s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;update(e.name)}
+ f.oninput=({target:e})=>{if(!e.name)return;s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;update(e.name)}
  f.querySelector('#ccCancel').onclick=f.querySelector('header button').onclick=()=>dialog.close()
- f.querySelector('#ccReset').onclick=()=>{Object.assign(s,stock);fill();dialog.scrollTop=0}
+ f.querySelector('#ccReset').onclick=()=>{f.dataset.dirty='1';Object.assign(s,stock);fill();dialog.scrollTop=0}
  f.onsubmit=e=>{
   e.preventDefault();if(compare.getAttribute("aria-pressed")==="true")return
   cache.set(id,{...s})

@@ -153,3 +153,9 @@ export const builds=[
  {hp:600,base:2.73,front:.51,lag:5.1,feel:'Gałka i automat'},
  {hp:400,base:2.70,front:.53,lag:6.2,feel:'Płynne oddawanie mocy'}
 ]
+
+// Team liveries retain the two in-game E46 setups.
+for(const i of [2,1]){
+ tunes.push({...tunes[i]})
+ builds.push({...builds[i]})
+}

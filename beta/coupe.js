@@ -11,7 +11,7 @@ export function garage(env) {
     const key = hd ? 'ccg-' + id : id
     if (!cache.has(key)) {
       const model = id === 'police' ? police : VEHICLES[id]
-      const mesh = hd ? detailed.createVehicleMesh(model,coachwork,true) : factory.createVehicleMesh(model)
+      const mesh = hd || model.team ? detailed.createVehicleMesh(model,coachwork,true) : factory.createVehicleMesh(model)
       mesh.root.userData.ccg = hd
       cache.set(key, mesh.root)
     }

@@ -166,7 +166,7 @@ function refreshPower(){
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':models[id].owner+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
+  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':(models[id].team?(id===7?"Fiolet":"Czerń"):models[id].owner)+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
@@ -180,6 +180,17 @@ function openCustoms(){
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record()
 },(dialog,id)=>showroom(dialog,id,graphics))
+ const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
+ pick.value=String(activeCar)
+ pick.onchange=()=>{
+  const id=Number(pick.value)
+  if(dialog.querySelector('form').dataset.dirty&&!confirm('Zmienić auto i odrzucić niezapisane zmiany?')){
+   pick.value=String(activeCar);return
+  }
+  dialog.addEventListener('close',()=>{selectCar(id,false);openCustoms()},{once:true})
+  dialog.close()
+ }
+
 }
 $('#customize').onclick=$('#garageBadge').onclick=openCustoms
 const story=$('#creatorStory')
@@ -219,7 +230,7 @@ window.onkeydown=e=>{
  }
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
- if(!e.repeat&&/^Digit[1-7]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&/^Digit[1-9]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
  if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
  if(!e.repeat&&e.code==='KeyH')aid.click()
@@ -713,7 +724,7 @@ function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,wheelView(carState,realistic),activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
+  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8?1:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
  }else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)

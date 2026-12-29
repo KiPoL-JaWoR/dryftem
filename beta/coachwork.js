@@ -1,3 +1,4 @@
+import {teamKit} from './team.js?v=76e955e10d'
 import * as T from './three.js'
 const {abs,sin,cos,sqrt,PI,min,max,exp}=Math
 const mix=(a,b,t)=>a+(b-a)*t
@@ -87,6 +88,7 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  const last=sections.at(-1)
  for(let i=1;i<=8;i++)sections.push(mix(last,tail,i/8))
  const bottom=z=>{
+  if(model.team&&z< -1.33)return Math.max(.542,.322+sqrt(max(0,arch*arch-(z+1.33)**2)))
   const d=min(abs(z+1.33),abs(z-1.37))
   return d>arch+.000001?flat:.322+sqrt(max(0,arch*arch-d*d))
  }
@@ -111,6 +113,16 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
    normal.setXYZ(i,N.x,N.y,N.z)
   }
   for(const centre of [-1.33,1.37]){
+   if(model.team&&centre<0){
+    for(const [material,r] of [[rubber,arch],[paint,arch+.038]]){
+     surface(material,36,3,(u,v)=>{
+      const a=.615+u*(PI-.615),radius=material===rubber?r:r-.038*(1-v)
+      const y=.322+radius*sin(a),z=centre-radius*cos(a)
+      return [s*(material===rubber?mix(xs(z,y),.51,v):xs(z,y)+.004+.014*sin(PI*v)),y,z]
+     })
+    }
+    continue
+   }
    surface(rubber,38,1,(u,v,i)=>{
     const a=PI*max(0,min(1,(i-1)/36)),z=centre-arch*cos(a),y=i===0||i===38?flat:.322+arch*sin(a)
     return [s*mix(xs(z,y),.51,v),y,z]
@@ -122,7 +134,7 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
   }
   round(paint,s*(width-.022),.172,.02,.092,.091,1.917,.032)
   round(seal,s*(width-.016),.132,.02,.085,.023,1.94)
-  for(const [a,b] of [[nose,-1.72],[-.936,.976],[1.767,tail]]){
+  if(!model.team)for(const [a,b] of [[nose,-1.72],[-.936,.976],[1.767,tail]]){
    if(b<=a)continue
    surface(golf||!coupe?seal:paint,18,5,(u,v)=>{
     const z=mix(a,b,u),y=.438+.048*v+.015*z
@@ -147,7 +159,7 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
   const z=sign<0?nose:tail
   function endAt(u,v){
    const a=abs(u),angle=max(0,(a-.655)/.345)*PI/2
-   const h=shoulder(z),y=mix(flat,h-.015,v)
+   const h=shoulder(z),y=mix(model.team&&sign<0?.542:flat,h-.015,v)
    const w=xs(z,y)-.031*v**16
    const x=(w-radius)*min(1,a/.655)+radius*sin(angle)
    const bulge=radius*cos(angle)-(.025*(1-v)**6+.041*v**9+.014*a*a)*cos(angle)
@@ -237,14 +249,17 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  // Model-specific fascias, separate reflectors and twin optics.
  const dark=mat(0x080b0f)
  const fy=golf?.635:.647,face=front+.013
- round(paint,0,.331,front+.102,1.696,.335,.276,.118)
+ if(!model.team)round(paint,0,.331,front+.102,1.696,.335,.276,.118)
  round(paint,0,.324,rear-.108,1.678,.275,.253,.107)
  round(paint,0,.656,front+.084,1.565,.213,.183,.081)
  round(paint,0,.658,rear-.092,1.565,.286,.19,.076)
+ if(model.team)teamKit({surface,mesh,round,mat,rod,cab,xs,deck,shoulder,edge,model,front,rear,chrome,seal,dark,paint})
+ else {
  round(seal,0,.303,front-.023,e46?1.36:1.41,.148,.068,.032)
  for(let j=0;j<3;j++)round(lens,0,.261+.039*j,front-.060,1.31,.011,.012)
  round(seal,0,.163,front+.029,1.571,.041,.161)
  round(golf||!coupe?seal:paint,0,.457,front+.001,1.538,.058,.103,.025)
+ }
  round(seal,0,.423,rear-.025,1.563,.054,.096)
  round(seal,0,.234,rear-.071,1.467,.061,.118)
  round(seal,0,plate.position.y,rear-.009,turbo?.852:.695,.176,.057,.024)
@@ -256,7 +271,7 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  for(const s of [-1,1]){
   if(!golf){
    const w=e46?.268:.235,x=s*(w/2+.011)
-   round(chrome,x,fy,face,w,.156,.09,.042)
+   round(model.team===1?seal:chrome,x,fy,face,w,.156,.09,.042)
    round(dark,x,fy,face-.037,w-.029,.129,.036,.018)
    for(let j=-3;j<=3;j++)round(lens,x+j*w*.104,fy,face-.058,.01,.111,.011)
   }
@@ -265,23 +280,31 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
   for(const [j,x] of (golf?[.444,.628]:turbo?[.407,.645]:[.4,.593]).entries()){
    const r=turbo?.095:golf&&j?.081:.065
    disc(dark,x*s,fy,front-.021,r+.009)
+   if(model.team){
+    if(!j){
+     disc(lens,x*s,fy,front-.035,r*.78)
+     mesh(new T.TorusGeometry(.049,.009,8,32),model.team===1?ice:amber,x*s,fy,front-.047)
+     if(model.team===2)disc(amber,x*s,fy,front-.044,.034)
+    }
+    continue
+   }
    disc(chrome,x*s,fy,front-.029,r)
    disc(lens,x*s,fy,front-.035,r*.8)
    disc(chrome,x*s,fy,front-.043,r*.57)
    disc(head,x*s,fy,front-.051,r*.31)
    mesh(new T.TorusGeometry(r*.88,.005,6,32),e46?head:chrome,x*s,fy,front-.045)
   }
-  if(!turbo)round(e46?ice:amber,s*(golf?.752:.727),fy,front-.024,.067,.137,.061,.024)
-  round(head,s*.607,.302,front-.056,.161,.064,.043,.018)
+  if(!model.team&&!turbo)round(e46?ice:amber,s*(golf?.752:.727),fy,front-.024,.067,.137,.061,.024)
+  if(!model.team)round(head,s*.607,.302,front-.056,.161,.064,.043,.018)
   if(!turbo){
    round(chrome,s*lampX,fy+.068,front-.023,golf?.375:.42,.008,.014)
    if(e46)round(paint,s*.565,fy+.084,front-.022,.439,.021,.054)
   }
-  round(seal,s*.488,.3,front-.064,.035,.15,.014)
+  if(!model.team)round(seal,s*.488,.3,front-.064,.035,.15,.014)
   const x=s*(golf?.636:.578),h=golf?.735:.689,w=golf?.271:coupe?.464:.416
   round(paint,s*(width-.147),h-.024,rear-.135,.276,.249,.263,.102)
   round(ruby,s*(width-.086),h-.014,rear-.118,.135,.145,.194,.053)
-  round(paint,s*(width-.155),fy-.024,front+.129,.298,.256,.276,.109)
+  round(paint,s*(width-.155),model.team?.65:fy-.024,front+.129,.298,model.team?.211:.256,.276,.109)
   if(!turbo)round(e46?lens:amber,s*(width-.111),fy,front+.045,.11,.123,.14,.045)
   round(seal,x,h,rear-.045,w+.026,golf?.288:.204,.131,.042)
   round(ruby,x,h,rear+.006,w,golf?.264:.18,.053,.025)
@@ -318,7 +341,7 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  for(const wheel of wheels){
   wheel.position.x=Math.sign(wheel.position.x)*(width-.119)
   const hub=wheel.children[0],s=Math.sign(wheel.position.x)
-  const barrel=new T.Mesh(new T.CylinderGeometry(.204,.204,.014,48),lens)
+  const barrel=new T.Mesh(new T.CylinderGeometry(.204,.204,.014,48),model.team?dark:lens)
   barrel.rotation.z=PI/2;barrel.position.x=.094*s;hub.add(barrel)
   for(let j=0;j<5;j++){
    const a=j*PI*.4

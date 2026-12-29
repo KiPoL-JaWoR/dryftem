@@ -367,9 +367,9 @@ export class VehicleFactory {
           disc(0.121 * s, 0.202, 0.012, trim)
           disc(0.134 * s, 0.063, 0.022, silver)
         }
-        const spokes = model.turbo ? 7 : coupe ? 8 : wagon ? 6 : 5
+        const spokes = model.team ? (z<0?5:6) : model.turbo ? 7 : coupe ? 8 : wagon ? 6 : 5
         for (let k = 0; k < spokes; k++)
-          box((sculpt ? .119 : .155) * s, 0, 0, 0.018, sculpt ? .43 : .414, coupe ? 0.017 : 0.024, silver, root).rotation.x =
+          box((sculpt ? .119 : .155) * s, 0, 0, 0.018, sculpt ? .43 : .414, model.team ? .026 : coupe ? 0.017 : 0.024, silver, root).rotation.x =
             (k * Math.PI) / spokes
         if (detailed) batch(root)
       }
@@ -474,8 +474,8 @@ export class VehicleFactory {
     }
     const decalMap=sticker.material.map, original=decalMap.image
     const custom=original.cloneNode()
-    const rim=silver.clone()
-    wheels.forEach(w=>w.traverse(o=>{if(o.material===silver)o.material=rim}))
+    const rim=silver.clone(),blackRim=model.team?silver.clone():rim
+    wheels.forEach(w=>w.traverse(o=>{if(o.material===silver)o.material=model.team && (w.position.z>0)===(model.team===1)?blackRim:rim}))
     const solid=car.children.filter(o=>!wheels.includes(o)&&o!==tips).map(o=>[o,o.position.y])
     let previous
     function style(s){
@@ -490,6 +490,7 @@ export class VehicleFactory {
       paint.color.set(s.paint||model.paintConfig.color)
       rim.color.copy(silver.color)
       if(s.rim)rim.color.set(s.rim)
+      if(model.team)blackRim.color.set(s.rim||0x25232a)
       for(const [o,y] of solid)o.position.y=y+s.height/100
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100

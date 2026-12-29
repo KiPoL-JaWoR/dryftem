@@ -63,6 +63,8 @@ const cars = [
     plate: 'SKRZATU',
     chameleon: true,
   },
+  {id:'team_e46_01',team:1,coupe:true,owner:'Team 01',name:'E46 Team 01',label:'Fioletowa rama',paint:0xc62229,plate:'DRYFTEM 01'},
+  {id:'team_e46_02',team:2,coupe:true,owner:'Team 02',name:'E46 Team 02',label:'Czarna rama',paint:0x981827,plate:'DRYFTEM 02'},
 ]
 
 // Array order is part of the save format and physics lookup.
@@ -70,7 +72,7 @@ export const VEHICLES = cars.map((model, i) => ({
   ...model,
   displayName: model.name,
   color: model.paint,
-  pilot: model.owner === 'Ziomek' ? 'original' : model.owner === 'Zuzmat' ? null : model.owner.toLowerCase(),
+  pilot: model.team ? null : model.owner === 'Ziomek' ? 'original' : model.owner === 'Zuzmat' ? null : model.owner.toLowerCase(),
   paintConfig: { color: model.paint },
   hp: tunes[i].hp,
   baseMassKg: tunes[i].mass,
