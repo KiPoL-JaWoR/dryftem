@@ -48,6 +48,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  dialog.innerHTML=`<form><header><small>CLASSIC CUSTOMS GARAGE  /  3D</small><button type="button" aria-label="Anuluj">×</button></header>
  <div class="ccStage">
  <div class="ccScreen">
+ <button type="button" class="ccCompare" aria-pressed="false">Porównaj</button>
  <div class="ccZoom"><button type="button" data-zoom="1.17" aria-label="Przybliż">+</button><button type="button" data-zoom=".855" aria-label="Oddal">−</button></div>
  <div class="ccHint">Przeciągnij, aby obrócić · Zbliż dwoma palcami</div>
  </div>
@@ -57,7 +58,8 @@ export function install(dialog,id,name,base,build,apply,preview){
  <div class="ccOptions"><h2>${name}</h2><strong></strong><p></p>
  <nav>${['Wygląd','Mechanika','Kabina','Efekty'].map((title,i)=>`<button type="button" data-panel="${i}">${title}</button>`).join('')}</nav>
  <div class="ccScroll">
- <div data-page="0"><section>
+ <div data-page="0">
+ <div class="swatches" aria-label="Kolory nadwozia"></div><section>
  ${select('paint','Lakier',[['#e64415','Lawa'],['#253bea','Kobalt'],['#e9edf4','Perła'],['#16191d','Grafit'],['#95ca19','Limonka']])}
  ${select('rim','Felgi',[['#d49335','Złote'],['#f7f8ff','Białe'],['#34353b','Grafitowe']])}
  ${select('sticker','Naklejka',['#DRYFTEM','ASPAL','BOKIEM!','CCG'].map(v=>[v,v]))}
@@ -77,6 +79,30 @@ export function install(dialog,id,name,base,build,apply,preview){
  <footer><button type="button" id="ccCancel">Anuluj</button><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`
  const f=dialog.querySelector('form')
  const display=preview(dialog,id)
+ const compare=f.querySelector('.ccCompare')
+ const paint=f.elements.namedItem('paint')
+ const swatches=f.querySelector('.swatches')
+ for(const option of paint.options){
+  const b=document.createElement('button')
+  b.type='button';b.title=option.textContent;b.setAttribute('aria-label','Lakier · '+b.title)
+  b.style.background=option.value||'linear-gradient(135deg,#45536a 47%,#fff 48% 52%,#121a27 53%)'
+  b.dataset.paint=option.value
+  b.onclick=()=>{paint.value=option.value;s.paint=paint.value;update('paint')}
+  swatches.append(b)
+ }
+ function describe(shown){
+  const stats=spec(shown,base,build)
+  f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg'
+  f.querySelector('p').textContent=modified(shown)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
+ }
+ function compareMode(on){
+  compare.setAttribute('aria-pressed',String(on))
+  compare.textContent=on?'Zapisane · wróć do projektu':'Porównaj'
+  describe(on?settings(id):s)
+  display(on?settings(id):s)
+  f.querySelector('[type=submit]').disabled=on
+ }
+ compare.onclick=()=>compareMode(compare.getAttribute('aria-pressed')!=='true')
  const pages=f.querySelectorAll('[data-page]'),tabs=f.querySelectorAll('[data-panel]')
  function page(n){
   pages.forEach((el,i)=>el.hidden=i!==n)
@@ -86,11 +112,13 @@ export function install(dialog,id,name,base,build,apply,preview){
  tabs.forEach((el,i)=>el.onclick=()=>page(i))
  page(0)
  function update(field){
+  compare.setAttribute('aria-pressed','false')
+  compare.textContent='Porównaj'
+  f.querySelector('[type=submit]').disabled=false
+  for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.dataset.paint===s.paint))
   display(s,field)
   f.querySelector('#ccSide').textContent=s.rhd?'prawa strona':'lewa strona'
-  const stats=spec(s,base,build)
-  f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg'
-  f.querySelector('p').textContent=modified(s)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
+  describe(s)
   for(const k of ['pressure','spring','height'])f.querySelector('#out'+k).textContent=k==='pressure'?s[k].toFixed(1):s[k]
  }
  function fill(){
@@ -101,7 +129,8 @@ export function install(dialog,id,name,base,build,apply,preview){
  f.querySelector('#ccCancel').onclick=f.querySelector('header button').onclick=()=>dialog.close()
  f.querySelector('#ccReset').onclick=()=>{Object.assign(s,stock);fill();dialog.scrollTop=0}
  f.onsubmit=e=>{
-  e.preventDefault();cache.set(id,s)
+  e.preventDefault();if(compare.getAttribute("aria-pressed")==="true")return
+  cache.set(id,{...s})
   try{localStorage.setItem('beta_ccg1_'+id,JSON.stringify(s))}catch{}
   apply();dialog.close()
  }

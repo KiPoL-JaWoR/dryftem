@@ -25,6 +25,7 @@ export function rig(model,detailed){
   return m
  }
  const sub=()=>{const group=new T.Group();parts.add(group);return group}
+ const coils=[]
  const straight=sub(),v8=sub(),turbo=sub(),diff=sub(),lever=sub(),cage=sub(),extra=sub()
  const end=model.wagon?2.41:model.coupe?2.37:2.08
  for(const sign of [-1,1]){
@@ -39,7 +40,10 @@ export function rig(model,detailed){
   for(const z of [-1.33,1.37]){
    pipe(parts,steel,.47*sign,.326,z,.045,.58,'x')
    pipe(parts,rubber,.56*sign,.49,z,.046,.44,'y')
-   for(let j=0;j<6;j++)pipe(parts,copper,.56*sign,.36+j*.059,z,.077,.022,'y')
+   for(let j=0;j<6;j++){
+    const coil=pipe(parts,copper,.56*sign,.36+j*.059,z,.077,.022,'y')
+    if(z>0)coils.push(coil)
+   }
   }
   pipe(parts,steel,.47*sign,.17,1.35,.04,1.02)
  }
@@ -88,7 +92,11 @@ export function rig(model,detailed){
   straight.visible=!s.v8;v8.visible=s.v8;turbo.visible=s.turbo||!!model.turbo
   diff.visible=s.lsd;lever.visible=s.hydro;lever.position.x=s.rhd?.115:-.115
   extra.visible=!s.light;cage.visible=s.light
-  for(const wheel of wheels)wheel.userData.showWheel=!cut
+  for(const coil of coils)coil.scale.y=1+.17*s.spring
+  for(const wheel of wheels){
+   wheel.userData.showWheel=!cut
+   if(wheel.position.z>0)wheel.scale.x=1+(2.2-s.pressure)*.07
+  }
  }
  return {root,update,parts,wheels,interior}
 }
@@ -172,8 +180,10 @@ export function showroom(dialog,id,software){
   state=s
   if(['lsd','hydro','light','rhd'].includes(field))view('cut')
   if(['turbo','v8'].includes(field)&&!cut)view('engine')
-  if(['paint','sticker','pipe'].includes(field))view(field==='paint'?'all':'back')
-  if(['rim','height','spring','pressure'].includes(field)&&focus!=='side')view('side')
+  if(field==='paint'&&cut)view('all')
+  if(['sticker','pipe'].includes(field)&&focus!=='back')view('back')
+  if(['rim','height'].includes(field)&&focus!=='side')view('side')
+  if(['spring','pressure'].includes(field)&&(!cut||focus==='engine'))view('cut')
   if(field==='angle'){view('side');testSteer=true}
   if(field==='reset')view('all')
   car.update(s,cut,testSteer)
