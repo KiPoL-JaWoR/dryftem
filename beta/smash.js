@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const cast={
+ wojt:["Wójt", "#357b62", "W gminie kasy brak! Tłukę społecznie!", "Rolnicy z obu wsi! Kto tu siał śruby?!", "Lis za kółkiem, kuna na kablach!", "Jenot skarbnikiem! Budżet zjedzony!"],
  original:['Ziomek','#ffb33f','To się jeszcze wyklepie!','Trytytka trzyma!','Gdzie jest maska?!','Naprawione! Został sam paragon!'],
  skrzatu:['Skrzatu','#84f4d0','Wymiana okien gratis!','Szyba poszła!','Pianka to utrzyma!','Teraz masz pełną wentylację!'],
  maciek:['Maciek','#ff675d','Automat? To ja mu ręcznie!','Reset młotkiem!','Jeszcze raz, do cholery!','Wrzuciłem P. Jak prasowanie!'],
@@ -73,6 +74,122 @@ export function meter(){
 const arena=$('arena'),g=$('brawl').getContext('2d'),hit=$('smack'),again=$('again')
 let p,tool,car,hp,combo,clock,last,finish,parts,ac,voice,spoken,previous
 const maxHP=500
+const excuses={"wojt": ["Proszę władzy, będę grzeczny! Nawet sesję rady wyciszę!", "To nie ja, to jenot! Ja tylko trzymałem klucz!", "Już nie będę! Wpiszcie mi to do protokołu!"], "original": ["Proszę władzy, będę grzeczny! Od jutra klucze z gąbki!", "Już nie będę! Ja tylko sprawdzałem, co tak stuka!", "Panie władzo, to nie hałas! To geometria na słuch!"], "skrzatu": ["Ja już nie będę! Wstawię wam dźwiękoszczelne okna!", "Proszę władzy, będę grzeczny! Piankę też wyciszę!", "To szyba pękła ze śmiechu! Ja mam świadków!"], "maciek": ["Proszę władzy! Ja już będę grzeczny, na manualu!", "Ja tylko szukałem trybu cichego! Już znalazłem!", "Już nie będę! Ten automat sam zaczął!"], "maniek": ["Proszę władzy, ja już nie będę! Nawet klocki odwrócę!", "Będę grzeczny! Dokręcę ostatnią śrubkę szeptem!", "To był klucz dynamometryczny! Kliknął trochę za głośno!"], "japczan": ["Już nie będę! A mandat można na raty?", "Proszę władzy, będę grzeczny! Tylko nie dzwońcie do banku!", "Ja tylko próbowałem obniżyć ratę młotkiem!"], "police": ["Policja! Za zakłócanie ciszy zapraszamy do radiowozu!", "Koniec koncertu! Narzędzie na ziemię i do radiowozu!", "Sąsiedzi chcą spać! Pan pojedzie z nami!"]}
+const timer=$('rageTime'),queues={},lastLine={}
+let deadline,pausedAt=null,busted=null,phase=0
+function nextLine(id){
+ const bag=queues[id]??=[]
+ if(!bag.length){
+  const first=pick([0,1,2].filter(i=>i!==lastLine[id]))
+  const rest=[0,1,2].filter(i=>i!==first)
+  if(Math.random()<.5)rest.reverse()
+  bag.push(first,...rest)
+ }
+ return lastLine[id]=bag.shift()
+}
+function countdown(now){
+ if(finish||busted!==null||pausedAt!==null)return
+ const sec=Math.max(0,Math.ceil((deadline-now)/1000))
+ timer.textContent='00:'+String(sec).padStart(2,'0')
+ timer.style.color=sec<=5?'#ff785f':'#88fce2'
+ if(sec)return
+ busted=now;phase=0;parts=[]
+ hit.disabled=true;hit.textContent='KONIEC CZASU'
+ $('shout').textContent='Zgłoszenie • Zakłócanie ciszy'
+ stopAudio()
+ if(!ac)return
+ bus=ac.createGain();bus.gain.value=.78;bus.connect(ac.destination)
+ if($('sirenOn')?.checked===false)return
+ const t=ac.currentTime,osc=ac.createOscillator(),gain=ac.createGain()
+ osc.type='triangle'
+ for(let i=0;i<9;i++)osc.frequency.linearRampToValueAtTime(i%2?1080:510,t+i*.31)
+ gain.gain.setValueAtTime(.001,t)
+ gain.gain.linearRampToValueAtTime(.21,t+.55)
+ gain.gain.exponentialRampToValueAtTime(.024,t+1.55)
+ gain.gain.exponentialRampToValueAtTime(.001,t+2.47)
+ osc.connect(gain).connect(bus);osc.start(t);osc.stop(t+2.5)
+}
+async function say(id){
+ const k=nextLine(id),ticket=++cue
+ $('shout').textContent=(id==='police'?'Patrol':name(id))+' • '+excuses[id][k]
+ const buf=await loadAudio('straz-'+id)
+ if(ticket===cue&&!arena.hidden)play(buf,k*4.5,4.49,.95)
+}
+const unit=x=>Math.min(1,Math.max(0,x))
+function patrolCar(x,t,door){
+ g.save();g.translate(Math.round(x),131)
+ const light=matchMedia('(prefers-reduced-motion: reduce)').matches?.7:.55+.45*Math.sin(t*10)
+ const steel='#d3e2ef',blue='#1754ac'
+ poly(ink,-164,119,-164,70,-103,57,-61,11,63,11,108,53,152,59,162,119)
+ poly(steel,-159,112,-159,73,-98,61,-58,16,61,16,105,58,150,64,156,111)
+ poly('#18345b',-91,59,-54,21,56,21,93,59)
+ poly('#649ec2',-77,54,-51,25,-25,25,-49,54)
+ box(-6,18,8,45,steel);box(-156,70,308,29,blue);box(-157,98,310,4,'#eafa46')
+ box(-159,74,20,13,cream);box(140,72,14,14,'#ff4536')
+ txt('POLICJA',-4,92,24,'white')
+ for(const w of [-103,105]){
+  disc(w,113,26,ink);disc(w,113,16,'#a9b5cb');disc(w,113,9,'#354269')
+ }
+ box(-38,3,78,10,ink)
+ for(const i of [-1,1]){
+  const a=i===1?light:1-light
+  g.save();g.globalAlpha=.16+a*.36
+  poly('#227bff',i*20,5,i*208,-49,i*230,46)
+  disc(i*20,5,41,'#389cff');g.restore()
+  box(i*20-16,-4,33,12,a>.5?'#93ebff':'#1560ff')
+  box(i*20-12,-3,25,4,'white')
+ }
+ if(door){
+  box(4,20,77,92,ink);box(15,77,55,33,'#263354')
+  poly(steel,80,21,126,40,126,130,80,114)
+  poly('#20426c',84,28,122,44,122,76,84,59)
+  poly(blue,82,70,126,87,126,116,82,99)
+ }
+ g.restore()
+}
+function officer(x,walk,dir){
+ g.save();g.translate(x,276);g.scale(dir,1)
+ const navy='#112440',s='#f7ad76',suit='#284b78'
+ for(const side of [-1,1]){
+  const dx=side*(11+walk)
+  poly(navy,side*10-8,-51,side*10+8,-51,dx+8,-5,dx-8,-5)
+  box(dx-9,-9,24,10,ink)
+ }
+ box(-22,-92,44,51,suit);box(-22,-53,45,8,ink)
+ box(-21,-74,43,6,'#efff5e');box(-13,-85,8,8,'#ffc554')
+ box(-17,-126,36,35,s);box(9,-115,6,6,ink);box(4,-103,17,5,ink)
+ box(-21,-132,41,13,navy);box(-20,-123,50,5,ink);box(-3,-130,7,7,cream)
+ box(12,-83,37,12,navy);box(43,-83,12,12,s)
+ g.restore()
+}
+function arrest(t){
+ if(t>=1.45&&phase===0){phase=1;say('police')}
+ if(t>=6.15&&phase===1){phase=2;say(p)}
+ const approach=unit(t/1.65),leave=unit((t-11)/1.8)
+ const x=426+414*(1-approach)**2-640*leave*leave
+ const out=unit((t-1.6)/3.2),back=unit((t-5.8)/4.3)
+ const stride=Math.sin(13*t)*7
+ g.save()
+ shop();wreck(1,100*hp/maxHP)
+ box(0,0,640,300,'#06163288')
+ patrolCar(x,t,t>7.5&&t<10.45)
+ if(t<10.13)fighter(1,150+315*back,268,back>0?stride:0)
+ if(t>1.6&&t<10.93){
+  const home=unit((t-10)/.93)
+  officer(377-287*out+314*back-70*home,(out<1||back>0)?stride:0,out<1?-1:1)
+ }
+ if(t>=10.6&&phase===2){
+  phase=3;$('shout').textContent='Zakłócanie ciszy • Przejazd na komisariat'
+  if(bus)ring(136,.19,.23,0,.32)
+ }
+ if(t>=12.8){
+  txt('KONIEC ROZWAŁKI',320,160,40,cream)
+  hit.hidden=true;again.hidden=$('prize').hidden=false
+  $('prize').textContent=name(p)+' • 0 RP za rundę • Bez doładowania'
+ }
+ g.restore()
+}
+
 let gagAt=0,session=0,cue=0,bus
 const samples=new Map()
 function loadAudio(id){
@@ -106,7 +223,7 @@ async function shout(i){
   if(spoken)speechSynthesis.cancel()
   spoken=new SpeechSynthesisUtterance(line)
   spoken.lang='pl-PL';spoken.voice=voice;spoken.rate=1.17
-  spoken.pitch=[.8,1.22,.95,1.05,1.4][Object.keys(cast).indexOf(p)]
+  spoken.pitch=[.87,.8,1.22,.95,1.05,1.4][Object.keys(cast).indexOf(p)]
   speechSynthesis.speak(spoken)
  }catch{}
 }
@@ -140,7 +257,14 @@ async function clang(big,cross){
  if(big)play(fx,6,1.45,.31,1.17,.12)
 }
 document.addEventListener?.('visibilitychange',()=>{
- if(!arena.hidden&&ac){if(document.hidden)ac.suspend();else ac.resume()}
+ if(arena.hidden)return
+ const now=performance.now()
+ if(document.hidden){pausedAt=now;ac?.suspend()}
+ else if(pausedAt!==null){
+  deadline+=now-pausedAt
+  if(busted!==null)busted+=now-pausedAt
+  pausedAt=null;previous=now;ac?.resume()
+ }
 })
 export function rewardedPilot(){return finish?p:null}
 export function closeArena(){
@@ -153,9 +277,10 @@ export function openArena(models){
  function roll(){
   p=pick(Object.keys(cast));tool=pick([0,1,2,3,4]);car=pick(models)
   stopAudio()
-  if(ac){bus=ac.createGain();bus.gain.value=.76;bus.connect(ac.destination);loadAudio('fx');loadAudio(p)}
+  if(ac){bus=ac.createGain();bus.gain.value=.76;bus.connect(ac.destination);loadAudio('fx');loadAudio(p);loadAudio('straz-police');loadAudio('straz-'+p)}
   gagAt=Math.random()<.4?135:0
   clock=0;last=-5;previous=performance.now();hp=maxHP;combo=0;finish=false;parts=[]
+  deadline=previous+30000;pausedAt=null;busted=null
   const r=read(p)
   $('fighter').textContent=name(p)+'  /  '+tools[tool]+'  ·  '+r.xp+' RP'
   $('victim').textContent=car.name
@@ -174,7 +299,9 @@ function health(){
  $('hpFill').style.background=hp<150?'#ff5364':hp<300?'#ffbd42':'#5fffc9'
 }
 function strike(){
- if(arena.hidden||finish||clock-last<.28)return
+ if(arena.hidden||finish||pausedAt!==null)return
+ countdown(performance.now())
+ if(busted!==null||clock-last<.28)return
  combo=clock-last<.85?combo+1:1;last=clock
  const final=hp<=10,before=hp,cross=n=>before>n&&hp<=n
  hp=final?0:Math.max(10,hp-7-Math.min(5,combo))
@@ -229,19 +356,32 @@ function shop(){
  for(let i=0;i<5;i++){box(567,195-i*16,60,15,ink);box(570,197-i*16,54,4,'#47435d')}
  box(3,146,69,65,ink);for(let i=0;i<4;i++){box(5,149+i*15,64,12,'#bc3b51');box(20,149+i*15,32,3,'#f4af87')}
 }
-function fighter(a){
+function fighter(a,x=150,y=234,walk=0){
+ const escort=busted!==null
  const c=cast[p][1],skin='#ffb182',swing=a<.3?Math.sin(Math.PI*Math.pow(a/.3,.57)):0
- g.save();g.translate(150+18*swing,234-(finish?Math.abs(Math.sin(clock*6))*12:0));g.scale(4,4)
+ g.save();g.translate(x+18*swing,y-(finish?Math.abs(Math.sin(clock*6))*12:0));g.scale(4,4)
  const r=(x,y,w,h,col=ink)=>box(x,y,w,h,col)
+ if(escort){
+  for(const d of [-1,1]){
+   const k=d*(4+walk/4)
+   poly(ink,d*4-2,-10,d*4+2,-10,k+2,0,k-2,0);r(k-2,-1,6,2)
+  }
+ }else{
  r(-10,-9,8,9);r(3,-9,8,9);r(-12,-2,11,3);r(3,-2,11,3)
  r(-9,-9,6,6,'#42507c');r(4,-9,6,6,'#42507c')
+ }
  r(-8,-21,17,14);r(-7,-20,15,11,c);r(-7,-18,4,9,'#06162b60');r(2,-19,2,10,ink)
  r(-11,-17,5,8);r(-10,-15,4,5,skin)
  r(-6,-32,15,13);r(-4,-30,12,9,skin);r(7,-26,3,3,skin);r(5,-27,2,2);r(3,-28,3,1);r(5,-23,4,2)
  if(p==='original'||p==='maciek'){r(-5,-24,8,5,'#4c2832');r(2,-21,5,2,'#4c2832')}
  if(p==='japczan'||p==='skrzatu'){r(-2,-27,12,3);r(5,-27,2,2,'#84ffe4')}
- if(p==='maniek'){r(-6,-33,10,5,'#f4bd6d');r(-6,-35,5,3,'#f4bd6d')}
+ if(p==='wojt'){
+  r(-6,-32,14,3,'#e1e3ee');r(-6,-31,3,7,'#aaa7a0');r(1,-24,8,2,'#674d47')
+  r(-2,-20,5,10,cream);r(0,-19,2,8,'#ce373d')
+  r(-6,-18,2,4,'#ffca57');r(-4,-15,3,2,'#ffca57');r(-1,-14,4,3,'#ffca57')
+ }else if(p==='maniek'){r(-6,-33,10,5,'#f4bd6d');r(-6,-35,5,3,'#f4bd6d')}
  else{r(-6,-34,14,5,c);r(p==='maciek'?-10:0,-30,12,2,c)}
+ if(escort){r(-10,-14,11,4,c);r(-12,-13,4,3,skin);r(-9,-13,1,3,cream);g.restore();return}
  g.translate(5,-16);g.rotate(-1.85+2.17*swing)
  r(-2,-3,13,6);r(-1,-2,7,4,c);r(6,-2,5,4,skin)
  r(8,-1,16,3);r(8,-1,16,2,'#b1d5e0')
@@ -292,6 +432,9 @@ function wreck(a,percent){
  }
 }
 export function paintArena(now){
+ if(pausedAt!==null)return
+ countdown(now)
+ if(busted!==null){arrest((now-busted)/1000);return}
  const dt=Math.max(0,Math.min(.06,(now-previous)/1000));previous=now;clock+=dt
  const a=clock-last
  g.save()

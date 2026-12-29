@@ -10,6 +10,7 @@ const trims=[
  ['E36  /  SHIFT','#4effcf','#216459','PAKIET SZYB','3 WARSTWY']
 ]
 const tokens={
+ wojt:['WÓJT','Budżet: 0 zł','#8fe6ac'],
  original:['ZIOMEK','Trytytka trzyma!','#ffe393'],
  skrzatu:['SKRZATU','Okna na raty','#a7eaff'],
  maciek:['MACIEK','D jak drift','#ffa998'],
@@ -69,7 +70,9 @@ export function createCabin(){
   local(0,0,1,-.053)
   box('#05070b88',-85,-21,176,53,5);box(color,-88,-25,176,50,5)
   box('#151a25',-84,-21,45,42,4)
-  if(p==='skrzatu'){
+  if(p==='wojt'){
+   text('0 zł',-62,5,14,'#ffca57')
+  }else if(p==='skrzatu'){
    box('#a2e8ff',-78,-16,33,32);line('#283950',3,-62,-16,-62,16);line('#fff',2,-76,0,-68,-10)
    line('#283950',3,-78,-4,-45,-4)
   }else if(p==='maciek'){

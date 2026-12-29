@@ -20,7 +20,7 @@ const ready=img=>img.complete&&img.naturalWidth>0
 let cameraAuto=true,shot='',shotTime=0
 function level(){
  const t=audio.currentTime
- radioGain.gain.setTargetAtTime(muted?0:who?.07:.25,t,.09)
+ radioGain.gain.setTargetAtTime(muted?0:who==='W'?.034:who?.07:.25,t,.09)
  siren.gain.setTargetAtTime(quiet?0:who?.008:.034,t,.065)
 }
 function songNext(){
@@ -144,7 +144,7 @@ function speak(){
  }
  if(fresh){
   const row=who==='W'?Math.floor((turn-1)/2):scene-FIRST
-  clip.start(0,7*row+.04,6.1)
+  clip.start(0,7*row+.04,who==='W'?6.75:6.1)
   return
  }
  if(extraLine){clip.start(0,6*bankLines[scene]+.12,5.6);return}
@@ -166,7 +166,7 @@ function loadVoices(){
  if(buffers||loading)return
  $('#crewStatus').textContent='Ładowanie rozmów…'
  const fresh=Promise.all(Array.from('ZSMUAW',async k=>{
-  const r=await fetch('./chat'+k+'.mp3')
+  const r=await fetch(k==='W'?'./wojt-garaz.mp3':'./chat'+k+'.mp3')
   if(!r.ok)throw Error()
   return [k,await audio.decodeAudioData(await r.arrayBuffer())]
  })).then(Object.fromEntries).catch(()=>null)

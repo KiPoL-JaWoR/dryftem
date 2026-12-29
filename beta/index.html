@@ -69,22 +69,22 @@
 <div id="yardHead"><button id="yardExit">← MENU</button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
 <div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="visit">WIZYTA WÓJTA</button><button id="smash">⚡ ROZWAŁKA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
 <section id="arena" hidden aria-label="Rozwałka">
-<header><b id="fighter"></b><button id="scenes">← SCENKI</button></header>
+<header><b id="fighter"></b><span role="timer" id="rageTime" aria-label="Pozostały czas">00:30</span><button id="scenes">← SCENKI</button></header>
 <div id="conditionRow"><span id="victim"></span><div id="hpBar"><i id="hpFill"></i></div><b id="hpText"></b></div>
 <canvas id="brawl" width="640" height="300" aria-label="Uderz w samochód"></canvas>
 <div id="shout" role="status"></div><div id="prize" role="status" hidden></div>
 <footer><button id="smack">UDERZ</button><button id="again" hidden>LOSUJ PONOWNIE</button><button id="toMenu">MENU → JAZDA</button></footer>
-<small>Za rozbicie auta +100 RP i 1 ładunek dla wylosowanego kierowcy. Wybierz go w „Jeździe”. Użycie mocy wyłącza ranking.</small>
+<small>Masz 30 s, zanim przyjedzie policja. Za rozbicie auta +100 RP i 1 ładunek dla wylosowanego kierowcy. Wybierz go w „Jeździe”. Użycie mocy wyłącza ranking.</small>
 </section>
 </dialog><dialog id="customs"></dialog><dialog id="setup" aria-labelledby="setupTitle">
 <header><small class="lime">#DRYFTEM / BETA</small><button id="leave" aria-label="Wróć do garażu">×</button></header>
-<div id="carTune"></div><button id="customize">Classic Customs Garage</button><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option><option value="maniek">Maniek</option><option value="japczan">Japczan</option></select>
+<div id="carTune"></div><button id="customize">Classic Customs Garage</button><h2 id="setupTitle">Wybierz kierowcę</h2><select hidden id="pilot" aria-label="Kierowca"><option value="original">Ziomek</option><option value="skrzatu">Skrzatu · 18+</option><option value="maciek">Maciek · 18+</option><option value="maniek">Maniek</option><option value="japczan">Japczan</option><option value="wojt">Wójt</option></select>
 <div id="crew" role="group" aria-label="Kierowca">
 <button data-pilot="original">Ziomek<small>17 kwestii</small></button>
 <button data-pilot="skrzatu">Skrzatu<small>Okna · 18+</small></button>
 <button data-pilot="maciek">Maciek<small>Zuzmat · 18+</small></button>
 <button data-pilot="maniek">Maniek<small>10 kwestii</small></button>
-<button data-pilot="japczan">Japczan<small>8 kwestii</small></button></div>
+<button data-pilot="japczan">Japczan<small>8 kwestii</small></button><button data-pilot="wojt">Wójt<small>3 kwestie</small></button></div>
 <div id="demo"><button id="listen">▶ ODSŁUCH</button><span id="line" aria-live="polite"></span></div>
 <div class="field">Trasa</div><div id="routes"><button id="original">ASPAL<br>ORYGINALNY</button><button id="aspal">ASPAL<br>KLASYCZNY</button><button id="sudety">SUDETY</button></div><canvas id="routeMap" width="600" height="154" aria-label="Podgląd wybranego toru"></canvas>
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
@@ -468,4 +468,12 @@ body.pro #clutch.on{color:#121925;background:#ffb749}
 @media(orientation:landscape) and (max-width:620px){#menu #info{max-width:63vw}#actions{max-width:75vw}}
 @media(orientation:portrait) and (max-width:380px){#creator{left:3vw}#creatorStory{padding:14px 18px}}
 
-</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./smash.js":"./smash.js?v=eeb3dc62ee","./coachwork.js":"./coachwork.js?v=5735345ef0","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=78df052eb2","./cabin.js":"./cabin.js?v=440a63e44c","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=9ce6f61900","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=9baad24fff","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=6a7907daa5","./sound.js":"./sound.js?v=3f26827501","./drift.js":"./drift.js?v=1d5ca9ca8b","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=1ce7eb06df"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="menuMusic.js?v=f94ca0dd25"></script></html>
+#arena #rageTime{font:bold clamp(18px,3vw,30px) monospace;white-space:nowrap;letter-spacing:.03em}
+#arena #fighter{min-width:0}
+#arena #scenes{flex:none}
+#arena #shout{max-width:94vw;line-height:1.15}
+#setup #crew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#setup #crew button{height:44px;font-size:14px;padding:1px}
+#setup #crew small{margin-top:2px;font-size:11px}
+@media(max-height:550px){#setup #crew button{height:34px;font-size:12px}#setup #crew small{font-size:10px}}
+</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=5735345ef0","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=78df052eb2","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=9ce6f61900","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=21ebd274e6","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=18b1a4fcb6","./workshop.js":"./workshop.js?v=969e6fdbdc","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=6a7907daa5","./sound.js":"./sound.js?v=7704ce9099","./drift.js":"./drift.js?v=1d5ca9ca8b","./coupe.js":"./coupe.js?v=8ea37d64de","./aspal.js":"./aspal.js?v=28bbbe948e","./winter.js":"./winter.js?v=0c71f241ec"}}</script><script type="module" src="game.js?v=1ce7eb06df"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="menuMusic.js?v=f94ca0dd25"></script></html>

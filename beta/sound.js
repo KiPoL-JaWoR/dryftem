@@ -7,13 +7,13 @@ const copLines=["Zaraz cię złapię, łobuzie!", "Kierowco BMW! Proszę przesta
 const proLines=["Skrzatu jestem! Okna wstawiam prosto, beemkę bokiem!", "Kurwa, trzymaj szybę! Jeszcze nie zapianowałem!", "Kto mi tu, do cholery, poziomicę do kierownicy przykręcił?!", "Ale mnie wyniosło! Daj dwa kliny pod lewe koło!", "Piwo po robocie, mordy! Najpierw odstawiam furę!", "Miało być jedno okno uchylne, a ja cały zakręt otworzyłem!", "Ja pierdzielę! Kto mi uszczelkę z okna na felgę założył?!", "Szef pyta, czy robię nadgodziny. Robię, kurwa, nadsterowność!"],proCues=[[0.14, 4.4], [5.24, 4.4], [10.34, 4.4], [15.34, 4.5], [20.54, 4.5], [25.74, 5], [31.44, 4.8], [36.74, 5.1]]
 const pilot=$('#pilot')
 const macLines=["Maciek z Zuzmatu! Automaty naprawiam, gumy palę!","Ziomeczku, co tak dymi? Opony czy Skrzatu?!","Skrzatu, zioło po jeździe! Teraz palimy gumę!","Wczoraj z Ziomeczkiem jaraliśmy zioło. Skrzatu podlewał popielniczkę!","Kurwa, kto mi wrzucił parking w środku zakrętu?!","Skrzatu mówi, że ma dobry skręt. A ja pytam, ile stopni?!","Ziomeczku, puść tę gałkę! To automat, do cholery!","Panie, ta skrzynia szarpie? To pan się trzymaj!"]
-const newLines={"maniek":["Maniek za kółkiem! Szerszeń Mańka! Mały, czerwony, a jak żądli!","Skrzatu, pamiętasz ten sedan? Klocki założyłem na odwrót!","Sprzedałem Skrzatowi beemkę. Dzwoni, że ręcznego nie ma!","Mówię mu, Skrzatu, spróbuj na wstecznym! Klocki są odwrotnie!","Ręczny był! Przecież sam widziałem dźwignię!","Skrzatu chciał zwrotu kasy. Odwróciłem banknoty i oddałem!","Na fakturze napisałem, montaż klocków. O kierunku ani słowa!","Trzysta dwadzieścia koni! I ani jeden nie umie parkować!","Kurwa, Skrzatu! Miałeś kupić sedana, a nie go sprawdzać!","Jak ja to, kurwa, złożyłem? Został mi jeszcze jeden klocek!"],"japczan":["Japczan za kierownicą! Dziś na trzeźwo. Odlot gwarantowany!","Moje ufo ma gałkę na kierownicy. Jedną ręką robimy orbitę!","W banku pytali o wkład własny. Pokazałem dwie łyse opony!","Zdolność kredytowa? Żadna. Zdolność do driftu? Proszę patrzeć!","Panie, rata jest stała! Tylko tył mi trochę pływa!","Skrzatu, zatwierdziłem ci kredyt! Pod zastaw ręcznego. O, cholera!","Ja pierdolę! To miał być przelew, a wyszedł przewrót!","Ziomek, debet na koncie, dym na torze. Kurwa, bilans się zgadza!"]}
+const newLines={wojt:["Na paliwo brakło, ale z górki gmina jedzie bokiem!", "Lis ma pierwszeństwo, a kuna ma mój kabel od gazu!", "Uchwała przeszła! Trzy bączki na każdą wieś!"],"maniek":["Maniek za kółkiem! Szerszeń Mańka! Mały, czerwony, a jak żądli!","Skrzatu, pamiętasz ten sedan? Klocki założyłem na odwrót!","Sprzedałem Skrzatowi beemkę. Dzwoni, że ręcznego nie ma!","Mówię mu, Skrzatu, spróbuj na wstecznym! Klocki są odwrotnie!","Ręczny był! Przecież sam widziałem dźwignię!","Skrzatu chciał zwrotu kasy. Odwróciłem banknoty i oddałem!","Na fakturze napisałem, montaż klocków. O kierunku ani słowa!","Trzysta dwadzieścia koni! I ani jeden nie umie parkować!","Kurwa, Skrzatu! Miałeś kupić sedana, a nie go sprawdzać!","Jak ja to, kurwa, złożyłem? Został mi jeszcze jeden klocek!"],"japczan":["Japczan za kierownicą! Dziś na trzeźwo. Odlot gwarantowany!","Moje ufo ma gałkę na kierownicy. Jedną ręką robimy orbitę!","W banku pytali o wkład własny. Pokazałem dwie łyse opony!","Zdolność kredytowa? Żadna. Zdolność do driftu? Proszę patrzeć!","Panie, rata jest stała! Tylko tył mi trochę pływa!","Skrzatu, zatwierdziłem ci kredyt! Pod zastaw ręcznego. O, cholera!","Ja pierdolę! To miał być przelew, a wyszedł przewrót!","Ziomek, debet na koncie, dym na torze. Kurwa, bilans się zgadza!"]}
 const recordings={}
 function loadPilot(id){
  return recordings[id]??=clip(id).then(data=>{if(!data)delete recordings[id];return data})
 }
 let maciek,skrzatu,officerIndex=0
-try{if(['maciek','skrzatu','maniek','japczan'].includes(localStorage.beta_dryftemPilot))pilot.value=localStorage.beta_dryftemPilot}catch{}
+try{if(['maciek','skrzatu','maniek','japczan','wojt'].includes(localStorage.beta_dryftemPilot))pilot.value=localStorage.beta_dryftemPilot}catch{}
 function shuffle(items){
  let bag=[],last
  return ()=>{
@@ -124,7 +124,7 @@ function pilotLabel(){
  for(const b of document.querySelectorAll('[data-pilot]'))b.setAttribute('aria-pressed',String(b.dataset.pilot===pilot.value))
  const name=pilot.selectedOptions[0].textContent.split(' · ')[0]
  const count=pools[pilot.value].ids.length
- const bio={maniek:'Szerszeń i historia klocków.',japczan:'Bankowiec. Za kółkiem zawsze trzeźwy.',maciek:'Właściciel Zuzmatu. Naprawia automaty.',skrzatu:'Montażysta okien.',original:'Kierowca E36.'}
+ const bio={wojt:'Wójt. Budżet na opony uchwalony.',maniek:'Szerszeń i historia klocków.',japczan:'Bankowiec. Za kółkiem zawsze trzeźwy.',maciek:'Właściciel Zuzmatu. Naprawia automaty.',skrzatu:'Montażysta okien.',original:'Kierowca E36.'}
  const label=count+(count===2||count===3?' kwestie':' kwestii')
  $('#line').textContent=bio[pilot.value]+' '+label+'.'+(adultMode&&pilot.value!=='original'?' Bez cenzury.':'')
  status.textContent=name+' · '+label+' · co 30 s'
@@ -138,14 +138,14 @@ function chooseEdition(adult){
   const ids=adult||!allowed?list.map((_,i)=>i):allowed
   return {ids,pick:shuffle(ids)}
  }
- pools={maniek:pool(newLines.maniek,[0,1,2,3,4,5,6,7]),japczan:pool(newLines.japczan,[0,1,2,3,4]),original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
+ pools={wojt:pool(newLines.wojt),maniek:pool(newLines.maniek,[0,1,2,3,4,5,6,7]),japczan:pool(newLines.japczan,[0,1,2,3,4]),original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
   skrzatu:pool(proLines,[0,3,5]),maciek:pool(macLines,[0,7]),police:pool(copLines)}
  $('#hang').hidden=!adult
  change.textContent=(adult?'18+ · Bez cenzury':'Poniżej 18 lat · Z cenzurą')+'   /   Zmień'
  for(const b of document.querySelectorAll('[data-pilot]')){
   const id=b.dataset.pilot
   const n=pools[id].ids.length
-  const name={maniek:'Maniek',japczan:'Japczan',original:'Ziomek',maciek:'Maciek',skrzatu:'Skrzatu'}[id]
+  const name={wojt:'Wójt',maniek:'Maniek',japczan:'Japczan',original:'Ziomek',maciek:'Maciek',skrzatu:'Skrzatu'}[id]
   const tag=adult&&id!=='original'?' · 18+':''
   pilot.querySelector('option[value="'+id+'"]').textContent=name+tag
   b.querySelector('small').textContent=n+(n===2||n===3?' kwestie':' kwestii')+tag
