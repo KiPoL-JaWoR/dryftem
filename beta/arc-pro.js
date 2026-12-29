@@ -155,6 +155,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       hand && !frontWheel,
       h,
     )
+    if (frontWheel) t.fy *= frontLateralGrip
     const fx = t.fx * cs - t.fy * sn,
       fy = t.fx * sn + t.fy * cs
     Fx += fx
@@ -189,6 +190,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     }
   } else c.arc = c.turns = 0
 }
+export const frontLateralGrip = 1.20
 export function simulate(c, h, input, gas, brake, hand, assist, dry, scale, tune, build, clutch) {
   if (!c.tyres) initialise(c)
   const steps = max(1, Math.ceil(h * 960))

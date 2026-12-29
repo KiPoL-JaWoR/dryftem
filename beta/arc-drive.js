@@ -1,6 +1,6 @@
 import {arcSteer,transfer} from './arc-assist.js?v=4e50392dc5'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate} from './arc-pro.js?v=dcc21eac88'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=ed099eee9d'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -85,7 +85,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  // Combined braking/traction leaves only part of each tyre's grip for cornering.
  const capacity=(f,x)=>Math.sqrt(max(0,f*f-x*x))
  const tire=(alpha,f,stiff)=>f*tanh(stiff*alpha)*(1-.13*limit((abs(alpha)-.14)*2,0,1))
- const fyF=tire(slipF,capacity(front,fxF),12)*min(1,v/2)
+ const fyF=frontLateralGrip*tire(slipF,capacity(front,fxF),12)*min(1,v/2)
  // Sustained wheelspin reduces rear side grip, especially on heavy cars.
  const spinning=assist?c.gas*limit((abs(beta)-.045)*9,0,1)*limit((v-5)/4,0,1):0
  const fyR=(1-spinning*(.22+.16*limit((5.5-tune.thrust/mass)/1.3,0,1)))*tire(slipR,capacity(rear,fxR),s.lsd?12:14)*(1-.93*c.lock)*(s.lsd?1-.1*c.gas*min(1,abs(beta)*4):1)
