@@ -201,8 +201,60 @@ export function workshop(drawCar){
  const arena=$('#arena')
  let back,frame=0,last=-1
  const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
+ const reaction=$('#phoneReaction'),voiceURL='./ziomek-reaction.mp3'
+ let voiceContext,voiceBuffer,voiceSource,manualVoice,session=0
+ function prepareReaction(){
+  // Unlock from the original tap, independently of the paused garage.
+  try{
+   voiceContext??=new (window.AudioContext||window.webkitAudioContext)()
+   voiceContext.resume().catch(()=>{})
+   voiceBuffer??=fetch(voiceURL).then(r=>{
+    if(!r.ok)throw Error('voice')
+    return r.arrayBuffer()
+   }).then(data=>voiceContext.decodeAudioData(data)).catch(()=>{voiceBuffer=null;return null})
+  }catch{}
+ }
+ function stopReaction(){
+  session++
+  if(voiceSource){voiceSource.stop();voiceSource=null}
+  if(manualVoice){manualVoice.pause();manualVoice=null}
+  reaction.hidden=true
+ }
+ function showReaction(label){
+  reaction.textContent=label
+  reaction.hidden=false
+ }
+ clip.onplay=stopReaction
+ clip.onended=async ()=>{
+  if(!phone.open||!clip.ended||document.hidden)return
+  stopReaction()
+  const id=session
+  showReaction('▶ Posłuchaj Ziomka')
+  const buffer=await voiceBuffer
+  if(id!==session||!buffer||voiceContext.state!=='running')return
+  try{
+   voiceSource=voiceContext.createBufferSource()
+   voiceSource.buffer=buffer
+   voiceSource.connect(voiceContext.destination)
+   voiceSource.onended=()=>{
+    if(id===session){voiceSource=null;showReaction('↻ Powtórz kwestię')}
+   }
+   voiceSource.start()
+   showReaction('🔊 Ziomek · powtórz')
+  }catch{voiceSource=null}
+ }
+ // Direct playback on tap also works if automatic audio was blocked.
+ reaction.onclick=()=>{
+  stopReaction()
+  const id=session
+  manualVoice=new Audio(voiceURL)
+  showReaction('↻ Powtórz kwestię')
+  manualVoice.play().catch(()=>{if(id===session)showReaction('▶ Spróbuj ponownie')})
+ }
  function closePhone(){
   if(!phone.open)return
+  stopReaction()
+  voiceContext?.suspend().catch(()=>{})
   clip.pause()
   if(clip.readyState)clip.currentTime=0
   phone.close()
@@ -218,7 +270,7 @@ export function workshop(drawCar){
   radio.pause()
   phone.showModal()
   if(clip.error)clip.load()
-  // The punchline shares the video track's timeline, including on iOS.
+  prepareReaction()
   clip.play().catch(()=>{}) // native controls remain available
  }
  $('#phoneClose').onclick=closePhone
@@ -279,7 +331,11 @@ export function workshop(drawCar){
  $('#yardSiren').onclick=e=>{quiet=!quiet;e.currentTarget.setAttribute('aria-pressed',String(!quiet));level()}
  document.addEventListener('visibilitychange',()=>{
   if(!active)return
-  if(phone.open){if(document.hidden)clip.pause();return}
+  if(phone.open){
+   if(document.hidden){clip.pause();stopReaction()}
+   else if(clip.ended)showReaction('▶ Posłuchaj Ziomka')
+   return
+  }
   if(document.hidden){audio.suspend();radio.pause()}
   else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
