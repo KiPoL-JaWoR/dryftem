@@ -26,9 +26,32 @@ export function thermal(c,s,h,gas){
  const heat=Math.min(1,Math.abs(c.speed*Math.sin(c.slip))/10+c.spin*.38+c.circle*.65+c.lock*c.speed*.045)*(c.sandMask?.25:1)
  c.boost=(c.boost||0)+((gas?1:0)-(c.boost||0))*(1-Math.exp(-h*(gas?2.1:5)))
  if(!s.wear)return
- c.temp=(c.temp??24)+h*(heat*9.5-((c.temp??24)-24)*(.039+c.speed*.0015))
- c.wear=Math.min(1,(c.wear||0)+h*heat*(.003+Math.max(0,c.temp-85)*.00014))
- c.water=(c.water??82)+h*(gas?1.65+Number(s.turbo)*.37:0)-h*((c.water??82)-80)*(.035+c.speed*.003)
+ if(c.fault)return
+ c.bias??=Math.random()<.5?-.08:.08
+ const side=Math.max(-.24,Math.min(.24,c.bias+c.slip*.22))
+ c.rearTemp??=[24,24];c.rearWear??=[0,0]
+ for(let i=0;i<2;i++){
+  const load=heat*(1+(i?-side:side)),T=c.rearTemp[i]
+  c.rearTemp[i]=Math.min(200,T+h*(load*13-(T-24)*(.028+c.speed*.00085)))
+  c.rearWear[i]=Math.min(.99,c.rearWear[i]+h*load*(.003+Math.max(0,T-85)*.00014))
+ }
+ c.temp=Math.max(...c.rearTemp);c.wear=Math.max(...c.rearWear)
+ c.water=Math.min(120,(c.water??82)+h*(gas?(1.94+Number(s.turbo)*.37)*(.35+.65*c.gas):0)-h*((c.water??82)-80)*(.029+c.speed*.0023))
+ if(c.water>=120)c.fault='engine'
+ else if(c.temp>=200){
+  const i=c.rearTemp[0]===c.rearTemp[1]?Number(side<0):Number(c.rearTemp[1]>c.rearTemp[0])
+  c.fault=i?'right':'left';c.rearWear[i]=c.wear=1
+ }
+}
+export function repaired(c){
+ if(c.fault==='engine')c.water=82
+ else{
+  const i=Number(c.fault==='right')
+  c.rearTemp[i]=24;c.rearWear[i]=0
+ }
+ c.rearTemp=c.rearTemp.map(v=>24+(v-24)*.68)
+ c.wear=Math.max(...c.rearWear);c.temp=Math.max(...c.rearTemp)
+ c.water=82+((c.water??82)-82)*.65;c.fault=null
 }
 export function dynamics(c,s,base,build){
  if(!modified(s)&&!s.wear)return [base,build]
@@ -73,7 +96,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
  <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
  </section></div>
- <div data-page="3"><section>${items([['wear','Zużycie','Opony i silnik · nowy komplet na starcie'],['smoke','Dym z opon','Zależny od jakości grafiki'],['flame','Ogień i strzały','Przy odjęciu gazu'],['shake','Drgania kamery','Wysokie obroty']])}</section>
+ <div data-page="3"><section>${items([['wear','Zużycie','Wystrzał opony przy 200°C · awaria chłodnicy przy 120°C'],['smoke','Dym z opon','Zależny od jakości grafiki'],['flame','Ogień i strzały','Przy odjęciu gazu'],['shake','Drgania kamery','Wysokie obroty']])}</section>
 </div>
  </div></div>
  <footer><button type="button" id="ccCancel">Anuluj</button><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`

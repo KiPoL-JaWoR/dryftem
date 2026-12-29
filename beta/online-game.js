@@ -1,3 +1,4 @@
+import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=c152df29d0'
 import {wheelView} from './countersteer.js?v=8632402585'
 import {online} from './duo.js?v=c3bfed823f'
@@ -8,7 +9,7 @@ import {replay} from './replay.js?v=89fd640fc1'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
-import {settings,install,spec,modified} from './customs.js'
+import {repaired,settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
@@ -16,7 +17,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=1ec7920a26"
+import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=e21263e0cd"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -43,8 +44,8 @@ aid.onclick=()=>{
 }
 showAid()
 function straighten(keepWear=false){
- const {wear,temp,water}=carState
- carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water}:{})});v=angle=vel=steer=chain=accumulator=0
+ const {wear,temp,water,rearTemp,rearWear,bias}=carState
+ carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water,rearTemp,rearWear,bias}:{})});v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
  if(duo?.active||(mode&&boosted)||modified(settings(activeCar))){$('#best').textContent='Trening · poza TOP 20';return}
@@ -120,6 +121,7 @@ for(const button of arrows.querySelectorAll('button')){
  }
 }
 function state(m){
+ if(m===1&&carState.setup?.wear)serviceSound()
  if(m!==1)gamepad.clear()
  if(!m)duo?.leave()
  if(m===2)duo?.pause()
@@ -194,6 +196,7 @@ $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.bu
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#pitStop').open)return
  if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
  if(e.target.closest?.('#cbPanel')||e.target.closest?.('#cbBar')&&['Space','Enter'].includes(e.code))return
  if($('#duoDialog').open||e.target.id==='duoOpen'&&['Enter','Space'].includes(e.code))return
@@ -238,7 +241,7 @@ window.onblur=()=>{keys={}}
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)return
  if(mode===3)$('#backMenu').click()
- else if(mode===1)state(2)
+ else if(mode===1&&!pit.active)state(2)
 })
 const gamepad=controller((id,on)=>{
  if(id==='talk')duo?.padTalk(on)
@@ -781,7 +784,7 @@ function render(){
 function roadAngle(s){return trackMode?lane(s)[3]:Math.atan(slope(s))}
 function step(dt){
  if(!dt){showTelemetry();return}
- const input=steeringPointer!==null?analog:gp.turn||Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ const input=pit.active?0:steeringPointer!==null?analog:gp.turn||Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW'),brake=keys.KeyS||keys.ArrowDown||heldPedal('KeyS'),car=carState
  
  const oldZ=z,road=lot?0:roadAngle(z)
@@ -795,7 +798,13 @@ function step(dt){
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
  car.padAssist=gp.strength
  integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
- push(car,dt,brake||keys.Space||heldPedal('Space'))
+ if(car.fault){
+  if(car.fault==='engine'){car.gas=car.speed=car.rpm=0}
+  else{
+   car.yaw+=(car.fault==='left'?-1:1)*dt*2.7*min(1,car.speed/6)
+   car.speed*=exp(-dt*1.35)
+  }
+ }else push(car,dt,brake||keys.Space||heldPedal('Space'))
  if(realistic)updateLoads(car,priorSpeed,priorSlip,priorHeading,dt)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
@@ -863,16 +872,16 @@ function step(dt){
  car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
- if(car.drifting)points+=dt*v*slip*car.multi*6
+ if(!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6
  car.off=off
 }
 function showTelemetry(){
  const car=carState
  meter()
  const el=$('#condition')
- el.textContent=car.setup?.wear?(car.wear===1?'PĘKNIĘTA OPONA':Math.round(car.temp??24)+'°C · '+Math.ceil(100-100*(car.wear||0))+'%')+' / '+(car.water>115?'PRZEGRZANIE':Math.round(car.water??82)+'°C silnik'):modified(car.setup)?'TRENING':''
+ el.textContent=car.setup?.wear?'LT '+Math.floor(car.rearTemp?.[0]??24)+'° · PT '+Math.floor(car.rearTemp?.[1]??24)+'° · '+Math.ceil(100-100*(car.wear||0))+'% / '+Math.floor(car.water??82)+'°C płyn':modified(car.setup)?'TRENING':''
  if(mode===1&&boosted)el.textContent='TRENING · MOC  '+el.textContent
- el.style.color=car.wear>.85||car.water>115?'#ff785f':'#69f2db'
+ el.style.color=car.temp>=175||car.wear>.85||car.water>115?'#ff785f':'#69f2db'
  $('#combo').textContent=car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
@@ -927,12 +936,35 @@ function drawTake(ctx,p,place,frames,i){
  p.title=(route==='original'?'ASPAL  /  ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')
  p.car=models[activeCar].name+'   /   '+($('#rankName').value.trim()||$('#pilot').selectedOptions[0]?.textContent.split(' ·')[0]||'KiPoL')
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pit.active)last=performance.now()})
+const pit=service(drawFallbackCar,()=>{
+ const c=carState
+ repaired(c)
+ const heading=c.heading
+ straighten(true);carState.heading=carState.cam=angle=heading
+ vfx.reset();wasGas=false;untimed=true;last=performance.now()
+ soundState(1);duo.resume();showTelemetry()
+})
+function stopForService(){
+ gamepad.buzz(350,1,1);gamepad.clear();keys={};pedals.clear();centerSlider()
+ document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
+ duo.pause();soundState(2);accumulator=0
+ pit.start(carState,activeCar,models[activeCar])
+}
 const showIntro=tandemIntro()
 let last=performance.now()
 function loop(now){
- const dt=clamp((now-last)/1000,0,.25),h=1/120
+ const elapsedPit=Math.max(0,(now-last)/1000),dt=clamp(elapsedPit,0,.25),h=1/120
  last=now
  gamepad.poll(mode,!!document.querySelector("dialog[open]")||duo.celebrating)
+ if(pit.active){
+  if(pit.sliding&&!document.hidden){
+   accumulator+=dt
+   while(accumulator>=h){accumulator-=h;step(h)}
+   render()
+  }
+  pit.frame(elapsedPit);requestAnimationFrame(loop);return
+ }
  if(cinema.tick(dt)){requestAnimationFrame(loop);return}
  t+=dt
  if(showIntro()){requestAnimationFrame(loop);return}
@@ -940,7 +972,7 @@ function loop(now){
  if(duo.celebrating){keys={};pedals.clear();centerSlider()}
  if(mode===1&&!duo.celebrating){
   accumulator+=dt
-  while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)capturePose()}
+  while(accumulator>=h){accumulator-=h;step(h);if(carState.fault){stopForService();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose()}
   gamepad.feedback(carState)
   cinema.sync()
   driveFrame(dt)

@@ -335,3 +335,16 @@ export async function cupVoice(action,offset){
   cupSource.start(0,offset,4.96)
  }catch{cupBuffer=null}
 }
+
+let serviceBuffer
+export async function serviceSound(offset=-1){
+ if(offset>=0&&!(offset>=10?voice:fx))return
+ try{
+  serviceBuffer??=fetch('./service.mp3?v=7ad98e1e6b').then(r=>r.arrayBuffer()).catch(e=>{serviceBuffer=null;throw e})
+  if(offset<0){await serviceBuffer;return}
+  startFX()
+  if(!ac)return
+  const buffer=await ac.decodeAudioData((await serviceBuffer).slice(0))
+  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);src.start(0,offset,4.98)
+ }catch{}
+}
