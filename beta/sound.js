@@ -170,6 +170,7 @@ test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().c
 $('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
 $('#voiceOn').checked=voice
 $('#voiceOn').onchange=e=>{voice=e.target.checked;save('dryftemVoice',voice);if(!voice)stopVoice()}
+let sixWave,eightWave,usingEight=false
 let ac,master,motor,skid,filter,source,gravel,gravelTone,stones
 const ramp=(param,value,time=.055)=>param.setTargetAtTime(value,ac.currentTime,time)
 function startFX(){
@@ -185,7 +186,10 @@ function startFX(){
   // Half-order rumble and the third-order firing pulses of a straight six.
   source=ac.createOscillator()
   const harmonics=[0,.06,.22,.07,.11,.08,1,.04,.12,.02,.08,.04,.54,0,.03,0,0,0,.28,0,0,0,0,0,.14]
-  source.setPeriodicWave(ac.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics)))
+  sixWave=ac.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics))
+  const v8=[0,.18,.49,.21,.6,.11,.08,.14,1,.04,.12,.08,.28,.09,.04,.03,.38]
+  eightWave=ac.createPeriodicWave(new Float32Array(v8.length),new Float32Array(v8))
+  usingEight=false;source.setPeriodicWave(sixWave)
   source.connect(filter);source.start()
   // Filtered wheel rumble with separate short, irregular impacts in the same loop.
   const bed=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),data=bed.getChannelData(0)
@@ -253,6 +257,7 @@ export function soundFrame(c,dt,dry,pursuit){
  const load=c.reverse?.4:c.gas
  const gear=Math.min(4,Math.floor(c.speed/9))
  const rpm=c.rpm||Math.min(7200,850+(c.speed-gear*9)*460+gear*490+load*760+c.spin*2100)
+ if(usingEight!==!!c.setup?.v8){usingEight=!!c.setup?.v8;source.setPeriodicWave(usingEight?eightWave:sixWave)}
  ramp(source.frequency,rpm/120,.085)
  ramp(filter.frequency,460+rpm*.19+load*750)
  ramp(motor.gain,(.105+.125*load+.045*c.speed/48)*(talk?.19:1))

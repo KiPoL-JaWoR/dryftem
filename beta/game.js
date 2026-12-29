@@ -1,3 +1,4 @@
+import {settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {summer} from './summer.js?v=0dd2057e4a'
@@ -30,10 +31,12 @@ aid.onclick=()=>{
  try{localStorage.beta_dryftemAssist=assist?'on':'off'}catch{}
 }
 showAid()
-function straighten(){
- carState=chassis();v=angle=vel=steer=chain=accumulator=0
+function straighten(keepWear=false){
+ const {wear,temp,water}=carState
+ carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water}:{})});v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
+ if(modified(settings(activeCar))){$('#best').textContent='Trening · poza TOP 20';return}
  best=max(best,Math.floor(points));try{localStorage.beta_dryftem3d=best}catch{}
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
@@ -76,7 +79,7 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
- if(m===1&&mode!==2)beginRun()
+ if(m===1&&mode!==2&&!modified(settings(activeCar)))beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
@@ -100,14 +103,16 @@ const vectors=$('#vectors'),loads=$('#loads')
 function refreshPower(){
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
+ const s=settings(activeCar),stats=spec(s,tunes[activeCar],tune)
+ $('#customize').textContent='⚙  Classic Customs Garage  ·  '+stats.hp+' KM'+(modified(s)?'  /  trening':'')
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
  $('#warpPower').hidden=!golf
- $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+tune.hp+' KM · '+tune.feel
+ $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+stats.hp+' KM · '+tune.feel
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':models[id].owner+' · '+specs[id].hp+' KM'
+  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':models[id].owner+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
@@ -116,6 +121,9 @@ for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
  try{localStorage.beta_dryftemPhysics=realistic?'pro':'classic'}catch{}
  refreshPower();selectRoute(route)
 }
+$('#customize').onclick=()=>install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
+ carState.setup=settings(activeCar);refreshPower();record()
+})
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
@@ -127,7 +135,7 @@ window.onkeydown=e=>{
  if($('#gallery').open||e.target.closest?.('#films,#igProfile')) {
   if($('#gallery').open||['Space','Enter'].includes(e.code))return
  }
- if(setup.open||$('#workshop').open)return
+ if($('#customs').open||setup.open||$('#workshop').open)return
  if(mode===4){if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click();return}
  if(mode===3){
   if(e.code==='Space'||e.code==='Enter'){e.preventDefault();launch()}
@@ -140,7 +148,7 @@ window.onkeydown=e=>{
  if(!e.repeat&&/^Digit[1-7]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
  if(!e.repeat&&e.code==='KeyH')aid.click()
- if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten();lapTime+=2}
+ if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
  if(!e.repeat&&e.code==='KeyG'){$('#optionsBtn').click();return}
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter'].includes(e.code))e.preventDefault()
@@ -242,7 +250,7 @@ function showLocation(){
 }
 function selectCar(id,preview=true){
  if(mode!==0||!models[id])return
- activeCar=id
+ activeCar=id;carState.setup=settings(id);refreshPower();record()
  slider.classList.toggle("adapt",id===5)
  if(preview&&models[id].pilot){const driver=$('#pilot');driver.value=models[id].pilot;driver.onchange()}
  if(choose)fallbackCar=choose(id)
@@ -465,7 +473,7 @@ function driveFrame(dt){
   intro+=dt;ignition(intro)
   const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(route==='original'?'ASPAL ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
   if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
-  vfx.update(dt,lot||road(0,0),car,fx[13]?graphics.state.particles:0,false,intro>3.32&&intro<4.4)
+  vfx.update(dt,lot||road(0,0),car,fx[13]&&car.setup.smoke?graphics.state.particles:0,false,intro>3.32&&intro<4.4)
   if(intro>=8.1)launch()
   return
  }
@@ -473,10 +481,10 @@ function driveFrame(dt){
  const carPose=lot?lot.slice():road(z,x);carPose[3]+=angle
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW')
  fireDelay-=dt
- const fire=wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
+ const fire=car.setup.flame&&wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
  if(fire){fireDelay=.7;bang()}
  wasGas=!!gas
- vfx.update(dt,carPose,car,fx[13]?graphics.state.particles:0,fire,false)
+ vfx.update(dt,carPose,car,fx[13]&&car.setup.smoke?graphics.state.particles:0,fire,false)
  const police=chasing()
  if(police){
   const result=unit.update(dt,z+shift,x,v,lot)
@@ -526,6 +534,10 @@ function drawForces(c){
  g.restore()
 }
 function cabinLoads(){
+ if(mode===1&&carState.setup.shake){
+  const rpm=carState.rpm||Math.min(7200,carState.speed*190+carState.spin*3600)
+  camera.rotation.x+=sin(t*103)*.003*clamp((rpm-5100)/1800,0,1)
+ }
  if(!inside||!realistic||!loads.checked||mode!==1||intro>=0)return
  camera.rotation.z+=clamp(carState.latG||0,-1.4,1.4)*.022
  camera.rotation.x+=clamp(carState.longG||0,-1.4,1.4)*.016
@@ -558,7 +570,7 @@ function renderCircuit(){
  if(mode===1){
  mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
  $('#clock').textContent=lot?(carState.off?'POBOCZE':lot[0]<0?'U ZIOMKA':'PLAC DRIFTU'):short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
- $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
+ $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
 function render(){
@@ -689,7 +701,7 @@ function step(dt){
    laps++
    const over=dt*(z%lapLength)/(z-oldZ)
    lastLap=lapTime-over;lapTime=over
-   if(!lapBest||lastLap<lapBest){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
+   if(!modified(car.setup)&&(!lapBest||lastLap<lapBest)){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
    }
   }
  }else{
@@ -731,6 +743,9 @@ function step(dt){
 }
 function showTelemetry(){
  const car=carState
+ const el=$('#condition')
+ el.textContent=car.setup?.wear?(car.wear===1?'PĘKNIĘTA OPONA':Math.round(car.temp??24)+'°C · '+Math.ceil(100-100*(car.wear||0))+'%')+' / '+(car.water>115?'PRZEGRZANIE':Math.round(car.water??82)+'°C silnik'):modified(car.setup)?'TRENING':''
+ el.style.color=car.wear>.85||car.water>115?'#ff785f':'#69f2db'
  $('#combo').textContent=car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'

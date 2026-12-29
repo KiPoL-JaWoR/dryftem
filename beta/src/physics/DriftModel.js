@@ -40,7 +40,7 @@ function transmission(c, h, u, hp, open, hand) {
   const ratio = gearing[g],
     rpm = c.engine * toRPM
   // Relative torque table from idle through redline, scaled by nominal metric hp.
-  const shape = rpm < 4200 ? 0.61 + (0.39 * rpm) / 4200 : 1 - 0.000000019 * (rpm - 4200) ** 2
+  const shape = rpm < 4200 ? (c.setup?.v8 ? .75 + .25*rpm/4200 : 0.61 + (0.39 * rpm) / 4200) : 1 - 0.000000019 * (rpm - 4200) ** 2
   const motor =
     min(c.torqueLimit, ((hp * 735.5) / 606) * shape * c.gas) * clip((7650 - rpm) / 480, 0, 1)
   const drag = (12 + 0.033 * c.engine) * (1 - c.gas)
@@ -54,7 +54,7 @@ function transmission(c, h, u, hp, open, hand) {
   c.clutch = bite
   c.shaft = torque * 0.91 * ratio
   // 1.5-way plate LSD, weaker ramp on coast. Transfer equal and opposite torque.
-  const lock = 48 + abs(c.shaft) * (c.shaft >= 0 ? 0.36 : 0.15)
+  const lock = (48 + abs(c.shaft) * (c.shaft >= 0 ? 0.36 : 0.15)) * (c.setup?.lsd ? 1.8 : 1)
   c.lsd = clip(((R.omega - L.omega) * J) / (2 * h), -lock, lock)
 }
 
@@ -89,6 +89,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     w = -v * sin(beta)
   c.gas = follow(c.gas, throttle && !brake ? 1 : 0, throttle && !brake ? lag * 1.55 : 14, h)
   c.brake = follow(c.brake, brake ? 1 : 0, 15, h)
+  c.hydroPulse = hand && !c.lock && c.setup?.hydro ? .17 : max(0,(c.hydroPulse||0)-h)
   c.lock = hand ? 1 : 0
   // Restrict power only for straight launches with assistance. A clutch kick
   // or handbrake entry gives the driver a short override.
@@ -113,9 +114,10 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     atan2(w + a * r, max(u, 3)) + clip(0.25 * (input - r) + 0.14 * (input * (1 + 1.25 * powered * (dry ? clip((scale - 0.5) * 2, 0, 1) : 0)) - beta), -0.28, 0.28)
   const sat = clip(c.align * 0.0011, -0.38, 0.38) * (1 - 0.8 * abs(input))
   const target = request + (counter - request) * help + sat * (1 - help)
-  c.steering = follow(c.steering, clip(target, -0.84, 0.84), 10 * rack + help * 15, h)
+  c.steering = follow(c.steering, clip(target, c.setup?.angle ? -1 : -.84, c.setup?.angle ? 1 : .84), 10 * rack + help * 15, h)
   const tangent = tan(c.steering)
-  const frontLoad = m * clip(9.81 * front - (height * c.ax) / L, 1.8, 8.1)
+  const cg = height + (c.setup?.height || 0)/100
+  const frontLoad = m * clip(9.81 * front - (cg * c.ax) / L, 1.8, 8.1)
   let Fx = 0,
     Fy = 0,
     moment = 0,
@@ -127,7 +129,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     const x = frontWheel ? a : -b,
       y = 0.5 * track * side
     const axle = frontWheel ? frontLoad : m * 9.81 - frontLoad
-    const transfer = ((m * c.ay * height) / track) * (frontWheel ? 0.54 : 0.46)
+    const transfer = ((m * c.ay * cg) / track) * (frontWheel ? 0.54 : 0.46)
     const load = axle * 0.5 - side * clip(transfer, -axle * 0.49, axle * 0.49)
     const d = frontWheel ? atan2(L * tangent, L - 0.68 * y * tangent) : 0
     c.wheelAngles[i] = d
@@ -135,7 +137,8 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       sn = sin(d),
       U = u - r * y,
       V = w + r * x
-    const mu = (dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip)
+    const mu = (dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
+    // Sport valve also momentarily unloads the rear contact patch on engagement.
     const drive = frontWheel ? 0 : c.shaft * 0.5 - side * c.lsd
     contact(
       t,

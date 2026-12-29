@@ -1,3 +1,4 @@
+import {settings,dynamics,thermal} from './customs.js'
 import {simulate} from './src/physics/DriftModel.js'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
@@ -18,7 +19,9 @@ export const tunes=[
  {hp:250,mass:1300,inertia:2020,thrust:7000,grip:1.02,rack:1.08,response:6.1,spin:1.07,feel:'Szybka kontra'}
 ]
 export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0,real=false,clutch=false){
- const tune=tunes[id],{mass,inertia}=tune
+ const s=c.setup??=settings(id)
+ thermal(c,s,h,throttle&&!braking&&!c.reverse)
+ const [tune,build]=dynamics(c,s,tunes[id],builds[id]),{mass,inertia}=tune
  const a=1.28,b=1.42,L=a+b,g=9.81
  // Only count uninterrupted braking at rest. The handbrake never selects R.
  c.brakeHold=!c.reverse&&braking&&!throttle&&!hand&&c.speed===0?c.brakeHold+h:0
@@ -43,13 +46,13 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   updateWheels(c,h,L,a)
   return
  }
- if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,builds[id],clutch)
+ if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,build,clutch)
  let v=c.speed,beta=c.slip,r=c.yaw
  c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?tune.response:9,h)
  c.brake=mix(c.brake,braking?1:0,12,h)
- c.lock=mix(c.lock,hand?1:0,hand?23:10,h)
+ c.lock=mix(c.lock,hand?1:0,hand?(s.hydro?65:23):10,h)
  const mu=(dry?1.09:.51)*gripScale
- const loadF=limit(b/L-.49*c.ax/(g*L),.30,.73)
+ const loadF=limit(b/L-(.49+s.height/100)*c.ax/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
@@ -67,7 +70,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   wheel=wheel*(1-correction*(opposite?.47:.54))-correction*(beta*.93+r*.077)
  }
  wheel+=(input*.57-wheel)*c.circle
- c.steering=mix(c.steering,limit(wheel,-.69,.69),(opposite||!input?12:7.6)*tune.rack,h)
+ c.steering=mix(c.steering,limit(wheel,s.angle?-.92:-.69,s.angle?.92:.69),(opposite||!input?12:7.6)*tune.rack,h)
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
  const slipF=steer-atan2(side+a*r,longitudinal),slipR=-atan2(side-b*r,longitudinal)
  const drive=c.gas*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.53*limit((abs(beta)-.20)*2.7,0,1):1)
@@ -77,7 +80,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const capacity=(f,x)=>Math.sqrt(max(0,f*f-x*x))
  const tire=(alpha,f,stiff)=>f*tanh(stiff*alpha)*(1-.13*limit((abs(alpha)-.14)*2,0,1))
  const fyF=tire(slipF,capacity(front,fxF),12)*min(1,v/2)
- const fyR=tire(slipR,capacity(rear,fxR),14)*(1-.93*c.lock)
+ const fyR=tire(slipR,capacity(rear,fxR),s.lsd?12:14)*(1-.93*c.lock)*(s.lsd?1-.1*c.gas*min(1,abs(beta)*4):1)
  const fx=fxF*cos(steer)-fyF*sin(steer)+fxR
  const frontSide=fyF*cos(steer)+fxF*sin(steer)
  const fy=frontSide+fyR

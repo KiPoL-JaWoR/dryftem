@@ -364,10 +364,12 @@ export class VehicleFactory {
         if (detailed) batch(root)
       }
     }
+    const tips=new T.Group()
+    car.add(tips)
     for (let x of coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]) {
-      mesh(new T.CylinderGeometry(0.051, 0.051, 0.23, 18), silver, x, 0.18, rear - 0.08).rotation.x =
+      mesh(new T.CylinderGeometry(0.051, 0.051, 0.23, 18), silver, x, 0.18, rear - 0.08,tips).rotation.x =
         Math.PI / 2
-      mesh(new T.CircleGeometry(0.039, 18), rubber, x, 0.18, rear + 0.039)
+      mesh(new T.CircleGeometry(0.039, 18), rubber, x, 0.18, rear + 0.039,tips)
     }
     function decal(y, z, w, h, text, bg, fg) {
       let c = document.createElement('canvas')
@@ -394,7 +396,7 @@ export class VehicleFactory {
       '#13151b',
     )
     const decalY = wagon ? 1.24 : coupe ? 1.157 : 1.218
-    decal(
+    const sticker=decal(
       decalY,
       backAt(decalY) + 0.051,
       wagon ? 0.96 : 0.835,
@@ -402,7 +404,8 @@ export class VehicleFactory {
       model.turbo ? 'SZERSZEŃ' : model.golf ? 'GOLF IV' : model.police ? 'POLICJA' : wagon ? 'Zuzmat' : '#DRYFTEM',
       'transparent',
       '#ffffff',
-    ).rotation.x = Math.atan2(glassTop - glassBase, roof - 0.89)
+    )
+    sticker.rotation.x = Math.atan2(glassTop - glassBase, roof - 0.89)
     if(model.golf){
       decal(.805,rear+.006,.117,.092,'VW','#152134','#f0f3f6')
       decal(.66,-2.156,.125,.09,'VW','#152134','#f0f3f6').rotation.y=Math.PI
@@ -459,7 +462,30 @@ export class VehicleFactory {
       white.emissiveIntensity = on ? 3 : 0
       white.color.set(on ? 0xfff6df : 0x3e4853)
     }
+    const decalMap=sticker.material.map, original=decalMap.image
+    const custom=original.cloneNode()
+    const rim=silver.clone()
+    wheels.forEach(w=>w.traverse(o=>{if(o.material===silver)o.material=rim}))
+    const solid=car.children.filter(o=>!wheels.includes(o)&&o!==tips).map(o=>[o,o.position.y])
+    let previous
+    function style(s){
+      if(!s||s===previous)return
+      previous=s
+      paint.color.set(s.paint||model.paintConfig.color)
+      rim.color.copy(silver.color)
+      if(s.rim)rim.color.set(s.rim)
+      for(const [o,y] of solid)o.position.y=y+s.height/100
+      tips.scale.y=s.pipe?1.55:1
+      tips.position.y=.18*(1-tips.scale.y)+s.height/100
+      if(s.sticker){
+        const ctx=custom.getContext('2d')
+        ctx.clearRect(0,0,512,112);ctx.fillStyle='#ffcf68';ctx.font='italic 900 88px Arial'
+        ctx.textAlign='center';ctx.fillText(s.sticker,256,89,480)
+      }
+      decalMap.image=s.sticker?custom:original;decalMap.needsUpdate=true
+    }
     car.userData.update = (motion, brake, rough) => {
+      style(motion.setup)
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
         if (detailed) {

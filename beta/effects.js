@@ -76,7 +76,7 @@ export function effects(scene,g,camera,cpu){
   }
   last=slide?p:null
   emit-=dt
-  if(quality&&(slide||rev)&&emit<=0){
+  if(quality&&(slide||rev||(!c.sandMask&&c.spin>.68&&c.gas>.5))&&emit<=0){
    emit=[0,.092,.058,.038,.026][quality]
    if(cpu){
     for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
@@ -88,8 +88,8 @@ export function effects(scene,g,camera,cpu){
      sprite:plumes[Math.floor(random()*4)],rise:.5+random()*.72})
    }
   }
-  for(const p of particles){p.x+=dt*p.dx;p.z+=dt*p.dz;p.y+=dt*(p.rise??.83);p.age+=dt}
-  particles=particles.filter(p=>p.age<1.65)
+  for(const p of particles){p.x+=dt*(p.dx+min(1,p.age)*1.45);p.z+=dt*p.dz;p.y+=dt*(p.rise??.83);p.age+=dt}
+  particles=particles.filter(p=>p.age<2.8)
  }
  const q=new T.Vector3()
  function project(x,y,z){
@@ -121,14 +121,19 @@ export function effects(scene,g,camera,cpu){
    }
   }
   if(!inside){
-   const rear=id===5||id===0||id===4?2.08:id===3?2.41:2.37
+   const rear=id===5||id===0||id===4||id===6?2.08:id===3?2.41:2.37
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
     if(view>1.8){
      glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
      if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
-      glow(at(side*.53,.18,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,.18,rear+.27),.21,'#fff6b0',.98)
+      const reach=burn*(c.setup?.turbo?5:3.4),h=.18+(c.setup?.height||0)/100
+      for(let j=0;j<7;j++){
+       const f=j/7
+       glow(at(side*.53,h+.055*f*sin(now*94+j),rear+.06+f*reach),.15*(1-f)+.045,j<2?'#8aaaff':j<4?'#ffe486':'#ff580d',.94-f*.4)
+      }
+      glow(at(side*.53,h,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,h,rear+.27),.21,'#fff6b0',.98)
      }
     }
     if(view< -1.65&&(sec<0||sec>.8)){
@@ -155,11 +160,11 @@ export function effects(scene,g,camera,cpu){
    g.globalAlpha=1
    for(const p of particles){
     const screen=project(p.x,p.y,p.z)
-    if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/1.65));continue}
+    if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/2.8));continue}
     if(!screen)continue
     const [x,y,k]=screen,r=k*(.43+p.age*(.95+.64*p.load))
     if(x<-r||y<-r||x>W+r||y>H+r)continue
-    const fade=min(1,H/(k*3))*(1-p.age/1.65)
+    const fade=min(1,H/(k*3))*(1-p.age/2.8)
     const density=weather==='rain'?.105:weather==='night'?.14:.23
     g.globalAlpha=density*p.load*fade
     g.drawImage(p.sprite,x-r,y-r*.8,r*2,r*1.6)
