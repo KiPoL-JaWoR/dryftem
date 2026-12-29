@@ -200,6 +200,29 @@ export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
  const arena=$('#arena')
  let back,frame=0,last=-1
+ const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
+ function closePhone(){
+  if(!phone.open)return
+  clip.pause()
+  if(clip.readyState)clip.currentTime=0
+  phone.close()
+  if(active&&!document.hidden){
+   audio.resume()
+   radio.play().catch(()=>{})
+   call.focus()
+  }
+ }
+ call.onclick=()=>{
+  if(!active||!arena.hidden||phone.open)return
+  audio.suspend()
+  radio.pause()
+  phone.showModal()
+  if(clip.error)clip.load()
+  // The punchline shares the video track's timeline, including on iOS.
+  clip.play().catch(()=>{}) // native controls remain available
+ }
+ $('#phoneClose').onclick=closePhone
+ phone.oncancel=e=>{e.preventDefault();e.stopPropagation();closePhone()}
  $('#smash').onclick=()=>{
   if(!active||!arena.hidden)return
   audio.suspend();radio.pause()
@@ -213,7 +236,7 @@ export function workshop(drawCar){
  function tick(now){
   if(!active)return
   frame=requestAnimationFrame(tick)
-  if(now-last<33)return
+  if(phone.open||now-last<33)return
   last=now
   if(!arena.hidden){paintArena(now);return}
   if(buffers&&!source&&audio.currentTime>=until)speak()
@@ -222,7 +245,7 @@ export function workshop(drawCar){
   else paint(g,back,now/1000)
  }
  function exit(){
-  closeArena();active=false;cancelAnimationFrame(frame);cancel()
+  closeArena();active=false;closePhone();cancelAnimationFrame(frame);cancel()
   radio?.pause();audio?.suspend()
   if(panel.open)panel.close()
  }
@@ -256,6 +279,7 @@ export function workshop(drawCar){
  $('#yardSiren').onclick=e=>{quiet=!quiet;e.currentTarget.setAttribute('aria-pressed',String(!quiet));level()}
  document.addEventListener('visibilitychange',()=>{
   if(!active)return
+  if(phone.open){if(document.hidden)clip.pause();return}
   if(document.hidden){audio.suspend();radio.pause()}
   else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
