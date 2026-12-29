@@ -1,6 +1,6 @@
 import {arcSteer,transfer} from './arc-assist.js?v=4e50392dc5'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate} from './arc-pro.js?v=44ee74248d'
+import {simulate} from './arc-pro.js?v=dcc21eac88'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -20,6 +20,7 @@ export const tunes=[
  {hp:250,mass:1300,inertia:2020,thrust:7000,grip:1.02,rack:1.08,response:6.1,spin:1.07,feel:'Szybka kontra'}
 ]
 export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0,real=false,clutch=false){
+ throttle=Number(throttle)||0; braking=Number(braking)||0
  const s=c.setup??=settings(id)
  thermal(c,s,h,throttle&&!braking&&!c.reverse)
  const [tune,build]=dynamics(c,s,tunes[id],builds[id]),{mass,inertia}=tune
@@ -34,7 +35,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   if(real)c.tyres=null
   c.wheelV=c.rpm=c.gear=undefined
   const stop=hand||throttle
-  const accel=stop?-(dry?7:4):braking?(dry?3.2:2.1):-2.4
+  const accel=stop?-(dry?7:4):braking?braking*(dry?3.2:2.1):-2.4
   c.speed=limit(c.speed+accel*h,0,5)
   c.lock=mix(c.lock,hand?1:0,20,h)
   c.steering=mix(c.steering,input*.56,9,h)
@@ -49,20 +50,21 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  }
  if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,build,clutch)
  let v=c.speed,beta=c.slip,r=c.yaw
- c.gas=mix(c.gas,throttle&&!braking?1:0,throttle?tune.response:9,h)
- c.brake=mix(c.brake,braking?1:0,12,h)
+ c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:9,h)
+ c.brake=mix(c.brake,braking,12,h)
  c.lock=mix(c.lock,hand?1:0,hand?(s.hydro?65:23):10,h)
  const mu=(dry?1.09:.51)*gripScale
  const loadF=limit(b/L-(.49+s.height/100)*c.ax/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
- const power=throttle&&!braking&&!hand&&abs(input)>=(c.circle>.4?.72:.88)
+ const power=throttle>.65&&!braking&&!hand&&abs(input)>=(c.circle>.4?.72:.88)
  if(power&&sign(input)!==c.driveDir){c.hold=c.arc=c.turns=0;c.driveDir=sign(input)}
  c.hold=power?min(1.5,c.hold+h):0
  const tight=power&&c.hold>.52&&(v<10||(!assist&&abs(beta)>.83)||c.circle>.4)
  c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
- const correction=assist?limit((abs(beta)-.035)*5,0,1):0
+ const strength=c.padAssist??1
+ const correction=assist?strength*limit((abs(beta)-.035)*5,0,1):0
  const steerRange=.105+.52/(1+(v/10)**2)
  const opposite=beta*input<0
  let wheel=input*tune.rack*(steerRange+(opposite?min(.48,abs(beta)*.94):0))
@@ -70,10 +72,10 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   // Countersteer reacts to body slip and yaw, never to the road centreline.
   wheel=wheel*(1-correction*(opposite?.47:.54))-correction*(beta*.93+r*.077)
  }
- if(assist)wheel=arcSteer(c,wheel,input,a,false)
+ if(assist)wheel+=strength*(arcSteer(c,wheel,input,a,false)-wheel)
  wheel+=(input*.57-wheel)*c.circle
  c.steering=mix(c.steering,limit(wheel,s.angle?-.92:-.69,s.angle?.92:.69),((opposite||!input?12:7.6)+correction*19)*tune.rack,h)
- if(assist&&c.circle<.2)c.steering=transfer(c,c.steering,h,input)
+ if(assist&&c.circle<.2&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
  r=c.yaw
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
  const slipF=steer-atan2(side+a*r,longitudinal),slipR=-atan2(side-b*r,longitudinal)

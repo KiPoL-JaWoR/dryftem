@@ -9,7 +9,7 @@ export function makeCB(duck){
  const sink=typeof Audio==='function'?new Audio():null
  if(sink){sink.muted=true;sink.autoplay=true;sink.playsInline=true}
  let pc,sender,mic,mode='off',pending=false,version=0,partner='',receiver,context,gain,source,meter,buffer
- let pointer=null,key=false,speaking=false,until=0,timer,active=false,allowed=false,rx=true
+ let pointer=null,padTalk=false,key=false,speaking=false,until=0,timer,active=false,allowed=false,rx=true
  const force=el('cbServer'),scheduled=new Set()
  let viaServer=false,stopTap,nextTime=0,lastPacket=0
  function flush(){
@@ -98,10 +98,10 @@ export function makeCB(duck){
   say(performance.now()<until)
  }
  function gate(){
-  if(mic)mic.enabled=mode==='open'||(mode==='hold'&&(pointer!==null||key))
+  if(mic)mic.enabled=mode==='open'||(mode==='hold'&&(pointer!==null||key||padTalk))
   label()
  }
- function release(){pointer=null;key=false;gate()}
+ function release(){pointer=null;key=false;padTalk=false;gate()}
  function mute(msg){
   version++;pending=false
   stopTap?.();stopTap=null;viaServer=false
@@ -191,7 +191,7 @@ export function makeCB(duck){
  window.addEventListener('keyup',e=>{if(e.code==='KeyT'&&key){key=false;gate()}})
  window.addEventListener('blur',release)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()})
- return {attach,reset,resume,pause,unlock,
+ return {attach,reset,resume,pause,unlock,controller(on){padTalk=mode==="hold"&&on;gate()},
   join(){relay.start().catch(()=>label('CB przez serwer niedostępne.'))},
   leave(){relay.clear();partner='';flush()},
   get radio(){return relay.get()},

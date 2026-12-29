@@ -1,5 +1,6 @@
+import {controller} from './controller.js?v=c152df29d0'
 import {wheelView} from './countersteer.js?v=8632402585'
-import {online} from './duo.js?v=d3da2751f6'
+import {online} from './duo.js?v=c3bfed823f'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -119,6 +120,7 @@ for(const button of arrows.querySelectorAll('button')){
  }
 }
 function state(m){
+ if(m!==1)gamepad.clear()
  if(!m)duo?.leave()
  if(m===2)duo?.pause()
  if(m===1)duo?.resume()
@@ -188,14 +190,14 @@ story.onclick=e=>{
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
-$('#boost').onclick=()=>{if(mode===1)activate()}
+$('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
  if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
  if(e.target.closest?.('#cbPanel')||e.target.closest?.('#cbBar')&&['Space','Enter'].includes(e.code))return
  if($('#duoDialog').open||e.target.id==='duoOpen'&&['Enter','Space'].includes(e.code))return
- if($('#steerEditor').open)return
+ if($('#steerEditor').open||$('#gpPanel').open)return
  if($('#cinema').open||['rpOpen','rpFinish'].includes(e.target.id)&&['Space','Enter'].includes(e.code))return
  if(story.open||e.target.closest?.('#creator,#garageBadge')&&['Space','Enter'].includes(e.code))return
  if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
@@ -238,9 +240,18 @@ document.addEventListener('visibilitychange',()=>{
  if(mode===3)$('#backMenu').click()
  else if(mode===1)state(2)
 })
+const gamepad=controller((id,on)=>{
+ if(id==='talk')duo?.padTalk(on)
+ if(id==='pause')state(mode===1?2:1)
+ if(id==='launch')launch()
+ if(id==='reset'){straighten(true);lapTime+=2}
+ if(id==='power'){$('#boost').click()}
+ if(id==='view'||id==='lights')$('#'+id).click()
+})
+const gp=gamepad.out
 const pad=$('#pad'),pedals=new Map()
 configureSteering(arrows,steerChoice)
-const heldPedal=key=>pedals.has(key)||(key==='KeyW'&&lever===1)||(key==='KeyS'&&lever===-1)
+const heldPedal=key=>pedals.has(key)||(key==='KeyW'&&lever===1)||(key==='KeyS'&&lever===-1)||(key==='KeyW'?gp.gas:key==='KeyS'?gp.brake:key==='Space'?gp.hand:key==='ShiftLeft'?gp.clutch:false)
 pad.addEventListener('touchstart',e=>{
  if(mode===1&&e.cancelable)e.preventDefault()
 },{passive:false})
@@ -707,7 +718,7 @@ function overlay(X,Z,a){
 }
 
 function renderCircuit(){
- const [X,,Z,yaw]=lot||lane(z,x),heading=yaw+carState.cam
+ const [X,,Z,yaw]=lot||lane(z,x),heading=yaw+carState.cam+gp.look*2.7
  let back=(W<H?6.6:5.7)+carState.circle*1.15
  camera.rotation.order='YXZ'
  camera.position.set(X-back*sin(heading),2.65+carState.circle*2.15,Z+back*cos(heading))
@@ -719,6 +730,8 @@ function renderCircuit(){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
  drawEffects(X,Z,yaw+angle)
+ camera.rotation.x-=gp.pitch*(inside?.34:.24)
+ if(inside)camera.rotation.y-=gp.look*1.25
  cabinLoads()
  if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic))
  else renderer.render(scene,camera)
@@ -742,7 +755,7 @@ function render(){
  driverView(X,-z,Math.atan(slope(z))+angle,.009*sin(z*2))
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
- let back=(W<H?6.6:5.7)+carState.circle*1.15,heading=Math.atan(slope(z))+carState.cam
+ let back=(W<H?6.6:5.7)+carState.circle*1.15,heading=Math.atan(slope(z))+carState.cam+gp.look*2.7
  camera.position.set(X-back*sin(heading),2.48+carState.circle*2.15+.012*sin(z*2),-z+back*cos(heading))
  frameSpin(Math.atan(slope(z))+angle)
  camera.rotation.set(-.178-.24*carState.circle,-heading,-vel*.002,'YXZ')
@@ -758,6 +771,8 @@ function render(){
  }
  snowGeo.attributes.position.needsUpdate=true
  drawEffects(X,-z,Math.atan(slope(z))+angle)
+ camera.rotation.x-=gp.pitch*(inside?.34:.24)
+ if(inside)camera.rotation.y-=gp.look*1.25
  cabinLoads()
  if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
  else renderer.render(scene,camera)
@@ -766,7 +781,7 @@ function render(){
 function roadAngle(s){return trackMode?lane(s)[3]:Math.atan(slope(s))}
 function step(dt){
  if(!dt){showTelemetry();return}
- const input=steeringPointer!==null?analog:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ const input=steeringPointer!==null?analog:gp.turn||Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW'),brake=keys.KeyS||keys.ArrowDown||heldPedal('KeyS'),car=carState
  
  const oldZ=z,road=lot?0:roadAngle(z)
@@ -778,6 +793,7 @@ function step(dt){
  const clutch=realistic&&!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
+ car.padAssist=gp.strength
  integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
  push(car,dt,brake||keys.Space||heldPedal('Space'))
  if(realistic)updateLoads(car,priorSpeed,priorSlip,priorHeading,dt)
@@ -836,6 +852,7 @@ function step(dt){
    // Only absorb the outward component at the boundary. Never realign the car.
    x=side*(edge+.46)
    if(vel*side>0){
+    if(abs(vel)>2)gamepad.buzz(150,.8,.55)
     car.speed*=exp(-dt*5*abs(sin(travel)))
     vel=0
    }
@@ -915,6 +932,7 @@ let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)/1000,0,.25),h=1/120
  last=now
+ gamepad.poll(mode,!!document.querySelector("dialog[open]")||duo.celebrating)
  if(cinema.tick(dt)){requestAnimationFrame(loop);return}
  t+=dt
  if(showIntro()){requestAnimationFrame(loop);return}
@@ -923,6 +941,7 @@ function loop(now){
  if(mode===1&&!duo.celebrating){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)capturePose()}
+  gamepad.feedback(carState)
   cinema.sync()
   driveFrame(dt)
   if(duo.active){

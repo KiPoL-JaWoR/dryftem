@@ -88,8 +88,8 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     beta = c.slip
   const u = v * cos(beta),
     w = -v * sin(beta)
-  c.gas = follow(c.gas, throttle && !brake ? 1 : 0, throttle && !brake ? lag * 1.55 : 14, h)
-  c.brake = follow(c.brake, brake ? 1 : 0, 15, h)
+  c.gas = follow(c.gas, brake ? 0 : Number(throttle), throttle && !brake ? lag * 1.55 : 14, h)
+  c.brake = follow(c.brake, Number(brake), 15, h)
   c.hydroPulse = hand && !c.lock && c.setup?.hydro ? .17 : max(0,(c.hydroPulse||0)-h)
   c.lock = hand ? 1 : 0
   // Restrict power only for straight launches with assistance. A clutch kick
@@ -104,8 +104,9 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
-  const tight = abs(input) > 0.87 && v < 10 && throttle
-  const help = assist && !tight ? clip((abs(beta) - 0.035) * 7, 0, 1) : 0
+  const tight = abs(input) > 0.87 && v < 10 && throttle > .65
+  const strength=c.padAssist??1
+  const help = assist && !tight ? strength*clip((abs(beta) - 0.035) * 7, 0, 1) : 0
   const range = 0.135 + 0.68 / (1 + (v / 11) ** 2)
   const request = input * rack * (range + (input * beta < 0 ? min(0.65, abs(beta)) : 0))
   // Let the driver carry a larger angle under power. On lift the original
@@ -115,9 +116,9 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     atan2(w + a * r, max(u, 3)) + clip(0.25 * (input - r) + 0.14 * (input * (1 + 1.25 * powered * (dry ? clip((scale - 0.5) * 2, 0, 1) : 0)) - beta), -0.28, 0.28)
   const sat = clip(c.align * 0.0011, -0.38, 0.38) * (1 - 0.8 * abs(input))
   let target = request + (counter - request) * help + sat * (1 - help)
-  if(assist&&!tight&&!open)target=arcSteer(c,target,input,a,true)
+  if(assist&&!tight&&!open)target+=strength*(arcSteer(c,target,input,a,true)-target)
   c.steering = follow(c.steering, clip(target, c.setup?.angle ? -1 : -.84, c.setup?.angle ? 1 : .84), 10 * rack + help * 15, h)
-  if(assist&&!tight)c.steering=transfer(c,c.steering,h,input)
+  if(assist&&!tight&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
   const tangent = tan(c.steering)
   const cg = height + (c.setup?.height || 0)/100
   const frontLoad = m * clip(9.81 * front - (cg * c.ax) / L, 1.8, 8.1)

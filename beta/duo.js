@@ -1,6 +1,6 @@
 import {makeDual} from './dual.js?v=d94d291d8b'
 import {partnerWheels} from './countersteer.js?v=622023ac16'
-import {makeCB} from './cb.js?v=8bd16ba733'
+import {makeCB} from './cb.js?v=3381324fd0'
 import {garage,models} from './coupe.js'
 import {effects} from './effects.js'
 import {Vector3} from './three.js'
@@ -275,5 +275,5 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   }
   g.restore()
  }
- return {get celebrating(){return cup.celebrating},get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
+ return {padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
 }
