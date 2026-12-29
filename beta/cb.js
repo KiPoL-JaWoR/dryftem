@@ -1,3 +1,4 @@
+import {voiceLink,captureVoice} from './radio-link.js?v=45ca671d97'
 // The CB receiver never connects to the game or replay buses.
 export function makeCB(duck){
  const el=id=>document.getElementById(id)
@@ -9,13 +10,39 @@ export function makeCB(duck){
  if(sink){sink.muted=true;sink.autoplay=true;sink.playsInline=true}
  let pc,sender,mic,mode='off',pending=false,version=0,partner='',receiver,context,gain,source,meter,buffer
  let pointer=null,key=false,speaking=false,until=0,timer,active=false,allowed=false,rx=true
+ const force=el('cbServer'),scheduled=new Set()
+ let viaServer=false,stopTap,nextTime=0,lastPacket=0
+ function flush(){
+  for(const s of scheduled)s.stop()
+  scheduled.clear();nextTime=lastPacket=0
+ }
+ const relay=voiceLink((data,rate)=>{
+  if(!active||!rx||!context||context.state!=='running')return
+  const now=context.currentTime
+  if(nextTime>now+4)return
+  const b=context.createBuffer(1,data.length,rate)
+  b.copyToChannel(data,0)
+  const src=context.createBufferSource()
+  src.buffer=b;src.connect(meter)
+  if(nextTime<now)nextTime=now+.14
+  src.start(nextTime);nextTime+=b.duration;scheduled.add(src)
+  lastPacket=nextTime+.15
+  src.onended=()=>{scheduled.delete(src);src.disconnect()}
+ },ok=>{
+  if(!ok){flush();if(viaServer)mute()}
+  label()
+ })
  const live=()=>pc?.connectionState==='connected'||pc?.iceConnectionState==='connected'||pc?.iceConnectionState==='completed'
- const ready=()=>active&&allowed&&sender&&live()&&sender.transport?.state!=='closed'
+ const direct=()=>active&&allowed&&sender&&live()&&sender.transport?.state!=='closed'
+ const ready=()=>active&&(relay.ready||(!force.checked&&direct()))
+ const serverMode=()=>viaServer||(!mic&&(force.checked||!direct()))
  let reason='Czekam na drugiego kierowcę.'
  function label(msg){
-  el('cbRetry').hidden=!allowed||!!ready()
+  el('cbRetry').hidden=!allowed||!!direct()
 
-  status.textContent=msg||(!allowed?'Włącz P2P w menu ONLINE.':!ready()?reason:pending?'Czekam na zgodę…':mode==='open'?'Mikrofon otwarty':mode==='hold'?'Przytrzymaj MÓW lub T.':'Mikrofon wyłączony')
+  const path=serverMode()?'SERWER':'P2P'
+  const state=pending?'Czekam na zgodę…':mode==='open'?'Mikrofon otwarty':mode==='hold'?'Przytrzymaj MÓW lub T.':'Mikrofon wyłączony'
+  status.textContent=msg||(ready()?path+' · '+state:force.checked||!allowed?'Czekam na CB partnera przez serwer.':reason)
   for(const [b,type] of [[off,'off'],[open,'open'],[hold,'hold']])b.setAttribute('aria-pressed',String(type===mode))
   open.disabled=hold.disabled=!ready()||pending
   talk.hidden=mode!=='hold'
@@ -63,7 +90,7 @@ export function makeCB(duck){
  }
  function sample(){
   if(!active)return
-  if(!source||!ready()||!+level.value||context.state!=='running'){say(false);return}
+  if(!context||(!source&&context.currentTime>=lastPacket)||!+level.value||context.state!=='running'){say(false);return}
   meter.getFloatTimeDomainData(buffer)
   let energy=0
   for(const x of buffer)energy+=x*x
@@ -77,6 +104,7 @@ export function makeCB(duck){
  function release(){pointer=null;key=false;gate()}
  function mute(msg){
   version++;pending=false
+  stopTap?.();stopTap=null;viaServer=false
   if(mic){mic.enabled=false;mic.stop();mic=null}
   if(sender?.track)sender.replaceTrack(null).catch(()=>{})
   mode='off';release();label(msg)
@@ -86,7 +114,8 @@ export function makeCB(duck){
   if(!ready()||pending)return
   if(mic){mode=type;release();panel.hidden=true;return}
   if(!navigator.mediaDevices?.getUserMedia){label('Brak dostępu do mikrofonu.');return}
-  const id=++version,tx=sender
+  viaServer=serverMode()
+  const id=++version,tx=sender,server=viaServer
   pending=true;label()
   let track
   try{
@@ -95,7 +124,13 @@ export function makeCB(duck){
    if(id!==version||!ready()||document.hidden){track.stop();if(id===version)mute();return}
    mic=track
    track.onended=()=>{if(mic===track)mute('Utracono mikrofon. Włącz ponownie.')}
-   await tx.replaceTrack(track)
+   if(server){
+    const stop=await captureVoice(context,track,bytes=>{
+     if(id===version&&track.enabled&&relay.ready)relay.seal(bytes).catch(()=>{})
+    })
+    if(id!==version){stop();track.stop();return}
+    stopTap=stop
+   }else await tx.replaceTrack(track)
    if(id!==version||!ready()){track.stop();if(id===version)mute();return}
    pending=false;mode=type;release();panel.hidden=true
   }catch(e){
@@ -104,23 +139,27 @@ export function makeCB(duck){
   }
  }
  function reset(){
-  mute();sender=null;pc=null;receiver=null;partner=''
+  if(!viaServer)mute()
+  sender=null;pc=null;receiver=null
   listen();label()
  }
  function attach(peer,transceiver){
   reset();pc=peer;sender=transceiver.sender;receiver=transceiver.receiver.track
   const change=()=>{
    if(pc!==peer)return
-   if(!live()&&(mic||pending))mute()
+   if(!live()&&!viaServer&&(mic||pending))mute()
    label()
   }
   peer.addEventListener('connectionstatechange',change)
   peer.addEventListener('iceconnectionstatechange',change)
-  try{listen()}catch{source=null}
+  const receive=()=>{if(pc===peer)try{listen()}catch{source=null}}
+  receiver?.addEventListener?.('unmute',receive)
+  peer.addEventListener('track',e=>{if(pc===peer&&e.track.kind==='audio'){receiver=e.track;receive()}})
+  receive()
   label()
  }
  function pause(){
-  active=false;mute();clearInterval(timer);listen();bar.hidden=panel.hidden=true
+  active=false;flush();mute();clearInterval(timer);listen();bar.hidden=panel.hidden=true
  }
  function resume(p2p){
   if(!partner)reason='Czekam na drugiego kierowcę.'
@@ -137,7 +176,8 @@ export function makeCB(duck){
  open.onclick=()=>enable('open')
  hold.onclick=()=>enable('hold')
  level.oninput=()=>{if(gain)gain.gain.value=+level.value/100}
- el('cbListen').onchange=e=>{rx=e.target.checked;unlock();listen()}
+ force.onchange=()=>{mute();unlock();label()}
+ el('cbListen').onchange=e=>{rx=e.target.checked;if(!rx)flush();unlock();listen()}
  talk.onpointerdown=e=>{
   if(mode!=='hold'||pointer!==null)return
   e.preventDefault();talk.setPointerCapture(e.pointerId);pointer=e.pointerId;gate()
@@ -152,6 +192,11 @@ export function makeCB(duck){
  window.addEventListener('blur',release)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()})
  return {attach,reset,resume,pause,unlock,
+  join(){relay.start().catch(()=>label('CB przez serwer niedostępne.'))},
+  leave(){relay.clear();partner='';flush()},
+  get radio(){return relay.get()},
+  get relaying(){return viaServer||scheduled.size>0},
+  packet(msg){return relay.read(msg)},
   report(message){if(reason!==message){reason=message;if(!ready())label()}},
   name(n){partner=n},get speaking(){return speaking}}
 }

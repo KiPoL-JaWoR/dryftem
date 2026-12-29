@@ -274,3 +274,44 @@ fm=makeDeck(songs,shuffle,()=>{startFX();return ac},clip,()=>driveMix)
 export function cbDuck(on){
  if(driveMix)driveMix.gain.setTargetAtTime(on?.24:1,ac.currentTime,on?.04:.22)
 }
+
+// A second motor uses the partner's telemetry, never the microphone stream.
+let rival
+function makeRival(){
+ const bus=ac.createGain(),engine=ac.createOscillator(),tone=ac.createBiquadFilter()
+ const motor=ac.createGain(),tyres=ac.createGain()
+ bus.gain.value=motor.gain.value=tyres.gain.value=0
+ const stereo=ac.createStereoPanner?.()
+ if(stereo)bus.connect(stereo).connect(master)
+ else bus.connect(master)
+ tone.type='lowpass';tone.Q.value=.7
+ engine.setPeriodicWave(sixWave)
+ engine.connect(tone).connect(motor).connect(bus);engine.start()
+ tyres.connect(bus)
+ return {bus,engine,tone,motor,tyres,stereo,eight:false}
+}
+export function nearbyCar(car){
+ if(!ac||!playing||!fx||!car||car.d>=55){
+  if(rival)ramp(rival.bus.gain,0,.065)
+  return
+ }
+ const a=rival??=makeRival()
+ const {d,pan,speed,slip,drift,brake,engine}=car
+ const gas=Math.max(0,Math.min(1,engine?.[1]??.36))
+ const rpm=Math.min(8100,Math.max(800,engine?.[0]||850+(Math.abs(speed)%10)*450+gas*1250+drift*1400))
+ const eight=!!engine?.[2]
+ if(eight!==a.eight){a.eight=eight;a.engine.setPeriodicWave(eight?eightWave:sixWave)}
+ if(!a.player&&skid?.player?.buffer){
+  const player=ac.createBufferSource();player.buffer=skid.player.buffer;player.loop=true
+  player.connect(a.tyres);player.start(0,player.buffer.duration*.4);a.player=player
+ }
+ const proximity=(1-d/55)**2/(1+d/18)
+ const squeal=speed>2?Math.min(1,(drift?.43:0)+Math.max(0,Math.abs(slip)-.14)*1.3+(brake?.09:0)):0
+ if(a.stereo)ramp(a.stereo.pan,Math.min(.92,Math.max(-.92,pan)),.07)
+ ramp(a.engine.frequency,rpm/120,.058)
+ ramp(a.tone.frequency,390+rpm*.19+gas*800,.08)
+ ramp(a.motor.gain,.075+.115*gas,.06)
+ if(a.player)ramp(a.player.playbackRate,.82+Math.min(.36,Math.abs(speed)*.006+squeal*.12),.07)
+ ramp(a.tyres.gain,.40*squeal,.05)
+ ramp(a.bus.gain,proximity,.07)
+}

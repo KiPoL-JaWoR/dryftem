@@ -1,5 +1,5 @@
 import {partnerWheels} from './countersteer.js?v=622023ac16'
-import {makeCB} from './cb.js?v=a4a9e10348'
+import {makeCB} from './cb.js?v=8bd16ba733'
 import {garage,models} from './coupe.js'
 import {effects} from './effects.js'
 import {Vector3} from './three.js'
@@ -19,7 +19,7 @@ async function request(data){
   return await res.json()
  }finally{clearTimeout(timer)}
 }
-export function online(scene,g,camera,profile,start,exit,cpu,duck){
+export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{}){
  const cb=makeCB(duck)
  const menu=by('duoDialog'),nick=by('duoNick'),pin=by('duoCode'),info=by('duoMessage'),open=by('duoOpen')
  const buttons=[by('duoCreate'),by('duoJoin')]
@@ -35,6 +35,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
  by('duoCancel').onclick=()=>menu.close()
  pin.oninput=()=>pin.value=pin.value.replace(/\D/g,'').slice(0,6)
  function hide(){
+  nearby(null)
   shown=false
   if(vehicle)vehicle.visible=false
   smoke?.reset()
@@ -98,15 +99,16 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
     return
    }
    r.started=performance.now()
-   const pc=r.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
+   const pc=r.pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]})
    function attach(ch){
     if(pc!==r.pc||ch.label!=='aspal')return
     r.channel=ch
     ch.onmessage=e=>{
      if(room!==r||pc!==r.pc||!remote||typeof e.data!=='string'||e.data.length>700)return
      try{
-      const [seq,p]=JSON.parse(e.data)
+      const [seq,p,engine]=JSON.parse(e.data)
       if(!Number.isSafeInteger(seq)||seq<=r.received||!Array.isArray(p)||p.length!==13||!p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return
+      if(Array.isArray(engine)&&engine.length===3&&engine.every(Number.isFinite))r.remoteEngine=engine
       r.received=seq;other=p;lastUpdate=r.direct=performance.now();r.delay=.03
      }catch{}
     }
@@ -140,13 +142,13 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   const now=performance.now()
   if(now-(r.sent||0)<45)return
   r.sent=now
-  try{r.channel.send(JSON.stringify([++r.seq,latest]))}catch{}
+  try{r.channel.send(JSON.stringify([++r.seq,latest,r.engine]))}catch{}
  }
  function leave(){
   if(!room)return
   const old=room;room=null
   clearTimeout(old.timer)
-  cb.pause();disconnect(old)
+  cb.pause();cb.leave();disconnect(old)
   request({code:old.code,key:old.key,guest:old.guest,action:'leave'}).catch(()=>{})
   hide();other=remote=latest=stamp=null;score=mult=0
  }
@@ -154,7 +156,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   const name=nick.value.trim()
   if(!/[\p{L}\p{N}]/u.test(name)){info.textContent='Wpisz nick z literą lub cyfrą.';nick.focus();return}
   if(guest&&pin.value.length!==6){info.textContent='Podaj 6 cyfr od kolegi.';pin.focus();return}
-  if(by("duoDirect").checked)cb.unlock()
+  cb.unlock()
   const id=++epoch,key=crypto.randomUUID()
   busy(true);info.textContent='Łączenie z ASPAL-em…'
   try{
@@ -164,6 +166,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
    const next={guest,code:r.code,key,allow:by('duoDirect').checked,seq:0}
    if(id!==epoch||!menu.open){request({...next,action:'leave'}).catch(()=>{});return}
    menu.close()
+   cb.join()
    start(guest,()=>{room=next})
    lastOK=performance.now()
    next.timer=setTimeout(()=>sync(next),70)
@@ -181,9 +184,11 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   const sent=performance.now()
   try{
    if(latest&&!document.hidden){
-    const data=await request({action:'sync',guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal})
+    const data=await request({action:'sync',guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal,engine:r.engine,radio:cb.radio})
     if(room!==r)return
     lastOK=performance.now()
+    cb.packet(data.radio)
+    r.remoteEngine=data.engine
     if(data.profile&&data.pose&&models[data.profile.car]){
      checkLink(r,data.signal)
      cb.name(data.profile.nick)
@@ -191,7 +196,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
      if(r.pc)disconnect(r)
      cb.report('Czekam na drugiego kierowcę.')
     }
-    if(r.direct&&lastOK-r.direct<750){wait=4000}
+    if(r.direct&&lastOK-r.direct<750){wait=cb.relaying||data.radio?.packets?.length?170:450}
     else if(!data.profile||!data.pose||!models[data.profile.car]||data.age>10000){
      if(!data.profile)disconnect(r)
      other=null;remote=null;hide();wait=data.profile?380:750
@@ -216,9 +221,9 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   }
   if(room===r)r.timer=setTimeout(()=>sync(r),wait)
  }
- function update(local,dt,quality){
+ function update(local,dt,quality,engine){
   if(!room)return
-  latest=local;sendPose(room)
+  room.engine=engine;latest=local;sendPose(room)
   const now=performance.now(),age=(now-lastUpdate)/1000
   mult=0
   if(!other||age>Math.max(1.3,room.grace||0)||local[12]){if(shown)hide();return}
@@ -239,6 +244,8 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck){
   smoke.update(dt,pose,motion,quality,false,false)
   const d=Math.hypot(p.x-local[0],p.z-local[1])
   room.distance=Math.round(d)
+  const pan=((p.x-local[0])*Math.cos(local[2])+(p.z-local[1])*Math.sin(local[2]))/Math.max(3,d)
+  nearby(paused||age>1.8?null:{d,pan,speed,slip,drift,brake,engine:room.remoteEngine})
   if(age<.55&&!paused){
    mult=bonus(local,other,d)
    score+=Math.min(.1,dt)*100*mult

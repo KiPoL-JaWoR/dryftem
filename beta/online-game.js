@@ -1,5 +1,5 @@
 import {wheelView} from './countersteer.js?v=8632402585'
-import {online} from './duo.js?v=cfa298de23'
+import {online} from './duo.js?v=d667b4103d'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -15,7 +15,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {replayAudio,soundState,soundFrame,ignition,bang,cbDuck} from "./duo-sound.js?v=f2e0724933"
+import {replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar} from "./duo-sound.js?v=7cf41a4d84"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -926,7 +926,8 @@ function loop(now){
   if(duo.active){
    const [X,,Z,yaw]=lot||lane(z,x),c=wheelView(carState,realistic)
    duo.update([X,Z,yaw+angle,v,(c.wheelAngles[0]+c.wheelAngles[2])/2,c.slip,+!!c.drifting,+!!brakeLights(),+!!high,+!!c.reverse,
-    +!!(c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0)
+    +!!(c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0,
+    [c.rpm||Math.min(7200,850+(v%9)*460+Math.min(4,Math.floor(v/9))*490+c.gas*760+c.spin*2100),c.gas,+!!c.setup.v8])
   }
   showTelemetry()
  }
@@ -941,7 +942,7 @@ duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest
  z=guest?0:4
  connect()
  state(1)
-},()=>$('#backMenu').click(),!!renderer.cpu,cbDuck)
+},()=>$('#backMenu').click(),!!renderer.cpu,cbDuck,nearbyCar)
 window.addEventListener('pagehide',()=>duo.leave())
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
