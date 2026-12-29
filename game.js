@@ -1,3 +1,5 @@
+import {beginRun,endRun} from './records.js?v=a09b609c84'
+import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {summer} from './summer.js?v=02ebd83d86'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
@@ -74,6 +76,7 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
+ if(m===1&&mode!==2)beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  carState.brakeHold=0
@@ -93,7 +96,7 @@ function openSetup(){
 }
 let realistic=false
 try{realistic=localStorage.dryftemPhysics==='pro'}catch{}
-const vectors=$('#vectors')
+const vectors=$('#vectors'),loads=$('#loads')
 function refreshPower(){
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
@@ -117,9 +120,13 @@ $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
 $('#pause').onclick=()=>state(2)
-$('#backMenu').onclick=()=>{record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
+$('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
  if($('#edition').open){if(e.code==='Escape')e.preventDefault();return}
+ if($('#gallery').open||e.target.closest?.('#films,#igProfile')) {
+  if($('#gallery').open||['Space','Enter'].includes(e.code))return
+ }
  if(setup.open||$('#workshop').open)return
  if(mode===4){if(e.code==='Escape'||e.code==='KeyR')$('#backMenu').click();return}
  if(mode===3){
@@ -400,7 +407,7 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [introBox,$('#sirenOn')]){
+for(const box of [loads,introBox,$('#sirenOn')]){
  try{box.checked=localStorage[box.id]!=='off'}catch{}
  box.onchange=()=>{try{localStorage[box.id]=box.checked?'on':'off'}catch{}}
 }
@@ -446,6 +453,7 @@ $('#skip').onclick=launch
 $('#retry').onclick=()=>{$('#backMenu').click();spawnLot();state(1)}
 $('#exitRace').onclick=()=>$('#backMenu').click()
 function finish(msg){
+ endRun(points)
  state(4)
  $('#finish').hidden=false
  $('#result').textContent=msg
@@ -517,10 +525,16 @@ function drawForces(c){
  g.fillText(c.lock?'HYDRO':c.clutch<.1?'ROZŁĄCZONE':'LSD '+Math.round(abs(c.lsd))+' Nm',72,151)
  g.restore()
 }
+function cabinLoads(){
+ if(!inside||!realistic||!loads.checked||mode!==1||intro>=0)return
+ camera.rotation.z+=clamp(carState.latG||0,-1.4,1.4)*.022
+ camera.rotation.x+=clamp(carState.longG||0,-1.4,1.4)*.016
+}
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin)cockpit();else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar)
+ if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
  if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
 }
 
@@ -537,6 +551,7 @@ function renderCircuit(){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
  drawEffects(X,Z,yaw+angle)
+ cabinLoads()
  if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,carState)
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
@@ -571,6 +586,7 @@ function render(){
  }
  snowGeo.attributes.position.needsUpdate=true
  drawEffects(X,-z,Math.atan(slope(z))+angle)
+ cabinLoads()
  if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,carState)
  else renderer.render(scene,camera)
  overlay(X,-z,Math.atan(slope(z))+angle)
@@ -642,7 +658,9 @@ function step(dt){
  const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
  const clutch=realistic&&!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
+ const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
  integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
+ if(realistic)updateLoads(car,priorSpeed,priorSlip,priorHeading,dt)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
  const travel=delta(car.heading,car.slip)+(car.reverse?Math.PI:0)
@@ -735,7 +753,7 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- if(!$('#workshop').open)render();requestAnimationFrame(loop)
+ if(!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
 }
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
