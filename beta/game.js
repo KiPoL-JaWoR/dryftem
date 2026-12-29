@@ -1,3 +1,4 @@
+import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {settings,install,spec,modified} from './customs.js'
@@ -38,7 +39,7 @@ function straighten(keepWear=false){
  carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water}:{})});v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
- if(modified(settings(activeCar))){$('#best').textContent='Trening · poza TOP 20';return}
+ if((mode&&boosted)||modified(settings(activeCar))){$('#best').textContent='Trening · poza TOP 20';return}
  best=max(best,Math.floor(points));try{localStorage.beta_dryftem3d=best}catch{}
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
@@ -81,6 +82,7 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
 function state(m){
+ if(m===1&&mode!==2)prepareBoost()
  if(m===1&&mode!==2&&!modified(settings(activeCar)))beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
@@ -98,7 +100,7 @@ const setup=$('#setup')
 function openSetup(){
  if(mode===2)return startRound()
  refreshPower()
- describe();setup.showModal()
+ describe();showSkills();setup.showModal()
 }
 let realistic=false
 try{realistic=localStorage.beta_dryftemPhysics==='pro'}catch{}
@@ -142,8 +144,9 @@ story.onclick=e=>{
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
+$('#boost').onclick=()=>{if(mode===1)activate()}
 $('#pause').onclick=()=>state(2)
-$('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
+$('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
  if(story.open||e.target.closest?.('#creator,#garageBadge')&&['Space','Enter'].includes(e.code))return
  if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
@@ -162,6 +165,7 @@ window.onkeydown=e=>{
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-7]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
  if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
@@ -477,7 +481,7 @@ $('#skip').onclick=launch
 $('#retry').onclick=()=>{$('#backMenu').click();spawnLot();state(1)}
 $('#exitRace').onclick=()=>$('#backMenu').click()
 function finish(msg){
- endRun(points)
+ endRun(boosted?0:points)
  state(4)
  $('#finish').hidden=false
  $('#result').textContent=msg
@@ -594,7 +598,7 @@ function renderCircuit(){
  if(mode===1){
  mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
  $('#clock').textContent=lot?(carState.off?'POBOCZE':lot[0]<0?'U ZIOMKA':'PLAC DRIFTU'):short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
- $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
+ $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):boosted||modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
  }
 }
 function render(){
@@ -643,6 +647,7 @@ function step(dt){
 
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
  integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
+ push(car,dt,brake||keys.Space||heldPedal('Space'))
  if(realistic)updateLoads(car,priorSpeed,priorSlip,priorHeading,dt)
  if(car.turns>before)turnSum++
  if(trackMode&&(v>0||gas||car.speed>0||lapTime>0))lapTime+=dt
@@ -672,7 +677,7 @@ function step(dt){
    laps++
    const over=dt*(z%lapLength)/(z-oldZ)
    lastLap=lapTime-over;lapTime=over
-   if(!modified(car.setup)&&(!lapBest||lastLap<lapBest)){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
+   if(!boosted&&!modified(car.setup)&&(!lapBest||lastLap<lapBest)){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
    }
   }
  }else{
@@ -714,8 +719,10 @@ function step(dt){
 }
 function showTelemetry(){
  const car=carState
+ meter()
  const el=$('#condition')
  el.textContent=car.setup?.wear?(car.wear===1?'PĘKNIĘTA OPONA':Math.round(car.temp??24)+'°C · '+Math.ceil(100-100*(car.wear||0))+'%')+' / '+(car.water>115?'PRZEGRZANIE':Math.round(car.water??82)+'°C silnik'):modified(car.setup)?'TRENING':''
+ if(mode===1&&boosted)el.textContent='TRENING · MOC  '+el.textContent
  el.style.color=car.wear>.85||car.water>115?'#ff785f':'#69f2db'
  $('#combo').textContent=car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'

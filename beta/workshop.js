@@ -1,3 +1,5 @@
+import {rewardedPilot,openArena,closeArena,paintArena} from './smash.js'
+import {models} from './coupe.js'
 import * as T from './three.js'
 import {garage} from './coupe.js'
 const $=s=>document.querySelector(s)
@@ -196,19 +198,31 @@ function queueOpening(){
 }
 export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
+ const arena=$('#arena')
  let back,frame=0,last=-1
+ $('#smash').onclick=()=>{
+  if(!active||!arena.hidden)return
+  audio.suspend();radio.pause()
+  openArena(models)
+ }
+ function resumeScene(){
+  closeArena();audio.resume();radio.play().catch(()=>{})
+  $('#smash').focus()
+ }
+ $('#scenes').onclick=resumeScene
  function tick(now){
   if(!active)return
   frame=requestAnimationFrame(tick)
   if(now-last<33)return
   last=now
+  if(!arena.hidden){paintArena(now);return}
   if(buffers&&!source&&audio.currentTime>=until)speak()
   if(!back)back=background(drawCar)
   if(scene===WARP&&source)warpShot(g,back,now/1000)
   else paint(g,back,now/1000)
  }
  function exit(){
-  active=false;cancelAnimationFrame(frame);cancel()
+  closeArena();active=false;cancelAnimationFrame(frame);cancel()
   radio?.pause();audio?.suspend()
   if(panel.open)panel.close()
  }
@@ -227,7 +241,12 @@ export function workshop(drawCar){
  for(const img of assets)img.addEventListener('load',()=>{back=null})
  $('#cameraMode').onclick=e=>{cameraAuto=!cameraAuto;e.currentTarget.setAttribute('aria-pressed',String(cameraAuto))}
  $('#yardExit').onclick=exit
- panel.oncancel=e=>{e.preventDefault();exit()}
+ $('#toMenu').onclick=()=>{
+  const id=rewardedPilot()
+  exit()
+  if(id){$('#pilot').value=id;$('#pilot').onchange();$('#go').click()}
+ }
+ panel.oncancel=e=>{e.preventDefault();if(!arena.hidden)resumeScene();else exit()}
  $('#visit').onclick=()=>{
   if(!buffers?.newCast)return
   audio.resume();cancel();bag=bag.filter(k=>k!==VISIT);begin(VISIT)
@@ -238,7 +257,7 @@ export function workshop(drawCar){
  document.addEventListener('visibilitychange',()=>{
   if(!active)return
   if(document.hidden){audio.suspend();radio.pause()}
-  else{audio.resume();radio.play().catch(()=>{})}
+  else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
  window.addEventListener('pagehide',()=>{if(active)exit()})
 }
