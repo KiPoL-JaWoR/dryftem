@@ -23,12 +23,13 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  function mesh(geo,m,x=0,y=0,z=0){
   const o=new T.Mesh(geo,m);o.position.set(x,y,z);(m===glass?windows:body).add(o);return o
  }
- function surface(m,n,k,point){
+ function surface(m,n,k,point,reverse=false){
   const pos=[],index=[]
   for(let i=0;i<=n;i++)for(let j=0;j<=k;j++){
    pos.push(...point(i/n,j/k,i,j))
    if(i&&j){const a=i*(k+1)+j;index.push(a-k-2,a-1,a,a-k-2,a,a-k-1)}
   }
+  if(reverse)for(let i=0;i<index.length;i+=3){const a=index[i];index[i]=index[i+1];index[i+1]=a}
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeVertexNormals()
   m.side=T.DoubleSide;return mesh(geo,m)
@@ -92,12 +93,14 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
  const deck=(u,z)=>shoulder(z)+.034*(1-u*u)-.015*u**12
  for(const s of [-1,1]){
   // Roll the outer skin over a proper opening and inwards into the wheel well.
+  // The grid faces -X. Reverse the right flank so both sides face out
+  // and double-sided lighting respects the hand-smoothed normals below.
   const flank=surface(paint,sections.length-1,13,(u,v,i,j)=>{
    const z=sections[i],y0=bottom(z),h=shoulder(z)
    const datum=min(.715,h-.079)
    const y=j<=7?mix(y0,datum,j/7):j===13?h-.015:mix(datum,h-.04,(j-7)/5)
    return [s*(xs(z,y)-(j===13?.031:0)),y,z]
-  })
+  },s>0)
   // Keep the side-panel highlight continuous where rows converge at the arch.
   const {position,normal}=flank.geometry.attributes
   for(let i=0;i<position.count;i++){
