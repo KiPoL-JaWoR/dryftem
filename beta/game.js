@@ -47,14 +47,18 @@ function record(){
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
 const radio=$('#music')
-const slider=$('#steering')
+const slider=$('#steering'),arrows=$('#steerButtons'),steerChoice=$('#steerChoice')
+let activeArrow=null
 let steeringPointer=null,analog=0,originY=0,lever=0
 function centerSlider(){
  const id=steeringPointer
  steeringPointer=null;analog=lever=0;slider.removeAttribute("data-lever")
  slider.style.setProperty('--pos','50%')
  slider.setAttribute('aria-valuenow','0')
- if(id!==null&&slider.hasPointerCapture(id))slider.releasePointerCapture(id)
+ const owner=activeArrow||slider
+ activeArrow=null
+ owner.classList.remove('on')
+ if(id!==null&&owner.hasPointerCapture(id))owner.releasePointerCapture(id)
 }
 function dragSteering(e){
  if(e.pointerId!==steeringPointer)return
@@ -72,7 +76,7 @@ function dragSteering(e){
  slider.setAttribute('aria-valuenow',String(Math.round(100*analog)))
 }
 slider.onpointerdown=e=>{
- if(mode!==1||steeringPointer!==null||e.button!==0)return
+ if(slider.hidden||mode!==1||steeringPointer!==null||e.button!==0)return
  e.preventDefault()
  originY=e.clientY;steeringPointer=e.pointerId
  slider.setPointerCapture(e.pointerId)
@@ -84,6 +88,32 @@ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=e=>{
 }
 slider.oncontextmenu=e=>e.preventDefault()
 window.addEventListener('resize',centerSlider)
+function applySteering(){
+ centerSlider()
+ slider.hidden=steerChoice.value==='buttons'
+ arrows.hidden=!slider.hidden
+}
+try{if(localStorage.getItem('beta_steering')==='buttons')steerChoice.value='buttons'}catch{}
+steerChoice.onchange=()=>{
+ applySteering()
+ try{localStorage.setItem('beta_steering',steerChoice.value)}catch{}
+}
+applySteering()
+// Both buttons share one pointer. A rejected second touch cannot take over on release.
+for(const button of arrows.querySelectorAll('button')){
+ button.onpointerdown=e=>{
+  if(arrows.hidden||mode!==1||steeringPointer!==null||e.button!==0)return
+  e.preventDefault()
+  button.setPointerCapture(e.pointerId)
+  steeringPointer=e.pointerId
+  activeArrow=button
+  analog=Number(button.dataset.turn)
+  button.classList.add('on')
+ }
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+  if(activeArrow===button&&steeringPointer===e.pointerId)centerSlider()
+ }
+}
 function state(m){
  if(m===1&&mode!==2){
   for(const s of stats)s.ms=s.n=0
