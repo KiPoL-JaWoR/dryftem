@@ -1,3 +1,4 @@
+import {revs} from './exhaust.js?v=dc7cf0004a'
 // The driver's view is composed in screen space. Keep writing and scales
 // upright when moving the cluster and the console to the opposite side.
 const trims=[
@@ -188,7 +189,7 @@ export function createCabin(){
   rate+=((target-swing)*37-rate*4.4)*dt;swing+=rate*dt
   freshener(W*(.5+side*.21),min(H/615,W/620),['#154738','#151923','#952924','#6a402b','#77471d','#164f93','#28645f'][id])
   const gear=car.gear||min(5,1+Math.floor(car.speed/9))
-  const rpm=car.rpm||min(7800,900+(car.speed-(gear-1)*9)*540+car.gas*960+car.spin*700)
+  const rpm=revs(car)
   local(cx,cy,k)
   needle(-76,rpm/8000);needle(76,car.speed*3.6/speedEnd)
   text(car.reverse?'R':car.speed<.1?'N':gear,0,4,21,ink)

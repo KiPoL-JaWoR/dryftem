@@ -1,3 +1,4 @@
+import {revs,exhaustState} from './exhaust.js?v=dc7cf0004a'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=c152df29d0'
 import {wheelView} from './countersteer.js?v=8632402585'
@@ -17,7 +18,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=e21263e0cd"
+import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=37f5e9110f"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -508,7 +509,7 @@ function brakeLights(){
 const race=$('#race'),sky=$('#weather'),introBox=$('#introOn')
 const chasing=()=>race.value==='police'||race.value==='night'
 const weather=()=>race.value==='night'?'night':sky.value
-let intro=-1,runtime=0,turnSum=0,wasGas=false,fireDelay=0
+let intro=-1,runtime=0,turnSum=0
 let lot=null,untimed=false,lotDistance=0
 const lotStart=$('#lotStart')
 function spawnLot(){
@@ -600,7 +601,7 @@ lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
  short=checkpoint=false;base=shift=shortLaps=trail.length=0
  lot=null;untimed=false;lotDistance=0
- unit.reset();vfx.reset();intro=-1;runtime=turnSum=fireDelay=0;wasGas=false
+ unit.reset();vfx.reset();intro=-1;runtime=turnSum=0
  $('#finish').hidden=$('#opening').hidden=true
  document.body.classList.remove('intro')
  $('#pursuit').hidden=$('#challenge').hidden=true
@@ -642,10 +643,9 @@ function driveFrame(dt){
  runtime+=dt
  const carPose=lot?lot.slice():road(z,x);carPose[3]+=angle
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW')
- fireDelay-=dt
- const fire=car.setup.flame&&wasGas&&!gas&&(v>9||car.circle>.4)&&fireDelay<=0
- if(fire){fireDelay=.7;bang()}
- wasGas=!!gas
+ const note=exhaustState(car,Number(gas)||0,dt)
+ if(note.pop)bang(car,note.lift)
+ const fire=car.setup.flame&&note.pop
  vfx.update(dt,carPose,car,fx[13]&&car.setup.smoke?graphics.state.particles:0,fire,false)
  const police=chasing()
  if(police){
@@ -697,7 +697,7 @@ function drawForces(c){
 }
 function cabinLoads(){
  if(mode===1&&carState.setup.shake){
-  const rpm=carState.rpm||Math.min(7200,carState.speed*190+carState.spin*3600)
+  const rpm=revs(carState)
   camera.rotation.x+=sin(t*103)*.003*clamp((rpm-5100)/1800,0,1)
  }
  if(!inside||!realistic||!loads.checked||mode!==1||intro>=0)return
@@ -942,7 +942,7 @@ const pit=service(drawFallbackCar,()=>{
  repaired(c)
  const heading=c.heading
  straighten(true);carState.heading=carState.cam=angle=heading
- vfx.reset();wasGas=false;untimed=true;last=performance.now()
+ vfx.reset();untimed=true;last=performance.now()
  soundState(1);duo.resume();showTelemetry()
 })
 function stopForService(){
@@ -980,7 +980,7 @@ function loop(now){
    const [X,,Z,yaw]=lot||lane(z,x),c=wheelView(carState,realistic)
    duo.update([X,Z,yaw+angle,v,(c.wheelAngles[0]+c.wheelAngles[2])/2,c.slip,+!!c.drifting,+!!brakeLights(),+!!high,+!!c.reverse,
     +!!(c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0,
-    [c.rpm||Math.min(7200,850+(v%9)*460+Math.min(4,Math.floor(v/9))*490+c.gas*760+c.spin*2100),c.gas,+!!c.setup.v8])
+    [revs(c),c.gas,+!!c.setup.v8])
   }
   showTelemetry()
  }

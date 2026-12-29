@@ -1,5 +1,7 @@
+import {revs,makeCut,makePops} from './exhaust.js?v=dc7cf0004a'
 import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
+let cut,firePop
 let driveMix
 import {makeDeck} from './deck.js?v=b5fe3bf433'
 const $=s=>document.querySelector(s)
@@ -163,10 +165,11 @@ function startFX(){
   replayAudio.attach(ac,driveMix)
   alarm=ac.createOscillator();alarm.type='triangle';alarmGain=ac.createGain();alarmGain.gain.value=0
   alarm.connect(alarmGain).connect(master);alarm.start()
-  motor=ac.createGain();motor.gain.value=0;motor.connect(master)
+  motor=ac.createGain();motor.gain.value=0;firePop=makePops(ac)
   filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.75;filter.connect(motor)
   // Half-order rumble and the third-order firing pulses of a straight six.
   source=ac.createOscillator()
+  cut=makeCut(ac,source,master);motor.connect(cut.gate)
   const harmonics=[0,.06,.22,.07,.11,.08,1,.04,.12,.02,.08,.04,.54,0,.03,0,0,0,.28,0,0,0,0,0,.14]
   sixWave=ac.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics))
   const v8=[0,.18,.49,.21,.6,.11,.08,.14,1,.04,.12,.08,.28,.09,.04,.03,.38]
@@ -195,6 +198,7 @@ function startFX(){
  if(ac.state!=='running')ac.resume().catch(()=>{})
 }
 function syncFX(){
+ if(!playing||!fx){cut?.set(false);rival?.cut.set(false)}
  effects.setAttribute('aria-pressed',String(fx))
  if(playing&&(fx||voice))startFX()
  if(master)ramp(master.gain,playing&&fx?1:0,.012)
@@ -237,10 +241,10 @@ export function soundFrame(c,dt,dry,pursuit){
  }
  if(!ac||!fx)return
  const load=c.reverse?.4:c.gas
- const gear=Math.min(4,Math.floor(c.speed/9))
- const rpm=c.rpm||Math.min(7200,850+(c.speed-gear*9)*460+gear*490+load*760+c.spin*2100)
+ const rpm=revs(c)
+ cut.set(!!c.limiting,!!c.setup?.v8)
  if(usingEight!==!!c.setup?.v8){usingEight=!!c.setup?.v8;source.setPeriodicWave(usingEight?eightWave:sixWave)}
- ramp(source.frequency,rpm/120,.085)
+ ramp(source.frequency,rpm/120,c.limiting?.011:.055)
  ramp(filter.frequency,460+rpm*.19+load*750)
  ramp(motor.gain,(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
  const strength=slide?Math.min(1,.27+Math.abs(c.slip)*.78+c.spin*.17):0
@@ -261,12 +265,10 @@ export function ignition(sec){
  ramp(source.frequency,sec<.52?3+Math.sin(sec*54)*2:8+rev*47,.04)
  ramp(motor.gain,.15+.17*rev);ramp(filter.frequency,600+rev*1300)
 }
-export function bang(){
- if(!fx||!ac)return
- const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.16),ac.sampleRate),a=b.getChannelData(0)
- for(let i=0;i<a.length;i++)a[i]=(Math.random()-.5)*Math.exp(-i/a.length*6)
- const shot=ac.createBufferSource(),f=ac.createBiquadFilter();f.frequency.value=1350
- shot.buffer=b;shot.connect(f).connect(master);shot.start()
+export function bang(c,lift){
+ if(!fx||!ac||!playing)return
+ const level=(lift?.36:.29)*(talk?.22:1)
+ firePop(master,!!c.setup?.v8,level,lift||Math.random()<.32)
 }
 
 fm=makeDeck(songs,shuffle,()=>{startFX();return ac},clip,()=>driveMix)
@@ -286,13 +288,14 @@ function makeRival(){
  else bus.connect(master)
  tone.type='lowpass';tone.Q.value=.7
  engine.setPeriodicWave(sixWave)
- engine.connect(tone).connect(motor).connect(bus);engine.start()
+ const cut=makeCut(ac,engine,bus)
+ engine.connect(tone).connect(motor).connect(cut.gate);engine.start()
  tyres.connect(bus)
- return {bus,engine,tone,motor,tyres,stereo,eight:false}
+ return {bus,engine,tone,motor,tyres,stereo,eight:false,cut,nextPop:0}
 }
 export function nearbyCar(car){
  if(!ac||!playing||!fx||!car||car.d>=55){
-  if(rival)ramp(rival.bus.gain,0,.065)
+  if(rival){rival.cut.set(false);ramp(rival.bus.gain,0,.065)}
   return
  }
  const a=rival??=makeRival()
@@ -300,6 +303,12 @@ export function nearbyCar(car){
  const gas=Math.max(0,Math.min(1,engine?.[1]??.36))
  const rpm=Math.min(8100,Math.max(800,engine?.[0]||850+(Math.abs(speed)%10)*450+gas*1250+drift*1400))
  const eight=!!engine?.[2]
+ const limit=!!engine&&rpm>=7550&&gas>.45
+ a.cut.set(limit,eight)
+ if(limit&&ac.currentTime>=a.nextPop){
+  firePop(a.bus,eight,.22*(talk?.22:1),false)
+  a.nextPop=ac.currentTime+.32+Math.random()*.22
+ }
  if(eight!==a.eight){a.eight=eight;a.engine.setPeriodicWave(eight?eightWave:sixWave)}
  if(!a.player&&skid?.player?.buffer){
   const player=ac.createBufferSource();player.buffer=skid.player.buffer;player.loop=true
