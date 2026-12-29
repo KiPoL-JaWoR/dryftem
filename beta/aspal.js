@@ -1,4 +1,4 @@
-import {billboards} from './boards.js?v=74a6d46e55'
+import {billboards} from './boards.js?v=6d6ababe0e'
 import * as T from './three.js'
 // Reference points read by eye from the venue diagram. Distances along the closed spline are in metres.
 const pts=[[740,560],[586,560],[388,554],[350,548],[308,520],[259,498],[220,506],[176,529],[125,534],[88,515],[74,479],[87,443],[119,432],[181,462],[264,432],[304,449],[348,484],[383,491],[430,443],[465,444],[530,490],[567,495],[604,470],[635,431],[684,411],[757,405],[871,405],[900,413],[906,446],[906,523],[897,552],[862,560]]
@@ -370,7 +370,9 @@ export function circuit(material){
  if(d< -9||d>185||Math.abs(dx*cs+dz*sn)>d*W/F*.5+14)continue
  list.push({face,d})
  }
- for(let {face,d} of list.sort((a,b)=>a.face.layer-b.face.layer||b.d-a.d)){
+ ads.draw(ctx,cam,W,H,list,sn,cs)
+ for(let {face,d,paintBoard} of list.sort((a,b)=>a.face.layer-b.face.layer||b.d-a.d)){
+ if(paintBoard){paintBoard();continue}
  let arr=face.pts.map(([x,y,z])=>{
  x-=cam.position.x;z-=cam.position.z;y-=cam.position.y
  let depth=x*sn-z*cs
@@ -390,6 +392,5 @@ export function circuit(material){
  ctx.closePath();ctx.fill()
  if(face.layer===0){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1;ctx.stroke()}
  }
- ads.draw(ctx,cam,W,H)
  }}
 }

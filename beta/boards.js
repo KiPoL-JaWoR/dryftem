@@ -26,7 +26,7 @@ function poster(id,index){
 }
 export function billboards(mesh,original,at){
  posters??=ids.map(poster)
- const layout=original?[-28,-173,-289,-405,-555,-742]:[29,-123,238,-350,499,-603]
+ const layout=original?[-28,-173,-289,-405,-555,-742]:[-29,-123,238,-350,499,-603]
  const plane=new T.PlaneGeometry(9,5.0625),steel=new T.MeshBasicMaterial({color:0x303949})
  const pole=new T.BoxGeometry(.23,2.1,.22)
  const boards=layout.map(s=>{
@@ -60,7 +60,7 @@ export function billboards(mesh,original,at){
  }
  shuffle()
  // Narrow projected strips approximate perspective without a second 3D renderer.
- function draw(ctx,cam,W,H){
+ function draw(ctx,cam,W,H,queue,sn,cs){
   cam.updateMatrixWorld()
   const v=new T.Vector3(),eye=cam.position
   for(const b of boards){
@@ -75,6 +75,7 @@ export function billboards(mesh,original,at){
    const top=t=>point(t,6.98125),bottom=t=>point(t,1.91875)
    const corners=[top(0),top(1),bottom(0),bottom(1)]
    if(corners.some(p=>p[2]<0||p[2]>1)||corners.every(p=>p[0]<0)||corners.every(p=>p[0]>W))continue
+   queue.push({face:{layer:3},d:rz*cs-rx*sn,paintBoard(){
    ctx.save();ctx.strokeStyle='#303949'
    for(const u of [-2.85,2.85]){
     const a=project(u,0),d=project(u,2)
@@ -89,6 +90,7 @@ export function billboards(mesh,original,at){
     ctx.drawImage(b.material.map.image,j*640/n,0,640/n,360,0,0,1+.65/Math.max(1,Math.hypot(ux,uy)),1)
    }
    ctx.restore()
+   }})
   }
  }
  return {shuffle,draw}
