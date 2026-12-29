@@ -4,7 +4,7 @@ import {createCabin,seatOffset} from './cabin.js'
 import {settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
-import {summer} from './summer.js?v=0dd2057e4a'
+import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
@@ -290,7 +290,12 @@ try{const id=Number(localStorage.beta_dryftemCar);if(Number.isInteger(id)&&model
 selectCar(activeCar,false);refreshPower()
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
-panel.onclose=()=>{if(resume)state(1)}
+panel.onclose=()=>{
+ if(!resume)return
+ const introPanel=$('#summer')
+ if(introPanel.open)introPanel.addEventListener('close',()=>state(1),{once:true})
+ else state(1)
+}
 if(renderer.cpu){$('#profiles').style.display='none'}else{
  labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);resize();reflectUI()};$('#options').append(l)})
  document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);resize();reflectUI()})
@@ -733,12 +738,12 @@ function showTelemetry(){
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
-const showSummer=summer(renderer,scene,drawFallbackCar)
+const showIntro=tandemIntro()
 let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)/1000,0,.25),h=1/120
  last=now;t+=dt
- if(showSummer(now)){requestAnimationFrame(loop);return}
+ if(showIntro()){requestAnimationFrame(loop);return}
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h)}
