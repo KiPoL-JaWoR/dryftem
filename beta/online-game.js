@@ -1,4 +1,4 @@
-import {wheelView} from './countersteer.js?v=622023ac16'
+import {wheelView as visualCounter} from './countersteer.js?v=622023ac16'
 import {online} from './duo.js?v=cfa298de23'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
@@ -28,6 +28,10 @@ try{best=+localStorage.beta_dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 let route='original',lapKey='aspalOriginalLap'
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
+// Show the simulated rack during an assisted slide, also in replays and Duo.
+function wheelView(car,pro){
+ return assist&&car.speed>=6&&car.circle<.2?car:visualCounter(car,pro)
+}
 let carState=chassis(),assist=true,laps=0,accumulator=0
 const aid=$('#assist')
 try{assist=localStorage.beta_dryftemAssist!=='off'}catch{}
@@ -577,7 +581,7 @@ function describe(){
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  const accessible=route==='original'&&!chasing()
  $('#lotChoice').hidden=!accessible
- if(trackMode&&race.value==='free')$('#info').textContent='G na mapie to garaż Ziomka. Możesz zjechać na pobocze. Po wyjeździe poza tor pomiar wróci od linii startu.'
+ if(trackMode&&race.value==='free')$('#info').textContent='Z asystą trzymaj gaz po wejściu w drift. Skręt pogłębia kąt, odpuszczenie gazu prostuje auto. G na mapie to garaż.'
  $('#rule').textContent=$('#info').textContent
  if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
