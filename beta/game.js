@@ -1,3 +1,4 @@
+import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=abdf6e14fd'
@@ -185,6 +186,7 @@ $('#boost').onclick=()=>{if(mode===1)activate()}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#steerEditor').open)return
  if($('#cinema').open||['rpOpen','rpFinish'].includes(e.target.id)&&['Space','Enter'].includes(e.code))return
  if(story.open||e.target.closest?.('#creator,#garageBadge')&&['Space','Enter'].includes(e.code))return
  if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
@@ -228,6 +230,7 @@ document.addEventListener('visibilitychange',()=>{
  else if(mode===1)state(2)
 })
 const pad=$('#pad'),pedals=new Map()
+configureSteering(arrows,steerChoice)
 const heldPedal=key=>pedals.has(key)||(key==='KeyW'&&lever===1)||(key==='KeyS'&&lever===-1)
 pad.addEventListener('touchstart',e=>{
  if(mode===1&&e.cancelable)e.preventDefault()
