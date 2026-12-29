@@ -1,0 +1,161 @@
+const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
+ spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
+ rhd:false,wear:false,smoke:true,flame:true,shake:false}
+const parts=['turbo','lsd','hydro','angle','v8','light','spring','pressure','height']
+const cache=new Map()
+export function settings(id){
+ if(!cache.has(id)){
+  const s={...stock}
+  try{
+   const data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))
+   for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
+  }catch{}
+  for(const [k,min,max] of [['spring',-2,2],['pressure',1.6,3],['height',-5,2]])
+   if(!(s[k]>=min&&s[k]<=max))s[k]=stock[k]
+  cache.set(id,s)
+ }
+ return cache.get(id)
+}
+export const modified=s=>parts.some(k=>s[k]!==stock[k])
+export function spec(s,base,build){
+ const mass=base.mass+(s.v8?52:0)+(s.turbo?17:0)-(s.light?110:0)
+ const factor=(s.v8?1.26:1)*(s.turbo?1.32:1)
+ return {mass,hp:Math.round(build.hp*factor)}
+}
+export function thermal(c,s,h,gas){
+ const heat=Math.min(1,Math.abs(c.speed*Math.sin(c.slip))/10+c.spin*.38+c.circle*.65+c.lock*c.speed*.045)*(c.sandMask?.25:1)
+ c.boost=(c.boost||0)+((gas?1:0)-(c.boost||0))*(1-Math.exp(-h*(gas?2.1:5)))
+ if(!s.wear)return
+ if(c.fault)return
+ c.bias??=Math.random()<.5?-.08:.08
+ const side=Math.max(-.24,Math.min(.24,c.bias+c.slip*.22))
+ c.rearTemp??=[24,24];c.rearWear??=[0,0]
+ for(let i=0;i<2;i++){
+  const load=heat*(1+(i?-side:side)),T=c.rearTemp[i]
+  c.rearTemp[i]=Math.min(200,T+h*(load*13-(T-24)*(.028+c.speed*.00085)))
+  c.rearWear[i]=Math.min(.99,c.rearWear[i]+h*load*(.003+Math.max(0,T-85)*.00014))
+ }
+ c.temp=Math.max(...c.rearTemp);c.wear=Math.max(...c.rearWear)
+ c.water=Math.min(120,(c.water??82)+h*(gas?(1.94+Number(s.turbo)*.37)*(.35+.65*c.gas):0)-h*((c.water??82)-80)*(.029+c.speed*.0023))
+ if(c.water>=120)c.fault='engine'
+ else if(c.temp>=200){
+  const i=c.rearTemp[0]===c.rearTemp[1]?Number(side<0):Number(c.rearTemp[1]>c.rearTemp[0])
+  c.fault=i?'right':'left';c.rearWear[i]=c.wear=1
+ }
+}
+export function repaired(c){
+ if(c.fault==='engine')c.water=82
+ else{
+  const i=Number(c.fault==='right')
+  c.rearTemp[i]=24;c.rearWear[i]=0
+ }
+ c.rearTemp=c.rearTemp.map(v=>24+(v-24)*.68)
+ c.wear=Math.max(...c.rearWear);c.temp=Math.max(...c.rearTemp)
+ c.water=82+((c.water??82)-82)*.65;c.fault=null
+}
+export function dynamics(c,s,base,build){
+ if(!modified(s)&&!s.wear)return [base,build]
+ const {mass}=spec(s,base,build)
+ const power=(s.v8?1.26:1)*(s.turbo?1+.32*c.boost:1)*(c.water>115?.69:1)
+ const grip=(1-(s.pressure-2.2)*.105-s.spring*.018)*(c.wear===1?.43:1-(c.wear||0)*.13-Math.max(0,(c.temp||0)-105)*.0015)
+ return [{...base,mass,inertia:base.inertia*mass/base.mass*(1-s.spring*.037),grip:base.grip*grip,
+  rack:base.rack*(s.angle?1.23:1),response:base.response*(s.v8?1.28:1),hp:base.hp*power,
+  thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(s.lsd?1.1:1)},
+  {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
+}
+export function install(dialog,id,name,base,build,apply,preview){
+ const s={...settings(id)}
+ const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
+ const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output> ${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
+ const select=(k,title,opts)=>`<label>${title}<select name="${k}"><option value="">Seria</option>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`
+ dialog.innerHTML=`<form><header><small>CLASSIC CUSTOMS GARAGE  /  3D</small><button type="button" aria-label="Anuluj">×</button></header>
+ <div class="ccStage">
+ <div class="ccScreen">
+ <button type="button" class="ccCompare" aria-pressed="false">Porównaj</button>
+ <div class="ccZoom"><button type="button" data-zoom="1.17" aria-label="Przybliż">+</button><button type="button" data-zoom=".855" aria-label="Oddal">−</button></div>
+ <div class="ccHint">Przeciągnij, aby obrócić · Zbliż dwoma palcami</div>
+ </div>
+ <div class="ccViews">${[['all','Auto'],['front','Przód'],['side','Bok'],['back','Tył'],['cut','Podwozie'],['engine','Silnik']].map(([key,title])=>`<button type="button" data-view="${key}">${title}</button>`).join('')}</div>
+ <div class="ccCaption"></div>
+ </div>
+ <div class="ccOptions"><h2>${name}</h2><strong></strong><p></p>
+ <nav>${['Wygląd','Mechanika','Kabina','Efekty'].map((title,i)=>`<button type="button" data-panel="${i}">${title}</button>`).join('')}</nav>
+ <div class="ccScroll">
+ <div data-page="0">
+ <div class="swatches" aria-label="Kolory nadwozia"></div><section>
+ ${select('paint','Lakier',[['#e64415','Lawa'],['#253bea','Kobalt'],['#e9edf4','Perła'],['#16191d','Grafit'],['#95ca19','Limonka']])}
+ ${select('rim','Felgi',[['#d49335','Złote'],['#f7f8ff','Białe'],['#34353b','Grafitowe']])}
+ ${select('sticker','Naklejka',['#DRYFTEM','ASPAL','BOKIEM!','CCG'].map(v=>[v,v]))}
+ ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
+ </div>
+ <div data-page="1"><section>
+ ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
+ ${slider('pressure','Tył · ciśnienie',1.6,3,.1,'bar')}${slider('spring','Sztywność tyłu',-2,2,1,'')}${slider('height','Wysokość',-5,2,1,'cm')}
+ </section></div>
+ <div data-page="2"><h3>Kabina · <span id="ccSide"></span></h3><section>
+ ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
+ <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
+ </section></div>
+ <div data-page="3"><section>${items([['wear','Zużycie','Wystrzał opony przy 200°C · awaria chłodnicy przy 120°C'],['smoke','Dym z opon','Zależny od jakości grafiki'],['flame','Ogień i strzały','Przy odjęciu gazu'],['shake','Drgania kamery','Wysokie obroty']])}</section>
+</div>
+ </div></div>
+ <footer><button type="button" id="ccCancel">Anuluj</button><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`
+ const f=dialog.querySelector('form')
+ const display=preview(dialog,id)
+ const compare=f.querySelector('.ccCompare')
+ const paint=f.elements.namedItem('paint')
+ const swatches=f.querySelector('.swatches')
+ for(const option of paint.options){
+  const b=document.createElement('button')
+  b.type='button';b.title=option.textContent;b.setAttribute('aria-label','Lakier · '+b.title)
+  b.style.background=option.value||'linear-gradient(135deg,#45536a 47%,#fff 48% 52%,#121a27 53%)'
+  b.dataset.paint=option.value
+  b.onclick=()=>{paint.value=option.value;s.paint=paint.value;update('paint')}
+  swatches.append(b)
+ }
+ function describe(shown){
+  const stats=spec(shown,base,build)
+  f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg'
+  f.querySelector('p').textContent=modified(shown)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
+ }
+ function compareMode(on){
+  compare.setAttribute('aria-pressed',String(on))
+  compare.textContent=on?'Zapisane · wróć do projektu':'Porównaj'
+  describe(on?settings(id):s)
+  display(on?settings(id):s)
+  f.querySelector('[type=submit]').disabled=on
+ }
+ compare.onclick=()=>compareMode(compare.getAttribute('aria-pressed')!=='true')
+ const pages=f.querySelectorAll('[data-page]'),tabs=f.querySelectorAll('[data-panel]')
+ function page(n){
+  pages.forEach((el,i)=>el.hidden=i!==n)
+  tabs.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)))
+  f.querySelector('.ccScroll').scrollTop=0
+ }
+ tabs.forEach((el,i)=>el.onclick=()=>page(i))
+ page(0)
+ function update(field){
+  compare.setAttribute('aria-pressed','false')
+  compare.textContent='Porównaj'
+  f.querySelector('[type=submit]').disabled=false
+  for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.dataset.paint===s.paint))
+  display(s,field)
+  f.querySelector('#ccSide').textContent=s.rhd?'prawa strona':'lewa strona'
+  describe(s)
+  for(const k of ['pressure','spring','height'])f.querySelector('#out'+k).textContent=k==='pressure'?s[k].toFixed(1):s[k]
+ }
+ function fill(){
+  for(const k in s){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=s[k];else el.value=s[k]}
+  update("reset")
+ }
+ f.oninput=({target:e})=>{s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;update(e.name)}
+ f.querySelector('#ccCancel').onclick=f.querySelector('header button').onclick=()=>dialog.close()
+ f.querySelector('#ccReset').onclick=()=>{Object.assign(s,stock);fill();dialog.scrollTop=0}
+ f.onsubmit=e=>{
+  e.preventDefault();if(compare.getAttribute("aria-pressed")==="true")return
+  cache.set(id,{...s})
+  try{localStorage.setItem('beta_ccg1_'+id,JSON.stringify(s))}catch{}
+  apply();dialog.close()
+ }
+ fill();dialog.showModal();dialog.scrollTop=0
+}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl"><meta charset="utf-8"><base href="./wydanie-78d620e4/"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="stylesheet" href="customs.css?v=0b2b1e1902"><link rel="canonical" href="https://kipol-jawor.github.io/dryftem/"><title>Tor ASPAL | #DRYFTEM</title>
+<!doctype html><html lang="pl"><meta charset="utf-8"><base href="./wydanie-c9f9a0f0/"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="stylesheet" href="customs.css?v=0b2b1e1902"><link rel="canonical" href="https://kipol-jawor.github.io/dryftem/"><title>Tor ASPAL | #DRYFTEM</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#101829;color:white;font: bold 14px Arial;overflow:hidden}#glass,#world,#menu,#hud{position:absolute;inset:0;width:100%;height:100%}#menu{background:linear-gradient(90deg,#061125d9,transparent 71%),linear-gradient(transparent 65%,#071121aa);padding:5vh 6vw;display:flex;flex-direction:column;justify-content:flex-start;padding-top:17vh;align-items:flex-start}b,.lime{color:#ffb749}h1{font:italic 1000 min(9vw,13vh) Arial;letter-spacing:-.04em;margin:1vh 0 2vh;transform:scaleX(.88) skew(-4deg);transform-origin:left;-webkit-text-stroke:.013em}small,.label{font:bold clamp(10px,1vw,15px) monospace;letter-spacing:.14em;text-transform:uppercase}button{background:#101a2bbd;color:white;border:1px solid #ffffff50;border-radius:6px;cursor:pointer;font:bold 16px Arial;min-width:44px;height:44px}button:hover,button.on{color:#101826;background:white}#go{background:#ffb749;color:#101622;transform:skew(-9deg);padding:0 32px;height:clamp(46px,8vh,70px);font:italic 1000 clamp(16px,1.6vw,24px) Arial;margin:3vh 1vw 2vh 0;border:none;border-radius:2px;letter-spacing:-.03em}#go:hover{background:white}#top{position:absolute;right:4vw;top:4vh;display:flex;gap:8px}#help{position:absolute;bottom:3vh;left:6vw;font-size:13px;color:#e3eaf3;display:flex;gap:2vw}kbd{padding:5px 8px;border:1px solid #ffffff66;border-radius:4px;color:white}#hud{padding:4vh 4vw;pointer-events:none;text-shadow:0 2px 6px #051423}strong{font:italic 1000 clamp(26px,4vw,60px) Arial;letter-spacing:-.06em}#meter{position:absolute;bottom:5vh;right:5vw}#combo{position:absolute;top:16%;left:0;width:100%;text-align:center;color:#ffb749;font:italic 900 24px Arial}#pad{-webkit-touch-callout:none;-webkit-user-select:none;display:none;position:absolute;bottom:4vh;width:100%;justify-content:space-between;padding:0 3vw}#pad button{width:clamp(49px,10vw,90px);height:clamp(56px,13vh,90px);font-size:14px}#pad div{display:flex;gap:5px}#pad button.on{background:#ffb749}body.play #menu,body:not(.play) #hud,body:not(.play) #pause{display:none}
 @media(pointer:coarse),(max-width:760px){body.play #pad{display:flex}#meter{bottom:22vh}#help{display:none}}
@@ -60,6 +60,19 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 <button><span>7</span>E36 Kameleon<em>Skrzatu</em></button>
 </div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
+<div id="cupBar" hidden><button id="cupBtn" disabled>DUAL · 1/2</button>
+<div id="cupOps" hidden><small>TY : RYWAL</small><button id="cupFinish">🏁 Koniec zawodów</button><button id="cupRestart">↻ Restart</button><button id="cupCancel">Anuluj zawody</button></div></div>
+<div id="cupFlag" hidden></div>
+<dialog id="cupPod" class="cupDialog">
+<div id="cupRain" aria-hidden="true"></div><small>🏁 #DRYFTEM　 /　 DUAL　 /　 META</small>
+<h2 id="cupTitle"></h2>
+<div id="cupWheel">★</div>
+<div id="cupStage"><strong id="cupP0"></strong><strong id="cupP1"></strong></div>
+<p id="cupQuote" aria-live="polite"></p>
+<button id="cupReturn">Na tor</button> <button id="cupBoard">TOP 20 DUAL</button>
+</dialog>
+<dialog id="cupList" class="cupDialog"><button id="cupHide">Zamknij ×</button>
+<h2>TOP 20 DUAL</h2><small>Pojedynki według wyniku zwycięzcy</small><section id="cupRows"></section></dialog>
 <dialog id="duoDialog" aria-labelledby="duoTitle">
 <button id="duoCancel" aria-label="Zamknij">×</button>
 <small>ASPAL ORYGINALNY &nbsp; / &nbsp; 2 GRACZY</small>
@@ -67,11 +80,12 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 <div id="duoCar"></div>
 <label>Twój nick<input id="duoNick" maxlength="16" placeholder="np. KiPoL" autocomplete="off" spellcheck="false"></label>
 <label class="directOption"><input type="checkbox" id="duoDirect" checked> Szybkie połączenie P2P · partner może poznać Twój adres IP. Graj ze znajomymi. Gdy P2P zawiedzie, CB może przesłać zaszyfrowany głos przez serwer. Mikrofon włączasz na torze.</label>
-<button id="duoCreate">Utwórz pokój i jedź ❯</button>
+<label class="directOption"><input type="checkbox" id="cupShow"> Pokaż mój nick w publicznym TOP 20 DUAL. Bez zgody zapisujemy wynik i auto jako „Anonim”.</label>
+<button id="duoCreate" >Utwórz pokój i jedź ❯</button>
 <label>Masz kod od znajomego?</label>
 <div class="duoRow"><input id="duoCode" aria-label="Kod pokoju" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button id="duoJoin">Dołącz</button></div>
 <p id="duoMessage" role="status"></p>
-<footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Bez kolizji i TOP 20. Menu kończy sesję.</footer>
+<footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Po połączeniu obu graczy naciśnij START DUAL. Liczy się prędkość i kąt driftu, w tandemie ×1,5. Dotknij wyniku, by zakończyć, zrestartować lub anulować zawody. Menu kończy sesję.<br><button id="cupTop">🏆 TOP 20 DUAL</button></footer>
 </dialog>
 <dialog id="creatorStory" aria-labelledby="storyTitle">
  <header><small>/// #DRYFTEM &nbsp; / &nbsp; ZA KULISAMI</small><button type="button" id="storyClose" aria-label="Zamknij historię" autofocus>×</button></header>
@@ -161,7 +175,7 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
 <div id="rule"></div><aside id="warpPower" hidden><b>MOC · JAPCZAN / 12,75 EW</b><q>w uniwersum Star Trek moc statku zależy od jego klasy oraz epoki, jednak dla najsłynniejszego okrętu, USS Enterprise-D (klasa Galaxy), reaktor warp generuje moc rzędu 12,75 miliarda gigawatów (12,75 eksawatów)</q></aside><div id="skillBox" hidden><span id="renown"></span><button id="skill"></button></div><div id="physics" role="group" aria-label="Fizyka jazdy"><span>FIZYKA</span><button id="classicDrive">Klasyczna</button><button id="proDrive">Superrealistyczna</button></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
 </dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM · OPCJE</small><h2>Jazda</h2>
-<label class="choice" for="steerChoice">Sterowanie<select id="steerChoice"><option value="slider">Suwak</option><option value="buttons">Przyciski ◀ ▶</option></select></label>
+<button type="button" id="gpOpen">🎮 Kontroler</button><label class="choice" for="steerChoice">Sterowanie<select id="steerChoice"><option value="slider">Suwak</option><option value="buttons">Przyciski ◀ ▶</option></select></label>
 <button id="adjustSteer" type="button" hidden>Dopasuj przyciski ◀ ▶</button>
 <label class="choice">Modele z garażu 3D (CCG)<input id="hdCar" type="checkbox" checked></label>
 <label class="choice">Licznik FPS<input id="fpsOn" type="checkbox" checked></label>
@@ -177,7 +191,28 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 </section><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button><button data-profile="CINEMATIC">CINEMATIC</button></div><label class="choice">Siły opon w trybie PRO (V)<input id="vectors" type="checkbox"></label><div id="options"></div><p id="details"></p></dialog>
 <div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
 <div id="top"><button id="airOpen" aria-haspopup="dialog">◉ RADIO FM</button><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka menu i radio" title="Serce · LSO / prod. CMAZ — muzyka menu i radio (M)">♫ RADIO</button><button id="fmSkip" aria-label="Następny utwór" title="Następny utwór (N)">▶▶</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
-<dialog id="steerEditor" aria-labelledby="turnHeading">
+<dialog id="pitStop" aria-label="Awaria i serwis u Ziomka"><canvas id="pitArt" width="1440" height="810"></canvas><strong id="pitTitle"></strong><button id="pitButton" hidden></button></dialog>
+<style>
+#pitStop{position:fixed;inset:0;padding:0;border:0;margin:0;width:100vw;height:100dvh;max-height:none;max-width:none;overflow:hidden;background:transparent;color:#fff;text-align:center}
+#pitStop::backdrop{background:#070e2180}
+#pitArt{display:block;width:100%;height:100%;object-fit:contain}
+#pitTitle,#pitButton{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold italic clamp(13px,3.8vh,22px) Arial;border-radius:10px}
+#pitTitle{top:max(2vh,env(safe-area-inset-top));padding:8px 14px;background:#0b1528;color:#ffd870}
+#pitButton{bottom:max(4vh,env(safe-area-inset-bottom));background:#8fffc6;color:#0b192a;border:2px solid white;padding:0 15px;height:clamp(46px,10vh,65px);font-size:min(4vw,23px);box-shadow:0 4px 23px #000b}
+#pitButton[hidden]{display:none}
+</style>
+<div id="gpToast"  role="status" hidden></div>
+<dialog id="gpPanel" aria-labelledby="gpTitle">
+<header><button id="gpClose" type="button">Gotowe</button><h2 id="gpTitle">🎮 Kontroler</h2><span id="gpStatus"></span><output id="gpRead"></output></header>
+<p>PlayStation / Xbox · Lewa gałka skręca, prawa obraca kamerę. Przed jazdą puść gałki i spusty.</p>
+<label><input id="gpon" type="checkbox"> Steruj padem</label>
+<label><input id="gphide" type="checkbox"> Ukrywaj przyciski dotykowe</label>
+<div id="gpRanges"></div>
+<p>Krzywa 1,00 daje liniowy skręt. Zwiększ ją, żeby precyzyjniej korygować tor jazdy blisko środka gałki. Siła kontry działa przy włączonej asyście.</p>
+<button id="gpTest">Test wibracji</button><span id="gpFeedback" role="status"></span>
+<h3>Przyciski</h3><p>Wybór zajętego przycisku zamienia przypisania. Do rozmowy włącz tryb MÓW w CB. Ustawienia zapisują się automatycznie.</p>
+<div id="gpBinds"></div><button id="gpReset">Przywróć ustawienia pada</button></dialog>
+<dialog id="steerEditor"  aria-labelledby="turnHeading">
 <section>
 <header><strong id="turnHeading">Skręt · <span id="steerOrientation"></span></strong>
 <button id="steerCancel">Anuluj</button><button id="steerSave">Zapisz</button></header>
@@ -712,4 +747,4 @@ body.play #top #fmSkip{display:block}
 #cbPanel #cbLevel{flex:1;touch-action:none}
 #cbPanel small{display:block;color:#a6c8d8;font:12px/1.3 Arial;margin-bottom:8px}#cbStatus{color:#ffd27b;min-height:21px;margin:9px 0}
 @media(max-height:500px){#cbBar button{height:34px}#cbBar{margin-top:2px}}
-</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=eda4bc0dbf","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=20cbff12fe","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=58b4429419","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=9128e43f24","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=7cf41a4d84","./drift.js":"./arc-drive.js?v=93970f7630","./coupe.js":"./coupe.js?v=7031118dab","./aspal.js":"./aspal.js?v=f588059c07","./winter.js":"./winter.js?v=3ed61caafd"}}</script><script type="module" src="online-game.js?v=36cb9fa3e9"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>
+</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><link rel="stylesheet" href="./dual.css?v=65e189c013"><link rel="stylesheet" href="./controller.css?v=917570a234"><script type="importmap">{"imports":{"./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=d272f75a5f","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=20cbff12fe","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=9409eded27","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=58b4429419","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=a5a78fa258","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=e21263e0cd","./drift.js":"./arc-drive.js?v=d11b9e99dc","./coupe.js":"./coupe.js?v=7031118dab","./aspal.js":"./aspal.js?v=f588059c07","./winter.js":"./winter.js?v=3ed61caafd"}}</script><script type="module" src="online-game.js?v=57960a2ce8"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>
