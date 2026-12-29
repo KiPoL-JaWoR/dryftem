@@ -66,7 +66,7 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 <h2 id="duoTitle">TANDEM <i>ONLINE</i></h2>
 <div id="duoCar"></div>
 <label>Twój nick<input id="duoNick" maxlength="16" placeholder="np. KiPoL" autocomplete="off" spellcheck="false"></label>
-<label class="directOption"><input type="checkbox" id="duoDirect" checked> Szybkie połączenie P2P · partner może poznać Twój adres IP. Graj ze znajomymi.</label>
+<label class="directOption"><input type="checkbox" id="duoDirect" checked> Szybkie połączenie P2P · partner może poznać Twój adres IP. Graj ze znajomymi. CB działa przez P2P. Mikrofon włączasz osobno na torze.</label>
 <button id="duoCreate">Utwórz pokój i jedź ❯</button>
 <label>Masz kod od znajomego?</label>
 <div class="duoRow"><input id="duoCode" aria-label="Kod pokoju" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button id="duoJoin">Dołącz</button></div>
@@ -83,7 +83,22 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 </dialog>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="rpFinish" hidden>▶ POWTÓRKA</button><button id="exitRace">MENU</button></div>
-<div id="hud"><button id="boost" title="Użycie mocy wyłącza ranking" hidden></button><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="condition"></div><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b><div id="carFps" style="font:bold 12px monospace;letter-spacing:0;color:#ffca66;text-shadow:0 1px 3px black"></div></div></div>
+<div id="hud"><button id="boost" title="Użycie mocy wyłącza ranking" hidden></button><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="condition"></div><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div>
+<div id="cbBar" hidden>
+<div id="cbName" hidden></div>
+<button id="cbToggle" aria-controls="cbPanel">CB RADIO</button>
+<button id="cbTalk" hidden>MÓW</button>
+<section id="cbPanel" hidden aria-label="CB Radio">
+<button id="cbClose" aria-label="Zamknij panel">×</button>
+<strong>CB / ASPAL</strong>
+<p id="cbStatus" role="status">Mikrofon wyłączony</p>
+<button id="cbOpen">Otwarty mikrofon</button>
+<button id="cbHold">Przytrzymaj, żeby mówić · T</button>
+<button id="cbOff">Wyłącz mikrofon</button>
+<label><input id="cbListen" type="checkbox" checked> Słuchaj partnera</label>
+<label>Głośność <input id="cbLevel" type="range" min="0" max="100" value="85"></label>
+<label><input id="cbFx" type="checkbox"> Trzask CB</label>
+</section></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b><div id="carFps" style="font:bold 12px monospace;letter-spacing:0;color:#ffca66;text-shadow:0 1px 3px black"></div></div></div>
 <dialog id="ranking" aria-labelledby="rankTitle">
 <header><div><small>#DRYFTEM / BETA · TOP 20</small><h2 id="rankTitle">Rekordy</h2></div><button id="rankClose" aria-label="Zamknij rekordy">✕</button></header>
 <p id="rankStatus" role="status"></p><button id="rankRetry" hidden>Spróbuj ponownie</button>
@@ -676,4 +691,22 @@ body.play #top #fmSkip{display:block}
 #duoMessage{color:#ffce79;font-size:13px}
 #duoDialog footer{color:#b4c6d9;font:13px/1.35 Arial}
 @media(max-width:950px),(max-height:520px){#actions{flex-wrap:wrap;gap:5px}#actions #duoOpen{height:36px;font-size:12px;padding:0 8px}#actions #go{padding:0 13px}#duoDialog{padding:14px}#duoDialog label{margin:8px 0 4px}}
-</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=eda4bc0dbf","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=20cbff12fe","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=58b4429419","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=9128e43f24","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./sound.js?v=2e4680a482","./drift.js":"./drift.js?v=1d5ca9ca8b","./coupe.js":"./coupe.js?v=7031118dab","./aspal.js":"./aspal.js?v=f588059c07","./winter.js":"./winter.js?v=3ed61caafd"}}</script><script type="module" src="online-game.js?v=4a42b427ac"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>
+#cbBar{margin-top:5px;pointer-events:auto;font:700 12px Arial;letter-spacing:0}
+#cbBar [hidden],#cbBar[hidden]{display:none!important}
+#cbBar button{min-width:0;height:39px;font:700 12px Arial;padding:0 7px;border-radius:8px;color:#defff2;background:#10293a;border-color:#59bcab}
+#cbBar button.cbLive,#cbBar [aria-pressed=true]{background:#86ffbd;color:#06221c}
+#cbBar #cbTalk{touch-action:none;width:47%;color:#0a1e2b;background:#ffbc49}
+#cbBar #cbTalk[aria-pressed=true]{background:#65ff9b}
+#cbName{color:#7bffa4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+#cbPanel{position:fixed;right:max(4vw,env(safe-area-inset-right));top:max(5dvh,env(safe-area-inset-top));width:min(284px,92vw);max-height:88dvh;overflow:auto;z-index:90;text-align:left;background:#081729f9;border:1px solid #529d98;padding:14px;border-radius:14px;box-shadow:0 10px 40px #000b}
+#cbPanel,#cbPanel *{touch-action:pan-y}
+#cbPanel strong{color:#88ffd4;letter-spacing:1px;font:italic 900 18px Arial}
+#cbPanel button:not(#cbClose){display:block;width:100%;margin-bottom:5px;font-size:13px}
+#cbPanel button:disabled{opacity:.5}
+#cbPanel #cbClose{float:right;width:36px;font-size:21px}
+#cbPanel label{display:flex;align-items:center;gap:7px;min-height:33px;font-size:13px}
+#cbPanel input{accent-color:#80ffd2;width:18px;height:18px}
+#cbPanel #cbLevel{flex:1;touch-action:none}
+#cbStatus{color:#ffd27b;min-height:21px;margin:9px 0}
+@media(max-height:500px){#cbBar button{height:34px}#cbBar{margin-top:2px}}
+</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=eda4bc0dbf","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=20cbff12fe","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=58b4429419","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=9128e43f24","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=f2e0724933","./drift.js":"./drift.js?v=1d5ca9ca8b","./coupe.js":"./coupe.js?v=7031118dab","./aspal.js":"./aspal.js?v=f588059c07","./winter.js":"./winter.js?v=3ed61caafd"}}</script><script type="module" src="online-game.js?v=7d491876a4"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>

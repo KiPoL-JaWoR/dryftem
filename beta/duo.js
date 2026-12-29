@@ -1,3 +1,4 @@
+import {makeCB} from './cb.js?v=3c4c64a708'
 import {garage,models} from './coupe.js'
 import {effects} from './effects.js'
 import {Vector3} from './three.js'
@@ -17,7 +18,8 @@ async function request(data){
   return await res.json()
  }finally{clearTimeout(timer)}
 }
-export function online(scene,g,camera,profile,start,exit,cpu){
+export function online(scene,g,camera,profile,start,exit,cpu,duck){
+ const cb=makeCB(duck)
  const menu=by('duoDialog'),nick=by('duoNick'),pin=by('duoCode'),info=by('duoMessage'),open=by('duoOpen')
  const buttons=[by('duoCreate'),by('duoJoin')]
  const choose=garage(true),q=new Vector3()
@@ -36,11 +38,11 @@ export function online(scene,g,camera,profile,start,exit,cpu){
   if(vehicle)vehicle.visible=false
   smoke?.reset()
  }
- // Only a data channel. No microphone, camera, media tracks or permissions.
+ // Negotiate a silent audio slot alongside telemetry. Only a user action can attach a mic.
  function disconnect(r){
   const pc=r.pc
   r.pc=r.channel=null;r.signal='';r.direct=0;r.received=-1
-  if(pc)pc.close()
+  if(pc){cb.reset();pc.close()}
  }
  async function negotiate(r,signal){
   if(!r.allow||!window.RTCPeerConnection||r.pending||room!==r)return
@@ -73,6 +75,11 @@ export function online(scene,g,camera,profile,start,exit,cpu){
     pc.ondatachannel=e=>attach(e.channel)
     await pc.setRemoteDescription({type:'offer',sdp:signal})
    }else attach(pc.createDataChannel('aspal',{ordered:false,maxRetransmits:0}))
+   if(pc!==r.pc)return
+   if(pc.addTransceiver){
+    const audio=r.guest?pc.getTransceivers().find(t=>t.receiver.track.kind==='audio'):pc.addTransceiver('audio',{direction:'sendrecv'})
+    if(audio){audio.direction='sendrecv';cb.attach(pc,audio)}
+   }
    await pc.setLocalDescription(r.guest?await pc.createAnswer():await pc.createOffer())
    if(pc.iceGatheringState!=='complete')await new Promise(done=>{
     const timeout=setTimeout(done,2800)
@@ -93,7 +100,7 @@ export function online(scene,g,camera,profile,start,exit,cpu){
   if(!room)return
   const old=room;room=null
   clearTimeout(old.timer)
-  disconnect(old)
+  cb.pause();disconnect(old)
   request({code:old.code,key:old.key,guest:old.guest,action:'leave'}).catch(()=>{})
   hide();other=remote=latest=stamp=null;score=mult=0
  }
@@ -101,6 +108,7 @@ export function online(scene,g,camera,profile,start,exit,cpu){
   const name=nick.value.trim()
   if(!/[\p{L}\p{N}]/u.test(name)){info.textContent='Wpisz nick z literą lub cyfrą.';nick.focus();return}
   if(guest&&pin.value.length!==6){info.textContent='Podaj 6 cyfr od kolegi.';pin.focus();return}
+  if(by("duoDirect").checked)cb.unlock()
   const id=++epoch,key=crypto.randomUUID()
   busy(true);info.textContent='Łączenie z ASPAL-em…'
   try{
@@ -130,7 +138,10 @@ export function online(scene,g,camera,profile,start,exit,cpu){
     const data=await request({action:'sync',guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal})
     if(room!==r)return
     lastOK=performance.now()
-    if(data.profile&&data.pose&&models[data.profile.car])negotiate(r,data.signal)
+    if(data.profile&&data.pose&&models[data.profile.car]){
+     negotiate(r,data.signal)
+     cb.name(data.profile.nick)
+    }else if(!data.profile&&r.pc)disconnect(r)
     if(r.direct&&lastOK-r.direct<750){wait=4000}
     else if(!data.profile||!data.pose||!models[data.profile.car]||data.age>10000){
      if(!data.profile)disconnect(r)
@@ -195,11 +206,12 @@ export function online(scene,g,camera,profile,start,exit,cpu){
    const {width:w,height:h}=g.canvas,x=(q.x+1)*w/2,y=(1-q.y)*h/2
    const size=Math.max(12,Math.min(w,h)*.029)
    g.font='bold '+size+'px Arial';g.textAlign='center'
-   const span=g.measureText(remote.nick).width+size
+   const tag=(cb.speaking?'● ':'')+remote.nick
+   const span=g.measureText(tag).width+size
    g.fillStyle='#061320e8';g.fillRect(x-span/2,y-size*1.14,span,size*1.55)
-   g.fillStyle=mult?'#ffbf57':'#7bffcf';g.fillText(remote.nick,x,y)
+   g.fillStyle=cb.speaking?'#74ff89':mult?'#ffbf57':'#7bffcf';g.fillText(tag,x,y)
   }
   g.restore()
  }
- return {get active(){return !!room},leave,update,paint,pause(){if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
+ return {get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
 }
