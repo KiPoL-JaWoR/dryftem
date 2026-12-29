@@ -1,7 +1,7 @@
 const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
- spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
+ frontGrip:120,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
-const parts=['turbo','lsd','hydro','angle','v8','light','spring','pressure','height']
+const parts=['turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
 const cache=new Map()
 export function settings(id){
  if(!cache.has(id)){
@@ -10,7 +10,7 @@ export function settings(id){
    const data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))
    for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
   }catch{}
-  for(const [k,min,max] of [['spring',-2,2],['pressure',1.6,3],['height',-5,2]])
+  for(const [k,min,max] of [['frontGrip',80,150],['spring',-2,2],['pressure',1.6,3],['height',-5,2]])
    if(!(s[k]>=min&&s[k]<=max))s[k]=stock[k]
   cache.set(id,s)
  }
@@ -89,6 +89,10 @@ export function install(dialog,id,name,base,build,apply,preview){
  ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
  </div>
  <div data-page="1"><section>
+ ${slider('frontGrip','Przyczepność przodu',80,150,1,'%')}
+ <div role="group" aria-label="Ustawienia przyczepności przodu" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px">
+ ${[[100,'Standard'],[110,'Sport'],[120,'Drift'],[130,'Pro Drift']].map(([value,label])=>`<button type="button" data-grip="${value}" style="padding:3px 0;height:auto;min-height:44px;font-size:12px">${label}<br>${value}%</button>`).join('')}
+ </div>
  ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
  ${slider('pressure','Tył · ciśnienie',1.6,3,.1,'bar')}${slider('spring','Sztywność tyłu',-2,2,1,'')}${slider('height','Wysokość',-5,2,1,'cm')}
  </section></div>
@@ -115,7 +119,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  }
  function describe(shown){
   const stats=spec(shown,base,build)
-  f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg'
+  f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg · Przód '+shown.frontGrip+'%'
   f.querySelector('p').textContent=modified(shown)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
  }
  function compareMode(on){
@@ -133,7 +137,13 @@ export function install(dialog,id,name,base,build,apply,preview){
   f.querySelector('.ccScroll').scrollTop=0
  }
  tabs.forEach((el,i)=>el.onclick=()=>page(i))
- page(0)
+ page(1)
+ const presets=f.querySelectorAll('[data-grip]')
+ for(const b of presets)b.onclick=()=>{
+  s.frontGrip=Number(b.dataset.grip)
+  f.elements.frontGrip.value=s.frontGrip
+  update('frontGrip')
+ }
  function update(field){
   compare.setAttribute('aria-pressed','false')
   compare.textContent='Porównaj'
@@ -142,7 +152,8 @@ export function install(dialog,id,name,base,build,apply,preview){
   display(s,field)
   f.querySelector('#ccSide').textContent=s.rhd?'prawa strona':'lewa strona'
   describe(s)
-  for(const k of ['pressure','spring','height'])f.querySelector('#out'+k).textContent=k==='pressure'?s[k].toFixed(1):s[k]
+  for(const b of presets)b.setAttribute('aria-pressed',String(Number(b.dataset.grip)===s.frontGrip))
+  for(const k of ['frontGrip','pressure','spring','height'])f.querySelector('#out'+k).textContent=k==='pressure'?s[k].toFixed(1):s[k]
  }
  function fill(){
   for(const k in s){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=s[k];else el.value=s[k]}
