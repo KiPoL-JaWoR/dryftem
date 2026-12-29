@@ -1,7 +1,7 @@
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
-import {replay} from './replay.js?v=abdf6e14fd'
+import {replay} from './replay.js?v=89fd640fc1'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
@@ -13,7 +13,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {soundState,soundFrame,ignition,bang} from "./sound.js"
+import {replayAudio,soundState,soundFrame,ignition,bang} from "./sound.js"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -126,7 +126,7 @@ function state(m){
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
  carState.brakeHold=0
- resetFrames();mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
+ resetFrames();mode=m;soundState(m);cinema.driving(m===1);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JAZDA  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  $('#backMenu').hidden=!m;record()
@@ -856,7 +856,7 @@ function showTelemetry(){
  $('#speed').textContent=Math.round(v*3.6)
 }
 let parity=0,shotSize='',takeBrake=null
-const cinema=replay(drawTake,()=>{shotSize='';resize()})
+const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio)
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=carState
  cinema.sample({X,Z,bearing,z,x,yaw:bearing+angle,speed:v,steering:steer,slip:c.slip,
@@ -912,6 +912,7 @@ function loop(now){
  if(mode===1){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)capturePose()}
+  cinema.sync()
   driveFrame(dt)
   showTelemetry()
  }

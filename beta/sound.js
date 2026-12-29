@@ -1,4 +1,7 @@
-import {makeDeck} from './deck.js?v=9bc0841633'
+import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
+export const replayAudio=new ReplayAudio()
+let driveMix
+import {makeDeck} from './deck.js?v=b5fe3bf433'
 const $=s=>document.querySelector(s)
 const effects=$('#sound')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
@@ -86,7 +89,7 @@ async function shout(preview=false,cop=false){
  }
  const player=job.player=ac.createBufferSource()
  player.buffer=buffer
- player.connect(ac.destination)
+ player.connect(preview?ac.destination:driveMix)
  player.onended=()=>{
   if(talk!==job)return
   job.player=null
@@ -155,7 +158,9 @@ function startFX(){
  if(!Context)return
  if(!ac){
   ac=new Context()
-  master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
+  driveMix=ac.createGain();driveMix.connect(ac.destination)
+  master=ac.createGain();master.gain.value=0;master.connect(driveMix)
+  replayAudio.attach(ac,driveMix)
   alarm=ac.createOscillator();alarm.type='triangle';alarmGain=ac.createGain();alarmGain.gain.value=0
   alarm.connect(alarmGain).connect(master);alarm.start()
   motor=ac.createGain();motor.gain.value=0;motor.connect(master)
@@ -264,4 +269,4 @@ export function bang(){
  shot.buffer=b;shot.connect(f).connect(master);shot.start()
 }
 
-fm=makeDeck(songs,shuffle,()=>{startFX();return ac},clip)
+fm=makeDeck(songs,shuffle,()=>{startFX();return ac},clip,()=>driveMix)

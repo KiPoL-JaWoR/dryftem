@@ -1,6 +1,6 @@
 // One player from the menu to the finish. The engine has its own gain bus.
 const by=id=>document.getElementById(id)
-export function makeDeck(classics,shuffle,unlock,decode){
+export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destination){
  const audio=by('track'),toggle=by('music'),filter=by('fmStyle'),level=by('fmLevel'),host=by('fmHost')
  const styles=[
   ['Hip-hop','Bit z Jawora','beat'],['Metal','Odcięcie','heavy'],
@@ -28,7 +28,8 @@ export function makeDeck(classics,shuffle,unlock,decode){
   try{
    const player=ctx.createMediaElementSource(audio)
    bed=ctx.createGain();voiceBus=ctx.createGain()
-   player.connect(bed).connect(ctx.destination);voiceBus.connect(ctx.destination)
+   const destination=output(ctx)
+   player.connect(bed).connect(destination);voiceBus.connect(destination)
    audio.volume=1;gain()
   }catch{bed=null;gain()}
  }
