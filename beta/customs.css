@@ -27,3 +27,7 @@
 }
 #customs{overflow:auto}
 #customs form>strong{display:block;position:sticky;top:0;padding:7px 0;background:#091322;z-index:1}
+
+#customs,#customs form,#customs section,#customs label,#customs label *,#customs h3,#customs small,#customs p,#customs strong{touch-action:pan-y}
+#customs input[type=range]{touch-action:none}
+#ccSide{color:#62efd3}

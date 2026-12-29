@@ -1,3 +1,4 @@
+import {seatOffset,wheelTurn} from '../../cabin.js'
 import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
 
@@ -250,10 +251,18 @@ export class VehicleFactory {
         box(x, 1.216, 0.535, 0.26, 0.15, 0.105, trim, interior)
       }
       box(0, 0.935, -0.62, 1.41, 0.138, 0.37, trim, interior)
-      mesh(new T.TorusGeometry(0.155, 0.018, 8, 32), rubber, -0.38, 1.022, -0.32, interior).rotation.x = -0.36
-      mesh(new T.CylinderGeometry(0.049, 0.04, 0.2, 16), trim, -0.38, 0.993, -0.411, interior).rotation.x =
-        1.21
-      box(-0.38, 1.02, -0.32, 0.293, 0.034, 0.032, trim, interior)
+      const column=new T.Group(),rimHub=new T.Group()
+      column.position.set(-.38,1.022,-.32)
+      column.rotation.x=-.36
+      column.add(rimHub);interior.add(column)
+      mesh(new T.TorusGeometry(.155,.018,8,32),rubber,0,0,0,rimHub)
+      mesh(new T.CylinderGeometry(.049,.04,.2,16),trim,0,0,-.091,column).rotation.x=Math.PI/2
+      box(0,0,0,.293,.034,.032,trim,rimHub)
+      box(0,-.077,0,.032,.154,.032,trim,rimHub)
+      car.userData.driver=motion=>{
+        column.position.x=seatOffset(motion)
+        rimHub.rotation.z=-wheelTurn(motion)
+      }
     }
     for (let s of [-1, 1]) {
       const pillars = model.golf ? [[-1.02,-.31,.069],[.23,.27,.088],[glassBase-.115,glassTop-.12,.225]] : [
@@ -486,6 +495,7 @@ export class VehicleFactory {
     }
     car.userData.update = (motion, brake, rough) => {
       style(motion.setup)
+      car.userData.driver?.(motion)
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
         if (detailed) {

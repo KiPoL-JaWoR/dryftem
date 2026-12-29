@@ -1,3 +1,4 @@
+import {createCabin,seatOffset} from './cabin.js'
 import {settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
@@ -542,9 +543,17 @@ function cabinLoads(){
  camera.rotation.z+=clamp(carState.latG||0,-1.4,1.4)*.022
  camera.rotation.x+=clamp(carState.longG||0,-1.4,1.4)*.016
 }
+const cockpit=createCabin(),touchControls=matchMedia('(any-pointer:coarse), (max-width:760px)')
+function driverView(X,Z,heading,bob=0){
+ const offset=seatOffset(carState)
+ camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
+}
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
- if(cabin)cockpit();else g.clearRect(0,0,W,H)
+ if(cabin){
+  const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
+  cockpit(g,W,H,carState,activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
+ }else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar)
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
  if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
@@ -558,7 +567,7 @@ function renderCircuit(){
  frameSpin(yaw+angle)
  camera.rotation.set(-.19-.24*carState.circle,-heading,-vel*.002,'YXZ')
  if(inside){
- camera.position.set(X,1.32,Z);camera.rotation.set(-.058,-yaw-angle+carState.slip*.13,-vel*.003,'YXZ')
+ driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+carState.slip*.13,-vel*.003,'YXZ')
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
@@ -579,7 +588,7 @@ function render(){
  for(let j=n-5;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
  for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.geometry.dispose();chunks.delete(j)}
  let X=center(z)+x,dir=Math.atan(slope(z))+angle-carState.slip*.13
- camera.position.set(X,1.32+.009*sin(z*2),-z)
+ driverView(X,-z,Math.atan(slope(z))+angle,.009*sin(z*2))
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
  let back=(W<H?6.6:5.7)+carState.circle*1.15,heading=Math.atan(slope(z))+carState.cam
@@ -602,59 +611,6 @@ function render(){
  if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,carState)
  else renderer.render(scene,camera)
  overlay(X,-z,Math.atan(slope(z))+angle)
-}
-function grad(a,b,...cols){let l=g.createLinearGradient(0,a,0,b);cols.forEach((s,i)=>l.addColorStop(i/(cols.length-1),s));return l}
-function poly(color,...p){g.fillStyle=color;g.beginPath();for(let j=0;j<p.length;j+=2)g.lineTo(p[j],p[j+1]);g.closePath();g.fill()}
-function box(color,...p){g.fillStyle=color;g.fillRect(...p)}
-function ring(x,y,r,width,col,a=0,b=2*PI){g.beginPath();g.arc(x,y,r,a,b);g.lineWidth=width;g.strokeStyle=col;g.stroke()}
-function label(msg,x,y,size,color){g.fillStyle=color;g.font='bold '+size+'px monospace';g.textAlign='center';g.fillText(msg,x,y)}
-function dial(cx,val,end,step,unit){
- g.save();g.translate(cx,0)
- ring(0,0,49,4,'#596071');ring(0,0,47,2,'#12151c')
- for(let j=0;j<=end/step*4;j++){
- let a=2.28+4.86*j*step/(end*4),col=j>=(end/step*3.5)?'#ff4531':'#ffc38a'
- g.save();g.rotate(a);box(col,j%4?41:36,-.65,j%4?4:9,1.3);g.restore()
- if(j%4===0)label(j*step/4,cos(a)*30,sin(a)*30+3,8,col)
- }
- label(unit,0,21,6,'#ffa357')
- g.rotate(2.28+4.86*val/end);g.shadowColor='red';g.shadowBlur=6;poly('#ff471b',-7,-2,42,0,-7,2);ring(0,0,4,5,'#333844');g.restore()
-}
-function cockpit(){
- g.clearRect(0,0,W,H)
- let h=H*.69
- poly('#080b13',0,0,W,0,W,H*.037,W*.83,H*.021,W*.12,H*.032,0,H*.07)
- for(let side of [0,1]){
- g.save();if(side){g.translate(W,0);g.scale(-1,1)}
- poly('#101522',0,0,W*.115,0,0,H*.67)
- poly('#293245',W*.105,0,W*.12,0,0,H*.68,0,H*.59);g.restore()
- }
- poly(grad(h-60,h,'#6280a1','#131a29'),0,h,W*.22,h-H*.038,W*.83,h-H*.038,W,h)
- for(let a of [.08,.54])poly('#05070b',W*a,h,W*(a+.28),h-H*.03,W*(a+.28),h-H*.024,W*(a+.035),h+4)
- box(grad(h,H,'#313b4c','#0e1016','#030409'),0,h,W,H-h)
- box('#495064',0,H*.78,W,3)
- let k=min(W/720,H/490),cy=H*.836
- g.save();g.translate(W*.5,cy);g.scale(k,k)
- for(let s of [-1,1]){
- for(let j=0;j<9;j++)box('#060912',s*232-52,-26+5*j,104,4)
- box('#1b1b20',s*232-52,28,104,30);label(s>0?'−18°C   22:36':'#DRYFTEM',s*232,48,12,'#ffa152')
- }
- poly(grad(-90,-50,'#3a4556','#020306'),-171,70,-159,-39,-130,-72,-102,-82,102,-82,130,-72,159,-39,171,70)
- let gear=min(5,1+Math.floor(v/9)),rpm=.9+(v-(gear-1)*9)*.54+(keys.KeyW||heldPedal('KeyW')?1:0)
- if(carState.rpm){rpm=carState.rpm/1000;gear=carState.gear}
- dial(-64,rpm,8,1,'×1000');dial(64,v*3.6,realistic?300:180,20,'km/h')
- label(carState.reverse?'R':v<.1?'N':gear,0,7,18,'#ffb268')
- if(high)label('≡D',0,-20,11,'#57c8ff')
- g.translate(0,89);g.rotate(steer*1.35)
- ring(0,0,160,29,'#05060a');ring(0,0,170,4,'#323949');ring(0,0,149,2,'#242731')
- box('#ff982c',-6,-174,12,27)
- poly('#191e27',-154,-37,-43,-23,43,-23,154,-37,153,-9,48,12,15,144,-15,144,-48,12,-153,-9)
- if(activeCar===5){
-  ring(-135,-77,28,8,'#042432')
-  ring(-135,-77,22,32,'#55ffe9')
-  ring(-135,-77,14,20,'#153e51')
- }
- ring(0,0,24,47,'#0a0c11');label(activeCar===5?'VW':'D / 36',0,4,13,'#d7dae0')
- g.restore()
 }
 function roadAngle(s){return trackMode?lane(s)[3]:Math.atan(slope(s))}
 function step(dt){

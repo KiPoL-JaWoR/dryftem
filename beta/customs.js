@@ -1,6 +1,6 @@
 const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
  spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
- wear:false,smoke:true,flame:true,shake:false}
+ rhd:false,wear:false,smoke:true,flame:true,shake:false}
 const parts=['turbo','lsd','hydro','angle','v8','light','spring','pressure','height']
 const cache=new Map()
 export function settings(id){
@@ -49,6 +49,9 @@ export function install(dialog,id,name,base,build,apply){
  <h2>${name}</h2><strong></strong><p></p><section>
  ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
  ${slider('pressure','Tył · ciśnienie',1.6,3,.1,'bar')}${slider('spring','Sztywność tyłu',-2,2,1,'')}${slider('height','Wysokość',-5,2,1,'cm')}
+ </section><h3>Kabina · <span id="ccSide"></span></h3><section>
+ ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
+ <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
  </section><h3>Wygląd</h3><section>
  ${select('paint','Lakier',[['#e64415','Lawa'],['#253bea','Kobalt'],['#e9edf4','Perła'],['#16191d','Grafit'],['#95ca19','Limonka']])}
  ${select('rim','Felgi',[['#d49335','Złote'],['#f7f8ff','Białe'],['#34353b','Grafitowe']])}
@@ -58,6 +61,7 @@ export function install(dialog,id,name,base,build,apply){
  <footer><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`
  const f=dialog.querySelector('form')
  function update(){
+  f.querySelector('#ccSide').textContent=s.rhd?'prawa strona':'lewa strona'
   const stats=spec(s,base,build)
   f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg'
   f.querySelector('p').textContent=modified(s)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
