@@ -1,5 +1,6 @@
+import {makeDeck} from './deck.js?v=9bc0841633'
 const $=s=>document.querySelector(s)
-const track=$('#track'), radio=$('#music'), effects=$('#sound')
+const effects=$('#sound')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
 const lines=['Lecę bokiem, mordy!','Całe życie bokiem, ziomeczki!','Tylko tor ASPAL, mordy!','Ale urwał!','Ziomek! Przemo! Teraz twoja kolej!','Maciek! Ale żeś się zjarał, mordeczko!','Ziomek, odpuść! Bo się porzygam!','Ale jazda!','Panie Wójcie! No co Pan! Niech Pan nie zamyka toru!']
 lines.push(...["Mamo, patrz! Bez kierownicy!", "Kto mi wyłączył kontrolę trakcji?! A, to ja!", "Przemo! Dzwoń po lawetę!", "Opony były prawie nowe!", "Nie po to kupiłem BMW, żeby jeździć prosto!", "Maciek, trzymaj kebaba!", "Panie władzo, mnie po prostu zarzuciło!", "To nie wyciek oleju! To BMW znaczy teren!"])
@@ -28,11 +29,11 @@ function shuffle(items){
   return last=bag.pop()
  }
 }
-const song=shuffle(songs)
+let fm
 function pref(k){try{return localStorage['beta_'+k]!=='off'}catch{return true}}
 function save(k,on){try{localStorage['beta_'+k]=on?'on':'off'}catch{}}
-let playing=false,music=pref('dryftemRadio'),fx=pref('dryftemFX'),voice=pref('dryftemVoice')
-let current,failures=0,talk=null,elapsed=0,stamp=0
+let playing=false,fx=pref('dryftemFX'),voice=pref('dryftemVoice')
+let talk=null,elapsed=0,stamp=0
 const status=$('#voiceInfo'),test=$('#tryVoice')
 // Start and duration in seconds within a single preloaded recording.
 const cues=[[0.27,2.07],[3.22,2.97],[7.07,2.42],[10.37,1.82],[13.17,3.82],[17.87,3.77],[22.67,3.32],[26.87,1.87],[29.72,5.32]]
@@ -54,31 +55,7 @@ function loadDriver(){
  }
  return recording
 }
-function volume(){track.volume=talk?.045:.36}
-function playRadio(){
- radio.setAttribute('aria-pressed',String(music))
- if(!music||!playing){track.pause();return}
- if(!current)choose()
- volume()
- track.play().catch(e=>{
-  if(e.name==='NotAllowedError'){music=false;playRadio()}
- })
-}
-function choose(){
- current=song()
- track.src=current[0]+'.mp3'
- radio.title='♫ '+current[1]+' · M – radio · N – następny utwór'
- $('#titleSong').textContent=current[1]
-}
-track.onplaying=()=>{failures=0}
-track.onended=()=>{choose();playRadio()}
-track.onerror=()=>{
- if(!playing||!music)return
- if(++failures>=songs.length){music=false;current=null;playRadio();return}
- choose();playRadio()
-}
-radio.onclick=()=>{music=!music;save('dryftemRadio',music);playRadio()}
-$('#nextSong').onclick=()=>{choose();music=true;save('dryftemRadio',true);playRadio()}
+function volume(){fm?.speech(!!talk)}
 function stopVoice(){
  const old=talk
  talk=null;volume()
@@ -229,8 +206,8 @@ export function soundState(mode){
   if(gravel){ramp(gravel.gain,0,.01);ramp(skid.gain,0,.01)}
  }
  if(alarmGain)alarmGain.gain.value=0
- if(!mode){nextCall=3;current=null;elapsed=0;$('#titleSong').textContent='Losowo'}
- playRadio();syncFX()
+ if(!mode){nextCall=3;elapsed=0}
+ fm.state(mode);syncFX()
  if(playing&&voice&&ac){if(newLines[pilot.value])loadPilot(pilot.value);else if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
 export function soundFrame(c,dt,dry,pursuit){
@@ -286,3 +263,5 @@ export function bang(){
  const shot=ac.createBufferSource(),f=ac.createBiquadFilter();f.frequency.value=1350
  shot.buffer=b;shot.connect(f).connect(master);shot.start()
 }
+
+fm=makeDeck(songs,shuffle,()=>{startFX();return ac},clip)
