@@ -84,6 +84,7 @@ function state(m){
  if(m===1&&mode!==2&&!modified(settings(activeCar)))beginRun()
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
+ $('#garageBadge').hidden=$('#creator').hidden=m!==0
  carState.brakeHold=0
  mode=m;soundState(m);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JAZDA  ❯❯'
@@ -123,15 +124,28 @@ for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
  try{localStorage.beta_dryftemPhysics=realistic?'pro':'classic'}catch{}
  refreshPower();selectRoute(route)
 }
-$('#customize').onclick=()=>install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
+function openCustoms(){
+ if(mode!==0||$('#customs').open)return
+ install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record()
-},(dialog,id)=>showroom(dialog,id,drawFallbackCar))
+},showroom)
+}
+$('#customize').onclick=$('#garageBadge').onclick=openCustoms
+const story=$('#creatorStory')
+$('#creator').onclick=()=>{if(mode===0&&!story.open)story.showModal()}
+$('#storyClose').onclick=()=>story.close()
+story.onclick=e=>{
+ if(e.target!==story)return
+ const b=story.getBoundingClientRect()
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)story.close()
+}
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if(story.open||e.target.closest?.('#creator,#garageBadge')&&['Space','Enter'].includes(e.code))return
  if($('#ranking').open||e.target.id==='records'&&['Space','Enter'].includes(e.code))return
  if($('#edition').open){if(e.code==='Escape')e.preventDefault();return}
  if($('#gallery').open||e.target.closest?.('#films,#igProfile')) {
@@ -725,7 +739,7 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- if(!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
+ if(!story.open&&!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
 }
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){

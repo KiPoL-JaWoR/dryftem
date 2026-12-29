@@ -8,7 +8,7 @@ if (!radio.hasAttribute("aria-pressed")) {
   try { enabled = localStorage.beta_dryftemRadio !== "off" } catch {}
   radio.setAttribute("aria-pressed", String(enabled))
 }
-const panels = ['ranking','edition','setup','summer','workshop','gallery','settings'].map(by)
+const panels = ['customs','creatorStory','ranking','edition','setup','summer','workshop','gallery','settings'].map(by)
 let selected = false
 function sync() {
   const panelOpen = panels.some(el => el.open)
