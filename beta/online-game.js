@@ -1,5 +1,5 @@
 import {wheelView} from './countersteer.js?v=8632402585'
-import {online} from './duo.js?v=d667b4103d'
+import {online} from './duo.js?v=d3da2751f6'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -15,7 +15,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar} from "./duo-sound.js?v=7cf41a4d84"
+import {replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=1ec7920a26"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -192,6 +192,7 @@ $('#boost').onclick=()=>{if(mode===1)activate()}
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
  if(e.target.closest?.('#cbPanel')||e.target.closest?.('#cbBar')&&['Space','Enter'].includes(e.code))return
  if($('#duoDialog').open||e.target.id==='duoOpen'&&['Enter','Space'].includes(e.code))return
  if($('#steerEditor').open)return
@@ -918,7 +919,8 @@ function loop(now){
  t+=dt
  if(showIntro()){requestAnimationFrame(loop);return}
  frameRate(now)
- if(mode===1){
+ if(duo.celebrating){keys={};pedals.clear();centerSlider()}
+ if(mode===1&&!duo.celebrating){
   accumulator+=dt
   while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)capturePose()}
   cinema.sync()
@@ -942,7 +944,7 @@ duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest
  z=guest?0:4
  connect()
  state(1)
-},()=>$('#backMenu').click(),!!renderer.cpu,cbDuck,nearbyCar)
+},()=>$('#backMenu').click(),!!renderer.cpu,cbDuck,nearbyCar,cupVoice)
 window.addEventListener('pagehide',()=>duo.leave())
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){

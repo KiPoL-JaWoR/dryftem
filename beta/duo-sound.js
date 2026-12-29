@@ -315,3 +315,23 @@ export function nearbyCar(car){
  ramp(a.tyres.gain,.40*squeal,.05)
  ramp(a.bus.gain,proximity,.07)
 }
+
+let cupBuffer,cupSource,cupSequence=0
+export async function cupVoice(action,offset){
+ if(action!=='load'){
+  cupSequence++
+  cupSource?.stop();cupSource=null
+ }
+ if(action==='stop'){cbDuck(false);return}
+ if(action==='play'){stopVoice();cbDuck(true)}
+ if(!voice||!ac)return
+ const seq=cupSequence
+ try{
+  cupBuffer??=fetch('./dual-lines.mp3?v=e0aeac41e5').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b))
+  const buffer=await cupBuffer
+  if(action!=='play'||seq!==cupSequence||!voice)return
+  cupSource=ac.createBufferSource()
+  cupSource.buffer=buffer;cupSource.connect(ac.destination)
+  cupSource.start(0,offset,4.96)
+ }catch{cupBuffer=null}
+}

@@ -60,6 +60,19 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 <button><span>7</span>E36 Kameleon<em>Skrzatu</em></button>
 </div>
 <div id="help"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Skręt</span><span><kbd>S</kbd> Hamulec · przytrzymaj, aby cofać</span><span><kbd>Spacja</kbd> Ręczny</span><span><kbd>C</kbd> Kamera</span><span><kbd>H</kbd> Asysta</span><span><kbd>F</kbd> Wyprostuj</span><span><kbd>R</kbd> Menu</span><span><kbd>P</kbd> Pauza</span></div></section>
+<div id="cupBar" hidden><button id="cupBtn" disabled>DUAL · 1/2</button>
+<div id="cupOps" hidden><small>TY : RYWAL</small><button id="cupFinish">🏁 Koniec zawodów</button><button id="cupRestart">↻ Restart</button><button id="cupCancel">Anuluj zawody</button></div></div>
+<div id="cupFlag" hidden></div>
+<dialog id="cupPod" class="cupDialog">
+<div id="cupRain" aria-hidden="true"></div><small>🏁 #DRYFTEM　 /　 DUAL　 /　 META</small>
+<h2 id="cupTitle"></h2>
+<div id="cupWheel">★</div>
+<div id="cupStage"><strong id="cupP0"></strong><strong id="cupP1"></strong></div>
+<p id="cupQuote" aria-live="polite"></p>
+<button id="cupReturn">Na tor</button> <button id="cupBoard">TOP 20 DUAL</button>
+</dialog>
+<dialog id="cupList" class="cupDialog"><button id="cupHide">Zamknij ×</button>
+<h2>TOP 20 DUAL</h2><small>Pojedynki według wyniku zwycięzcy</small><section id="cupRows"></section></dialog>
 <dialog id="duoDialog" aria-labelledby="duoTitle">
 <button id="duoCancel" aria-label="Zamknij">×</button>
 <small>ASPAL ORYGINALNY &nbsp; / &nbsp; 2 GRACZY</small>
@@ -67,11 +80,12 @@ body:not(.paused) #actions #rpOpen,#cinema [hidden],#rpOpen[hidden],#rpFinish[hi
 <div id="duoCar"></div>
 <label>Twój nick<input id="duoNick" maxlength="16" placeholder="np. KiPoL" autocomplete="off" spellcheck="false"></label>
 <label class="directOption"><input type="checkbox" id="duoDirect" checked> Szybkie połączenie P2P · partner może poznać Twój adres IP. Graj ze znajomymi. Gdy P2P zawiedzie, CB może przesłać zaszyfrowany głos przez serwer. Mikrofon włączasz na torze.</label>
-<button id="duoCreate">Utwórz pokój i jedź ❯</button>
+<label class="directOption"><input type="checkbox" id="cupShow"> Pokaż mój nick w publicznym TOP 20 DUAL. Bez zgody zapisujemy wynik i auto jako „Anonim”.</label>
+<button id="duoCreate" >Utwórz pokój i jedź ❯</button>
 <label>Masz kod od znajomego?</label>
 <div class="duoRow"><input id="duoCode" aria-label="Kod pokoju" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button id="duoJoin">Dołącz</button></div>
 <p id="duoMessage" role="status"></p>
-<footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Bez kolizji i TOP 20. Menu kończy sesję.</footer>
+<footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Po połączeniu obu graczy naciśnij START DUAL. Liczy się prędkość i kąt driftu, w tandemie ×1,5. Dotknij wyniku, by zakończyć, zrestartować lub anulować zawody. Menu kończy sesję.<br><button id="cupTop">🏆 TOP 20 DUAL</button></footer>
 </dialog>
 <dialog id="creatorStory" aria-labelledby="storyTitle">
  <header><small>/// #DRYFTEM &nbsp; / &nbsp; ZA KULISAMI</small><button type="button" id="storyClose" aria-label="Zamknij historię" autofocus>×</button></header>
@@ -712,4 +726,4 @@ body.play #top #fmSkip{display:block}
 #cbPanel #cbLevel{flex:1;touch-action:none}
 #cbPanel small{display:block;color:#a6c8d8;font:12px/1.3 Arial;margin-bottom:8px}#cbStatus{color:#ffd27b;min-height:21px;margin:9px 0}
 @media(max-height:500px){#cbBar button{height:34px}#cbBar{margin-top:2px}}
-</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><script type="importmap">{"imports":{"./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=eda4bc0dbf","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=20cbff12fe","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=58b4429419","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=9128e43f24","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=7cf41a4d84","./drift.js":"./arc-drive.js?v=93970f7630","./coupe.js":"./coupe.js?v=7031118dab","./aspal.js":"./aspal.js?v=f588059c07","./winter.js":"./winter.js?v=3ed61caafd"}}</script><script type="module" src="online-game.js?v=36cb9fa3e9"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>
+</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><link rel="stylesheet" href="./dual.css?v=65e189c013"><script type="importmap">{"imports":{"./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=eda4bc0dbf","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=20cbff12fe","./cabin.js":"./cabin.js?v=ca97aaac57","./customs.js":"./customs.js?v=13517e1a40","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=43c022e1b8","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=58b4429419","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=9128e43f24","./pursuit.js":"./pursuit.js?v=8df095bd78","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=1ec7920a26","./drift.js":"./arc-drive.js?v=93970f7630","./coupe.js":"./coupe.js?v=7031118dab","./aspal.js":"./aspal.js?v=f588059c07","./winter.js":"./winter.js?v=3ed61caafd"}}</script><script type="module" src="online-game.js?v=9658e4307b"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>

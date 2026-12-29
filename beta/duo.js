@@ -1,3 +1,4 @@
+import {makeDual} from './dual.js?v=d94d291d8b'
 import {partnerWheels} from './countersteer.js?v=622023ac16'
 import {makeCB} from './cb.js?v=8bd16ba733'
 import {garage,models} from './coupe.js'
@@ -19,12 +20,13 @@ async function request(data){
   return await res.json()
  }finally{clearTimeout(timer)}
 }
-export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{}){
+export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},voice){
  const cb=makeCB(duck)
  const menu=by('duoDialog'),nick=by('duoNick'),pin=by('duoCode'),info=by('duoMessage'),open=by('duoOpen')
  const buttons=[by('duoCreate'),by('duoJoin')]
  const choose=garage(true),q=new Vector3()
  let room=null,epoch=0,latest,other,remote,vehicle,smoke,lastUpdate,lastOK,stamp,score=0,mult=0,roll=0,shown=false,pose,modelKey
+ const cup=makeDual(request,()=>room,models,voice)
  const busy=b=>buttons.forEach(el=>el.disabled=b)
  open.onclick=()=>{
   by('duoCar').textContent=models[profile().car].name+' · Twój tuning'
@@ -146,7 +148,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{})
  }
  function leave(){
   if(!room)return
-  const old=room;room=null
+  cup.reset();const old=room;room=null
   clearTimeout(old.timer)
   cb.pause();cb.leave();disconnect(old)
   request({code:old.code,key:old.key,guest:old.guest,action:'leave'}).catch(()=>{})
@@ -161,9 +163,9 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{})
   busy(true);info.textContent='Łączenie z ASPAL-em…'
   try{
    const {car,setup:s}=profile()
-   const profileData={nick:name,car,paint:s.paint,rim:s.rim,sticker:s.sticker,height:s.height,rhd:s.rhd,pipe:s.pipe}
+   const profileData={dual:true,show:!!by("cupShow").checked,pilot:by("pilot").value||"original",nick:name,car,paint:s.paint,rim:s.rim,sticker:s.sticker,height:s.height,rhd:s.rhd,pipe:s.pipe}
    const r=await request({action:guest?'join':'create',profile:profileData,code:pin.value,key})
-   const next={guest,code:r.code,key,allow:by('duoDirect').checked,seq:0}
+   const next={me:profileData,guest,code:r.code,key,allow:by('duoDirect').checked,seq:0}
    if(id!==epoch||!menu.open){request({...next,action:'leave'}).catch(()=>{});return}
    menu.close()
    cb.join()
@@ -184,9 +186,11 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{})
   const sent=performance.now()
   try{
    if(latest&&!document.hidden){
-    const data=await request({action:'sync',guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal,engine:r.engine,radio:cb.radio})
+    const data=await request({action:'sync',dual:true,guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal,engine:r.engine,radio:cb.radio})
     if(room!==r)return
     lastOK=performance.now()
+    cup.receive(data,lastOK-sent)
+    if(cup.celebrating&&latest)latest[12]=1
     cb.packet(data.radio)
     r.remoteEngine=data.engine
     if(data.profile&&data.pose&&models[data.profile.car]){
@@ -253,6 +257,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{})
  }
  function paint(){
   if(!room)return
+  cup.paint()
   by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2 SERWER'):'1/2')
   by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam na partnera':other[12]?'Partner na pauzie':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
   if(!shown)return
@@ -270,5 +275,5 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{})
   }
   g.restore()
  }
- return {get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
+ return {get celebrating(){return cup.celebrating},get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
 }
