@@ -328,7 +328,7 @@ export class VehicleFactory {
           mesh(new T.TorusGeometry(0.36, 0.033, 8, 32, Math.PI), paint, 0.88 * s, 0.326, z).rotation.y =
             Math.PI / 2
           // The caliper follows steering but stays fixed relative to the upright.
-          box(0.126 * s, 0.022, 0.139, 0.029, 0.153, 0.067, caliper, pivot)
+          box((sculpt ? .098 : .126) * s, 0.022, 0.139, 0.029, 0.153, 0.067, caliper, pivot)
         }
         function disc(x, r, len, m) {
           let a = mesh(new T.CylinderGeometry(r, r, len, detailed ? 28 : 12), m, x, 0, 0, root)
@@ -360,7 +360,7 @@ export class VehicleFactory {
           mesh(new T.TorusGeometry(0.217, 0.017, 8, sculpt ? 72 : 40), silver, 0.116 * s, 0, 0, root).rotation.y =
             Math.PI / 2
           disc(0.107 * s, 0.184, 0.012, rotor)
-          disc(0.142 * s, 0.057, 0.024, silver)
+          disc((sculpt ? .128 : .142) * s, 0.057, 0.024, silver)
         } else {
           disc(0, 0.327, 0.216, rubber)
           disc(0.111 * s, 0.234, 0.015, silver)
@@ -369,7 +369,7 @@ export class VehicleFactory {
         }
         const spokes = model.turbo ? 7 : coupe ? 8 : wagon ? 6 : 5
         for (let k = 0; k < spokes; k++)
-          box(0.155 * s, 0, 0, 0.018, 0.414, coupe ? 0.017 : 0.024, silver, root).rotation.x =
+          box((sculpt ? .119 : .155) * s, 0, 0, 0.018, sculpt ? .43 : .414, coupe ? 0.017 : 0.024, silver, root).rotation.x =
             (k * Math.PI) / spokes
         if (detailed) batch(root)
       }

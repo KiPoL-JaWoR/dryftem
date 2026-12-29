@@ -319,7 +319,7 @@ export function coachwork({model,body,windows,lights,paint,glass,rubber,silver,s
   for(let j=0;j<5;j++){
    const a=j*PI*.4
    const bolt=new T.Mesh(new T.CylinderGeometry(.008,.008,.015,8),seal)
-   bolt.position.set(.154*s,.038*cos(a),.038*sin(a));bolt.rotation.z=PI/2;hub.add(bolt)
+   bolt.position.set(.142*s,.038*cos(a),.038*sin(a));bolt.rotation.z=PI/2;hub.add(bolt)
   }
  }
 }
