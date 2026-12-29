@@ -87,6 +87,7 @@ function state(m){
  if(m===1&&mode!==2){
   for(const s of stats)s.ms=s.n=0
   $('#carStats').textContent='Pomiar w widoku z zewnątrz po sekundzie jazdy'
+  if(trackMode)stage.shuffle()
   prepareBoost();cinema.reset();parity=0;capturePose()}
  if(m===1&&mode!==2&&!modified(settings(activeCar)))beginRun()
  centerSlider();pedals.clear()

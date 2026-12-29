@@ -1,3 +1,4 @@
+import {billboards} from './boards.js?v=74a6d46e55'
 import * as T from './three.js'
 // Reference points read by eye from the venue diagram. Distances along the closed spline are in metres.
 const pts=[[740,560],[586,560],[388,554],[350,548],[308,520],[259,498],[220,506],[176,529],[125,534],[88,515],[74,479],[87,443],[119,432],[181,462],[264,432],[304,449],[348,484],[383,491],[430,443],[465,444],[530,490],[567,495],[604,470],[635,431],[684,411],[757,405],[871,405],[900,413],[906,446],[906,523],[897,552],[862,560]]
@@ -355,7 +356,8 @@ export function circuit(material){
   if(fn===bypass&&(q<first||q>forkEnd))return
   return [(q+lapLength)%lapLength,u,fn===bypass]
  }
- return {mesh,surface,rejoin,paint(ctx,cam,W,H){
+ const ads=billboards(mesh,curve===photo,at)
+ return {mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
  let yaw=-cam.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw),pitch=cam.rotation.x,cp=Math.cos(pitch),sp=Math.sin(pitch),F=H*.5/Math.tan(cam.fov*Math.PI/360)
  let sky=ctx.createLinearGradient(0,0,0,H*.51);sky.addColorStop(0,'#061327');sky.addColorStop(.7,'#405f87');sky.addColorStop(1,'#ffb48c')
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)
@@ -388,5 +390,6 @@ export function circuit(material){
  ctx.closePath();ctx.fill()
  if(face.layer===0){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1;ctx.stroke()}
  }
+ ads.draw(ctx,cam,W,H)
  }}
 }
