@@ -226,7 +226,7 @@ export function workshop(drawCar){
  }
  clip.onplay=stopReaction
  clip.onended=async ()=>{
-  if(!phone.open||!clip.ended||document.hidden)return
+  if(clip.getAttribute("src")==="./kipol-2.mp4"||!phone.open||!clip.ended||document.hidden)return
   stopReaction()
   const id=session
   showReaction('▶ Posłuchaj Ziomka')
@@ -264,27 +264,28 @@ export function workshop(drawCar){
    call.focus()
   }
  }
- const logo=$('#kipFilm')
+ const logo=$('#kipFilm'),second=$('#kipSecond')
  function openPhone(fromMenu){
   if(phone.open)return
   if(!fromMenu){audio.suspend();radio.pause()}
   $('#phoneClose').textContent=fromMenu?'✕ Wróć do KiPoL':'✕ Wróć do garażu'
-  const src=fromMenu?'./kipol-spontan.mp4':'./ziomek-film.mp4'
+  const src=fromMenu===second?'./kipol-2.mp4':fromMenu?'./kipol-spontan.mp4':'./ziomek-film.mp4'
   if(clip.getAttribute('src')!==src)clip.src=src
-  clip.setAttribute('aria-label',fromMenu?'KiPoL · Spontan 18+':'Patyk i reakcja Ziomka')
+  clip.setAttribute('aria-label',fromMenu===second?'KiPoL · Film 2':fromMenu?'KiPoL · Spontan 18+':'Patyk i reakcja Ziomka')
   phone.showModal()
   if(clip.error)clip.load()
-  prepareReaction()
+  if(fromMenu!==second)prepareReaction()
   clip.play().catch(()=>{}) // native controls remain available
  }
  call.onclick=()=>{if(active&&arena.hidden)openPhone(false)}
+ second.onclick=()=>openPhone(second)
  let requested=false
  logo.onclick=()=>{
   if($('#hang').hidden){requested=true;$('#changeEdition').click();return}
-  openPhone(true)
+  openPhone(logo)
  }
  $('#junior').addEventListener('click',()=>{requested=false})
- $('#adult').addEventListener('click',()=>{if(requested&&$('#creatorStory').open)openPhone(true);requested=false})
+ $('#adult').addEventListener('click',()=>{if(requested&&$('#creatorStory').open)openPhone(logo);requested=false})
  $('#phoneClose').onclick=closePhone
  phone.oncancel=e=>{e.preventDefault();e.stopPropagation();closePhone()}
  $('#smash').onclick=()=>{
