@@ -1,10 +1,10 @@
 import {condition,repair,summary} from './impact.js'
 const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
- frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
+ frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
 const parts=['frontBar','steerDeg','diffLock','camber','rearCamber','counter','turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
 const cache=new Map()
-const ranges={frontGrip:[80,150],spring:[-2,2],pressure:[1.5,4.5],height:[-5,2],frontBar:[1.5,3.5],steerDeg:[35,70],diffLock:[0,100],camber:[0,10],rearCamber:[0,10],counter:[0,100]}
+const ranges={frontGrip:[80,150],spring:[-2,2],pressure:[1.5,4.5],height:[-5,2],frontBar:[1.5,3.5],steerDeg:[35,70],diffLock:[0,100],camber:[0,10],rearCamber:[0,10],counter:[0,100],handPower:[10,100]}
 function decode(data){
  const s={...stock}
  for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
@@ -23,7 +23,8 @@ export function settings(id){
  }
  return cache.get(id)
 }
-export const modified=s=>parts.some(k=>s[k]!==stock[k])
+const chassisTuned=s=>parts.some(k=>s[k]!==stock[k])
+export const modified=s=>chassisTuned(s)||(s.handPower??60)!==stock.handPower
 export function spec(s,base,build){
  const mass=base.mass+(s.v8?52:0)+(s.turbo?17:0)-(s.light?110:0)
  const factor=(s.v8?1.26:1)*(s.turbo?1.32:1)
@@ -61,7 +62,7 @@ export function repaired(c){
  c.water=82+((c.water??82)-82)*.65;c.fault=null
 }
 export function dynamics(c,s,base,build){
- if(!modified(s)&&!s.wear)return [base,build]
+ if(!chassisTuned(s)&&!s.wear)return [base,build]
  const {mass}=spec(s,base,build)
  const power=(s.v8?1.26:1)*(s.turbo?1+.32*c.boost:1)*(c.water>115?.69:1)
  const grip=(1-(s.pressure-2.2)*.105-s.spring*.018)*(c.wear===1?.43:1-(c.wear||0)*.13-Math.max(0,(c.temp||0)-105)*.0015)
@@ -112,6 +113,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  <div class="ccSlots"><select aria-label="Zestaw dla tego auta" id="ccSlot"><option value="1">Zestaw 1</option><option value="2">Zestaw 2</option><option value="3">Zestaw 3</option></select><button type="button" id="ccLoad">Wczytaj</button><button type="button" id="ccSave">Zapisz</button></div>
  <small id="ccInfo" role="status"></small>
  <section>
+ ${slider('handPower','Siła ręcznego',10,100,5,'%')}
  ${slider('counter','Siła kontry',0,100,1,'%')}
  ${slider('steerDeg','Kąt skrętu',35,70,1,'°')}
  ${slider('diffLock','Blokada dyfra',0,100,1,'%')}

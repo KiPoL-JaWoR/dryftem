@@ -1,6 +1,6 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=mid21'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=hb1'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -22,6 +22,7 @@ export const tunes=[
 export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1,id=0,real=false,clutch=false){
  throttle=Number(throttle)||0; braking=Number(braking)||0
  const s=c.setup??=settings(id)
+ const pressure=hand?(s.handPower??60)/100:0
  thermal(c,s,h,throttle&&!braking&&!c.reverse)
  const [tune,build]=dynamics(c,s,tunes[id],builds[id]),{mass,inertia}=tune
  const a=1.28,b=1.42,L=a+b,g=9.81
@@ -35,9 +36,9 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   if(real)c.tyres=null
   c.wheelV=c.rpm=c.gear=undefined
   const stop=hand||throttle
-  const accel=stop?-(dry?7:4):braking?braking*(dry?3.2:2.1):-2.4
+  const accel=stop?-(2.4+(dry?4.6:1.6)*(throttle?1:pressure)):braking?braking*(dry?3.2:2.1):-2.4
   c.speed=limit(c.speed+accel*h,0,5)
-  c.lock=mix(c.lock,hand?1:0,20,h)
+  c.lock=mix(c.lock,pressure,20,h)
   c.steering=mix(c.steering,input*.56,9,h)
   // Low-speed bicycle model with signed wheel travel.
   const curvature=Math.tan(c.steering)/L
@@ -48,11 +49,11 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   updateWheels(c,h,L,a)
   return
  }
- if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,build,clutch)
+ if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,build,clutch,pressure)
  let v=c.speed,beta=c.slip,r=c.yaw
  c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:dry&&gripScale>.6?12.5:9,h)
  c.brake=mix(c.brake,braking,12,h)
- c.lock=mix(c.lock,hand?1:0,hand?(s.hydro?65:23):10,h)
+ c.lock=mix(c.lock,pressure,hand?(s.hydro?65:23):10,h)
  // Store engine energy only while the driver holds the clutch under power.
  c.kick=max(0,(c.kick||0)-h)
  if(clutch){c.wind=min(1,(c.wind||0)+h*throttle*5);c.kick=0}

@@ -79,7 +79,7 @@ function contact(t, vx, vy, load, mu, drive, brake, locked, h) {
   t.omega = locked ? 0 : sign(free) * max(0, abs(free) - (brake * h) / J)
 }
 
-function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, build, open) {
+function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, build, open, pressure) {
   const { mass: m, inertia, rack, grip } = tune,
     { base: L, front, lag, hp } = build
   const a = L * (1 - front),
@@ -91,8 +91,8 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     w = -v * sin(beta)
   c.gas = follow(c.gas, brake ? 0 : Number(throttle), throttle && !brake ? lag * 1.55 : dry && scale>.6 ? 17.5 : 14, h)
   c.brake = follow(c.brake, Number(brake), 15, h)
-  c.hydroPulse = hand && !c.lock && c.setup?.hydro ? .17 : max(0,(c.hydroPulse||0)-h)
-  c.lock = hand ? 1 : 0
+  c.hydroPulse = hand && !c.lock && c.setup?.hydro ? .17 * pressure : max(0,(c.hydroPulse||0)-h)
+  c.lock = pressure
   // Restrict power only for straight launches with assistance. A clutch kick
   // or handbrake entry gives the driver a short override.
   c.override = open || hand ? 0.65 : max(0, (c.override || 0) - h)
@@ -160,8 +160,9 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       load,
       mu,
       drive,
-      c.brake * (frontWheel ? 2050 : 1280),
-      hand && !frontWheel,
+      // Partial pulls apply brake torque. Only full travel forces an instant lock.
+      c.brake * (frontWheel ? 2050 : 1280) + (frontWheel ? 0 : pressure * 1450),
+      pressure >= 1 && !frontWheel,
       h,
     )
     if (frontWheel) t.fy *= frontLateralGrip(c.setup)*(1-.16*coast)
@@ -203,9 +204,9 @@ export const frontLateralGrip = setup => {
  const tilt=setup?.camber||0
  return (setup?.frontGrip ?? 120)/100*(1-((setup?.frontBar??2.2)-2.2)*.10)*(1+.018*tilt-.0027*tilt*tilt)
 }
-export function simulate(c, h, input, gas, brake, hand, assist, dry, scale, tune, build, clutch) {
+export function simulate(c, h, input, gas, brake, hand, assist, dry, scale, tune, build, clutch, pressure = hand ? (c.setup?.handPower ?? 60)/100 : 0) {
   if (!c.tyres) initialise(c)
   const steps = max(1, Math.ceil(h * 960))
   for (let i = 0; i < steps; i++)
-    tick(c, h / steps, input, gas, brake, hand, assist, dry, scale, tune, build, clutch)
+    tick(c, h / steps, input, gas, brake, hand, assist, dry, scale, tune, build, clutch, pressure)
 }
