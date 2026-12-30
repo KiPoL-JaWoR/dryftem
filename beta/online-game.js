@@ -6,7 +6,7 @@ import {online} from './duo.js?v=c3bfed823f'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
-import {replay} from './replay.js?v=b92106d7b5'
+import {replay} from './replay.js?v=a0e7bdd683'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
@@ -818,6 +818,7 @@ function step(dt){
  const clutch=!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
+ car.replayGrip=groundGrip
  car.padAssist=gp.strength
  car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
  car.turnInput=input
@@ -924,7 +925,7 @@ let parity=0,shotSize='',takeBrake=null
 const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio)
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
- cinema.sample({X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+ cinema.sample({grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
   sim:realistic?'Pro':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
@@ -956,7 +957,8 @@ function drawTake(ctx,p,place,frames,i){
  const v3=new T.Vector3()
  for(let n=i-4;n>=0&&n>i-85;n-=4){
   const q=frames[n],age=p.time-q.time
-  if(!q.smoke)continue
+  if(q.segment!==p.segment)break
+  if(!q.smoke||p.closeUp)continue
   for(const side of [-.8,.8]){
    v3.set(q.X+side*cos(q.yaw)-1.4*sin(q.yaw)+age*.7,.29+age*.64,q.Z+side*sin(q.yaw)+1.4*cos(q.yaw)).project(camera)
    if(v3.z<0||v3.z>=1||abs(v3.x)>2||abs(v3.y)>2)continue

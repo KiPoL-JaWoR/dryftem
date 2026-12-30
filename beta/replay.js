@@ -1,9 +1,11 @@
+import {orbitControls,followPath,picks,montage,telemetry} from './replayPro.js?v=5542c62ee0'
 const $=id=>document.getElementById(id)
 const turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a))
 export function interpolate(a,b,time){
+ if(a.segment!==b.segment)return {...(time>=b.time?b:a)}
  const k=b.time===a.time?0:(time-a.time)/(b.time-a.time),p={...a,time}
  for(const key of ['X','Z','speed','steering','slip','z','x'])p[key]+=k*(b[key]-a[key])
- for(const key of ['yaw','bearing'])p[key]=turn(a[key],b[key],k)
+ for(const key of ['yaw','bearing','flight'])p[key]=turn(a[key],b[key],k)
  p.roll=a.roll.map((r,i)=>turn(r,b.roll[i],k))
  p.wheelAngles=a.wheelAngles.map((r,i)=>r+k*(b.wheelAngles[i]-r))
  return p
@@ -13,37 +15,51 @@ export function tripods(frames){
  const stations=[]
  let length=0,last=frames[0]
  for(const p of frames){
-  length+=Math.hypot(p.X-last.X,p.Z-last.Z)
+  if(p.segment!==last.segment)length=32
+  else length+=Math.hypot(p.X-last.X,p.Z-last.Z)
   last=p
   if(!stations.length||length>=32){
    const side=stations.length%2?-11:11
-   stations.push({X:p.X+side*Math.cos(p.bearing),Z:p.Z+side*Math.sin(p.bearing),time:p.time})
+   stations.push({X:p.X+side*Math.cos(p.bearing),Z:p.Z+side*Math.sin(p.bearing),time:p.time,segment:p.segment})
    length=0
   }
   p.station=stations.length-1
   p.distance=length
  }
- for(const p of frames)if(p.distance>16&&stations[p.station+1])p.station++
+ for(const p of frames)if(p.distance>16&&stations[p.station+1]&&stations[p.station+1].segment===p.segment)p.station++
  return stations
 }
-export function cameraShot(cam,p,stations,view,vertical){
+export function cameraShot(cam,p,stations,view,vertical,orbit){
  let x=p.X,y=.64,z=p.Z
  cam.rotation.order='YXZ'
- if(view==='track'){
+ if(view==='free'){
+  const a=orbit.az-p.yaw,c=Math.cos(a),s=Math.sin(a),d=orbit.r*Math.cos(orbit.el)
+  x+=orbit.pan*c;z-=orbit.pan*s;y+=orbit.lift
+  cam.position.set(x+s*d,Math.max(.16,y+orbit.r*Math.sin(orbit.el)),z+c*d)
+  cam.fov=vertical?74:48
+ }else if(view==='fpv'){
+  const a=p.flight,c=Math.cos(a),s=Math.sin(a),d=(vertical?8:6)+Math.min(3,p.speed*.09)
+  cam.position.set(x-d*s+1.25*c,2.1+Math.min(p.speed*.055,2),z+d*c+1.25*s)
+  x+=s*1.6;z-=c*1.6
+  cam.fov=vertical?69:49
+ }else if(view==='wheel'||view==='front'){
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),r=view==='front'?-1.33:1.37
+  x-=.8*c+r*s;z+=r*c-.8*s;y=.36
+  const side=vertical?1.54:1.1,back=view==='front'?-.18:.66
+  cam.position.set(x-side*c-back*s,.56,z+back*c-side*s)
+  cam.fov=vertical?63:48
+ }else if(view==='track'){
   const s=stations[p.station]
   cam.position.set(s.X,2.2,s.Z)
   cam.fov=360/Math.PI*Math.atan((vertical?5.8:2.7)/Math.hypot(x-s.X,z-s.Z,1.56))
  }else{
-  const wheel=view==='wheel',a=wheel?p.yaw:p.bearing
-  const side=wheel?-1.57:4,back=wheel?2.75:7.6,c=Math.cos(a),s=Math.sin(a)
-  cam.position.set(x+side*c-back*s,wheel?.49:9,z+side*s+back*c)
-  if(wheel){
-   x-=.66*c+1.05*s;z+=1.05*c-.66*s;y=.47
-   cam.fov=vertical?89:57
-  }else cam.fov=vertical?62:42
+  const c=Math.cos(p.bearing),s=Math.sin(p.bearing)
+  cam.position.set(x+4*c-7.6*s,9,z+4*s+7.6*c)
+  cam.fov=vertical?62:42
  }
  cam.aspect=vertical?9/16:16/9
  cam.lookAt(x,y,z)
+ if(view==="fpv")cam.rotateZ(p.bank)
  cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
 }
@@ -53,6 +69,28 @@ export function replay(draw,restore,audio){
  let frames=[],stations=[],time=0,start=0,end=0,cursor=0,playing=false,vertical=false,view='drone',job=null,dirty=true
  let clip=null,source=null,baseTime=0,baseCursor=0,rate=1,waiting=0
  const diag=$('rpDiag'),box=$('rpData'),jump=$('rpJump'),read=$('rpRead')
+ const orbit=orbitControls(canvas,()=>dirty=true)
+ const shots=$('rpShot'),highlights=$('rpBest'),hud=$('rpHud')
+ let raw=null,originalClip=null,cuts=[],edited=false,overlay=false
+ function switchView(){
+  view=shots.value;dirty=true
+  canvas.style.pointerEvents=view==='free'?'auto':'none'
+  canvas.style.cursor=view==='free'?'grab':'auto'
+  if(!job)note.textContent=view==='free'?'Przeciągnij · Zsuń palce · Podwójne stuknięcie resetuje':edited?'Montaż · '+cuts.length+(cuts.length===1?' ujęcie':' ujęcia'):clip?'Dźwięk z przejazdu':'Brak dźwięku z jazdy'
+ }
+ shots.onchange=switchView
+ hud.onclick=()=>{overlay=!overlay;hud.setAttribute('aria-pressed',String(overlay));dirty=true}
+ highlights.onclick=()=>{
+  if(!cuts.length){note.textContent='Za mało driftu · utrzymaj poślizg przez co najmniej pół sekundy';return}
+  run(false);edited=!edited
+  if(edited){
+   const edit=montage(raw,originalClip,audio?.ctx,cuts)
+   frames=edit.frames;clip=edit.sound
+  }else{frames=raw;clip=originalClip}
+  if(edited)shots.value="auto"
+  setupTimeline()
+  run(true)
+ }
  let events=[]
  function diagnose(p){
   const prev=frames.at(-1)
@@ -81,6 +119,7 @@ export function replay(draw,restore,audio){
   let drive=0,road=0,controls=0,reason='',reset=false
   for(let j=Math.max(1,i-14);j<=i;j++){
    const q=frames[j]
+   if(q.segment!==p.segment||frames[j-1].segment!==q.segment)continue
    drive+=q.driveLoss;road+=q.roadLoss;controls|=q.controls
    reason=q.impact||reason;reset||=q.resetCar
   }
@@ -114,7 +153,7 @@ export function replay(draw,restore,audio){
   node.start(baseTime,cursor-start)
   source=node;waiting=0
  }
- const buttons=[...panel.querySelectorAll('[data-shot]')]
+
  function reset(){
   silence();clip=null;audio?.reset()
   frames=[];time=0;cursor=0
@@ -139,36 +178,38 @@ export function replay(draw,restore,audio){
  }
  function open(){
   if(frames.length<2)return
+  raw=frames;cuts=picks(raw);edited=false
+  originalClip=clip=audio?.snapshot(raw[0].time,raw.at(-1).time)
+  setupTimeline();panel.showModal();run(true)
+ }
+ function setupTimeline(){
+  highlights.setAttribute('aria-pressed',String(edited))
+  highlights.textContent=edited?'Cały przejazd':'Auto-montaż'
+  followPath(frames)
   events=frames.filter(p=>p.mark)
   jump.disabled=!events.length
   jump.textContent=events.length?'Zdarzenia ('+events.length+') ›':'Brak zdarzeń'
   stations=tripods(frames)
   start=frames[0].time;end=frames.at(-1).time
   seek.max=end-start
-  clip=audio?.snapshot(start,end)
-  position(start);panel.showModal();run(true)
-  note.textContent=clip?'Dźwięk z przejazdu':'Brak dźwięku z jazdy · eksport bez audio'
+  position(start);switchView()
  }
  $('rpOpen').onclick=$('rpFinish').onclick=open
  $('rpClose').onclick=()=>panel.close()
  panel.onclose=()=>{
-  run(false);stop(true);clip=null;clearLink();restore()
+  run(false);stop(true);frames=raw||frames;raw=originalClip=clip=null;edited=false;clearLink();restore()
  }
  function clearLink(){
   if(link.href)URL.revokeObjectURL(link.href)
   link.removeAttribute('href');link.hidden=true
- }
- for(const btn of buttons)btn.onclick=()=>{
-  view=btn.dataset.shot
-  for(const b of buttons)b.setAttribute('aria-pressed',String(b===btn))
-  dirty=true
  }
  speed.onchange=listen
  play.onclick=()=>{if(cursor>=end)position(start);run(!playing)}
  seek.oninput=()=>{run(false);position(start+Number(seek.value))}
  function format(on){
   vertical=on
-  portrait.setAttribute('aria-pressed',String(on))
+  portrait.textContent=on?'9:16':'16:9'
+  save.textContent='Nagraj '+portrait.textContent
   canvas.width=on?720:1280;canvas.height=on?1280:720;dirty=true
  }
  portrait.onclick=()=>format(!vertical)
@@ -176,7 +217,8 @@ export function replay(draw,restore,audio){
   const i=Math.max(0,Math.min(frames.length-2,Math.floor((cursor-start)*60)))
   if(!box.hidden)report(Math.min(frames.length-1,Math.round((cursor-start)*60)))
   const p=interpolate(frames[i],frames[i+1],cursor)
-  draw(ctx,p,cam=>cameraShot(cam,p,stations,view,vertical),frames,i)
+  p.closeUp=view==='front'||view==='wheel'
+  draw(ctx,p,cam=>cameraShot(cam,p,stations,view==="auto"?(p.shot||"drone"):view,vertical,orbit),frames,i)
   const w=canvas.width,h=canvas.height
   const fade=ctx.createLinearGradient(0,0,0,h)
   fade.addColorStop(0,'#030913af');fade.addColorStop(.21,'#03091300')
@@ -188,12 +230,13 @@ export function replay(draw,restore,audio){
   ctx.fillStyle='#ffba43';ctx.fillRect(42,h-94,6,56)
   ctx.font='italic bold 34px Arial';ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' KM/H',63,h-68)
   ctx.fillStyle='white';ctx.font='bold 20px Arial';ctx.fillText(p.car,63,h-38,w-100)
+  if(overlay)telemetry(ctx,p)
   dirty=false
  }
  function lock(on){
-  for(const b of [portrait,play,speed,seek])b.disabled=on
+  for(const b of [portrait,play,speed,seek,highlights])b.disabled=on
   jump.disabled=on||!events.length
-  save.textContent=on?'■ Zakończ':'Nagraj 9:16'
+  save.textContent=on?'■ Zakończ':'Nagraj '+portrait.textContent
  }
  function stop(discard=false){
   if(!job)return
@@ -211,7 +254,7 @@ export function replay(draw,restore,audio){
   let stream
   try{
    if(!canvas.captureStream||!window.MediaRecorder)throw Error()
-   format(true);position(start);paint()
+   position(start);paint()
    stream=canvas.captureStream(30)
    let sink=null
    if(clip){
@@ -246,7 +289,7 @@ export function replay(draw,restore,audio){
     link.download='DRYFTEM-'+Date.now()+'.'+ext
     link.href=URL.createObjectURL(new Blob(chunks,{type:mimeType.split(';')[0]}))
     link.textContent='Pobierz '+ext.toUpperCase();link.hidden=false
-    note.textContent='720 × 1280 · '+(sink?'z dźwiękiem':'bez audio')
+    note.textContent=canvas.width+' × '+canvas.height+' · '+(sink?'z dźwiękiem':'bez audio')
    }
    lock(true);run(true);dirty=true
    note.textContent=sink?'● Nagrywanie z dźwiękiem':'● Nagrywanie bez audio'
