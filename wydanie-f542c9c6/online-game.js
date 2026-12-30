@@ -5,7 +5,7 @@ import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=d3e925846e'
-import {online} from './duo.js?v=z1'
+import {online} from './duo.js?v=j1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -21,8 +21,9 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {zoneJudge} from './zones.js?v=z1'
-import {clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=z1"
+import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
+import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
+import {judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=j1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -42,15 +43,94 @@ function earned(id){
  try{return id<9||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=(id===9?6:9)}catch{return id<9}
 }
 let duo,clipRound,noticeTimer,lastClip=-10,lastKind=''
+let card=newCard(),roundKey='',lastReadout='',juryStarted=false,passTime=0,wide=0,weak=0,held=0,flips=0
+let lastSign=0,lastTurn=-9,lastRemark=-9,priorZone=-1,previousSlip=0,shallow=0
+const juryHUD=$('#juryLive')
+function beginJudging(key=''){
+ card=newCard();roundKey=key;passTime=wide=weak=held=flips=shallow=0
+ lastSign=previousSlip=0;lastTurn=lastRemark=-9;priorZone=-1;juryStarted=false
+}
+function judgeClip(event){
+ lineHit(card,event.id,event.kind)
+ if(event.kind==='flag')judgeCall(3)
+ else{
+  // Give the rear bumper a moment to reach the flag before choosing the call.
+  const current=card
+  setTimeout(()=>{
+   if(current===card&&mode===1&&!(card.flags&(1<<event.id))&&!duo?.celebrating)judgeCall(event.id%2?1:2)
+  },760)
+ }
+}
+function verdictCall(s){
+ const category=[s.line/100,s.angle/50,s.style/50]
+ const best=Math.max(...category),i=category.indexOf(best)
+ return best>=.62?[6,14,22][i]:[7,15,23][category.indexOf(Math.min(...category))]
+}
+function judgeFrame(dt){
+ if(!trackMode||chasing()||race.value==='donuts'){juryHUD.hidden=true;return}
+ juryHUD.hidden=false
+ const contest=duo?.contest
+ const key=contest?.id||''
+ if(key!==roundKey)beginJudging(key)
+ const c=carState,live=!contest||!!duo.round,eligible=!lot&&!c.sandMask&&!c.fault
+ if(live){
+  passTime+=dt
+  const drifting=eligible&&c.drifting
+  const changes=card.changes,spins=card.spins,deg=Math.abs(c.slip)*180/Math.PI
+  if(eligible)judgeDrive(card,dt,v,c.slip,drifting,c.reverse)
+  else judgeDrive(card,dt,0,0,false,false)
+  let call=-1
+  if(!juryStarted&&passTime>.35){juryStarted=true;call=0}
+  if(drifting){
+   const side=Math.sign(c.slip)
+   if(lastSign&&lastSign!==side){flips=passTime-lastTurn<.8?flips+1:1;lastTurn=passTime}
+   lastSign=side
+   held=deg>=34&&deg<=53?held+dt:0
+   weak=deg<20?weak+dt:0
+   wide=deg>55?wide+dt:0
+   shallow=Math.abs(x)<1.45?shallow+dt:0
+   const pos=(z%lapLength+lapLength)%lapLength
+   const turn=driftZones[lapLength].findIndex(q=>!!q.branch===short&&pos>=q.s&&pos<q.s+6)
+   if(changes<card.changes)call=16
+   else if(flips>=3){call=19;flips=0}
+   else if(wide>.38)call=11
+   else if(duo?.tandem>=3)call=21
+   else if(held>2.6)call=12
+   else if(turn>=0&&turn!==priorZone&&shallow>.4){priorZone=turn;call=turn%2?4:5}
+   else if(held>1)call=deg>42?9:8
+   else if(weak>1.3)call=10
+   else if(card.streak>56&&v>16)call=17
+   else if(card.streak>32&&card.changes>0)call=20
+  }else{
+   if(card.spins>spins)call=18
+   else if(eligible&&previousSlip>.3&&deg<10&&v>10&&card.streak>18)call=13
+   held=wide=weak=shallow=0
+  }
+  previousSlip=Math.abs(c.slip)
+  if(call>=0&&(call!==lastRemark||passTime-lastCallTime>20)){
+   if(judgeCall(call)){lastRemark=call;lastCallTime=passTime}
+  }
+ }
+ const s=contest?.mark||marks(card)
+ const current=s.total+' · '+s.line+' · '+s.angle+' · '+s.style
+ if(current!==lastReadout){
+  lastReadout=current
+  $('#juryTotal').textContent=s.total
+  for(const k of ['line','angle','style'])$('#juryLive .'+k).textContent=s[k]
+ }
+}
+let lastCallTime=-30
+
 const judge=zoneJudge((event,value)=>{
  const flag=event.kind==='flag'
  points+=value
+ judgeClip(event)
  duo?.clip(event,value)
  if(flag)stage.tapFlag(event.id,t)
  clipSound(flag)
  const label=$('#zoneNotice'),combo=t-lastClip<1.6&&lastKind!==event.kind
  label.hidden=false
- label.textContent=combo?'ZONA + FLAGA  +750':(flag?'⚑ FLAGA':'ZONA · 2 KOŁA')+'  +'+value
+ label.textContent=event.id>=12?'DŁUGA ZONA · SEKTOR '+(event.part+1)+'  +'+value:combo?'ZONA + FLAGA  +750':(flag?'⚑ FLAGA':'ZONA · 2 KOŁA')+'  +'+value
  label.classList.toggle('gold',flag)
  lastClip=t;lastKind=event.kind
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>label.hidden=true,1550)
@@ -728,7 +808,7 @@ function describe(){
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
- judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
+ beginJudging();judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
  crash.reset()
  short=checkpoint=false;base=shift=shortLaps=trail.length=0
  lot=null;untimed=false;lotDistance=0
@@ -758,6 +838,12 @@ function finish(msg){
  finishRank()
  state(4)
  $('#finish').hidden=false
+ const box=$('#juryFinish'),scores=marks(card)
+ box.hidden=!trackMode||chasing()||race.value==='donuts'
+ if(!box.hidden){
+  box.textContent='LINIA '+scores.line+'   ·   KĄT '+scores.angle+'   ·   STYL '+scores.style+'   /   JURY '+scores.total+' z 200'
+  judgeCall(verdictCall(scores),true)
+ }
  $('#result').textContent=msg
  $('#summary').textContent=runtime.toFixed(1)+' s   /   '+Math.floor(points)+' pkt   /   '+turnSum+' × 360°'
 }
@@ -994,6 +1080,16 @@ function step(dt){
    if(untimed){
     shift+=lapLength;z-=lapLength;untimed=false;lapTime=lastLap=0
    }else{
+   if(race.value==='free'&&!duo?.contest){
+    const s=marks(card)
+    if(card.meters>5){
+     judgeCall(verdictCall(s),true)
+     $('#zoneNotice').textContent='JURY  '+s.total+' / 200'
+     $('#zoneNotice').hidden=false
+     clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#zoneNotice').hidden=true,3500)
+    }
+    beginJudging()
+   }
    laps++
    const over=dt*(z%lapLength)/(z-oldZ)
    lastLap=lapTime-over;lapTime=over
@@ -1055,13 +1151,13 @@ function step(dt){
  car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
- if(!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6
+ if(!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6*(trackMode?pace(v,slip):1)
  car.off=off
- if(mode===1&&trackMode&&!short&&!lot&&!pit.active&&!car.fault&&car.drifting&&!car.sandMask){
+ if(mode===1&&trackMode&&!lot&&!pit.active&&!car.fault&&car.drifting&&!car.sandMask){
   const round=duo?.round
   if(round&&round!==clipRound){judge.reset();clipRound=round}
   const [X,,Z,yaw]=lane(z,x)
-  judge.check(lapLength,z,[X,Z,yaw+angle,v,car.slip],activeCar,performance.now())
+  judge.check(lapLength,z,[X,Z,yaw+angle,v,car.slip],activeCar,performance.now(),short)
  }else judge.breakRun()
 }
 function showTelemetry(){
@@ -1196,6 +1292,7 @@ function loop(now){
   while(accumulator>=h){accumulator-=h;step(h);if(crash.real&&carState.crash?.dead){stopWreck();requestAnimationFrame(loop);return}if(carState.fault){stopForService();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose()}
   gamepad.feedback(carState)
   cinema.sync()
+  judgeFrame(dt)
   driveFrame(dt)
   if(duo.active){
    const [X,,Z,yaw]=lot||lane(z,x),c=wheelView(carState,realistic)

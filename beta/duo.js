@@ -1,4 +1,5 @@
-import {makeDual} from './dual.js?v=z1'
+import {pace} from './zones.js?v=j1'
+import {makeDual} from './dual.js?v=j1'
 import {partnerWheels} from './countersteer.js?v=622023ac16'
 import {makeCB} from './cb.js?v=3381324fd0'
 import {garage,models} from './coupe.js'
@@ -20,7 +21,7 @@ function applyAppearance(target,look){
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export function driftRate(p){
  if(!p[6]||p[12]||p[9]||p[3]<3||Math.abs(p[5])<.08)return 0
- return Math.min(60,p[3])*Math.min(1.3,Math.abs(p[5]))*10
+ return Math.min(60,p[3])*Math.min(1.3,Math.abs(p[5]))*10*pace(p[3],p[5])
 }
 export function bonus(a,b,d){
  if(!a[6]||!b[6]||a[12]||b[12]||d>10||d<1.6||Math.abs(wrap(a[2]-b[2]))>.85)return 0
@@ -308,6 +309,8 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   const speed=other[3]*(other[9]?-1:1),a=other[2]-other[5]
   return {x:pose[0],z:pose[2],yaw:pose[3],vx:Math.sin(a)*speed,vz:-Math.cos(a)*speed,pulse:(Math.floor(other[10]/2)-1)>>8}
  },padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},
+ get contest(){return cup.contest},
+ get tandem(){return mult},
  get code(){return room?.code},
  get round(){return cup.running},
  clip(event,value){

@@ -63,6 +63,76 @@ function loadDriver(){
  }
  return recording
 }
+// Judge calls use a separate bus so ducking the race mix never mutes the judge.
+let juryBuffer,jurySource,juryPreview=false,juryToken=0,juryNext=0,cbActive=false,podiumActive=false
+const jurySwitch=$('#juryOn'),juryLevel=$('#juryLevel'),juryDemo=$('#juryDemo')
+jurySwitch.checked=pref('juryVoice')
+try{juryLevel.value=localStorage.beta_juryLevel||90}catch{}
+const juryVolume=()=>Number(juryLevel.value)/100
+let juryGain,previewIndexJ=0
+function mixSpeech(){
+ if(driveMix)ramp(driveMix.gain,cbActive||podiumActive ? .24 : jurySource ? .30 : 1,.06)
+ if(juryGain)ramp(juryGain.gain,cbActive?0:juryVolume(),.035)
+}
+function endJudge(){
+ juryToken++
+ if(jurySource){jurySource.onended=null;jurySource.stop();jurySource.disconnect();jurySource=null}
+ juryPreview=false
+ mixSpeech()
+}
+function preloadJury(){
+ if(!ac)return
+ return juryBuffer??=fetch('./jury.mp3?v=1').then(r=>{
+  if(!r.ok)throw Error('jury')
+  return r.arrayBuffer()
+ }).then(b=>ac.decodeAudioData(b)).catch(()=>{juryBuffer=null;return null})
+}
+export function judgeCall(index,force=false,preview=false){
+ if(!ac||!jurySwitch.checked||!juryVolume()||cbActive||podiumActive||document.hidden)return
+ if(!force&&(performance.now()<juryNext||talk||jurySource))return
+ if(force){endJudge();stopVoice()}
+ juryNext=performance.now()+1200
+ speakJudge(index,preview,++juryToken)
+ return true
+}
+async function speakJudge(index,preview,token){
+ const buffer=await preloadJury()
+ if(token!==juryToken||!jurySwitch.checked||cbActive||podiumActive||document.hidden||talk)return
+ if(!buffer||ac.state!=='running'){
+  if(preview)juryDemo.textContent='Sprawdź dźwięk'
+  return
+ }
+ juryGain??=ac.createGain()
+ if(!juryGain.linked){juryGain.connect(ac.destination);juryGain.linked=true}
+ const player=ac.createBufferSource()
+ player.buffer=buffer;player.connect(juryGain)
+ jurySource=player;juryPreview=preview
+ juryNext=performance.now()+7000
+ player.onended=()=>{
+  player.disconnect()
+  if(jurySource===player){jurySource=null;juryPreview=false;mixSpeech()}
+ }
+ mixSpeech()
+ player.start(0,index*4,3.98)
+}
+jurySwitch.onchange=()=>{
+ save('juryVoice',jurySwitch.checked)
+ if(!jurySwitch.checked)endJudge()
+}
+juryLevel.oninput=()=>{
+ try{localStorage.beta_juryLevel=juryLevel.value}catch{}
+ mixSpeech()
+}
+juryDemo.onclick=()=>{
+ startFX()
+ jurySwitch.checked=true;jurySwitch.onchange()
+ if(!juryVolume()){juryLevel.value=90;juryLevel.oninput()}
+ const seat=previewIndexJ++%3
+ juryDemo.textContent=['Linia ▶','Kąt ▶','Styl ▶'][seat]
+ judgeCall([1,8,16][seat],true,true)
+}
+$('#settings').addEventListener('close',()=>{if(juryPreview)endJudge();else juryToken++})
+
 function volume(){fm?.speech(!!talk)}
 function stopVoice(){
  const old=talk
@@ -73,6 +143,8 @@ function stopVoice(){
  }
 }
 async function shout(preview=false,cop=false){
+ if(preview)endJudge()
+ else if(jurySource)return
  stopVoice()
  const status=$('#setup').open?$('#line'):$('#voiceInfo')
  const mac=!cop&&pilot.value==='maciek'
@@ -204,7 +276,7 @@ function startFX(){
 function syncFX(){
  if(!playing||!fx){cut?.set(false);rival?.cut.set(false)}
  effects.setAttribute('aria-pressed',String(fx))
- if(playing&&(fx||voice))startFX()
+ if(playing&&(fx||voice||jurySwitch.checked))startFX()
  if(master)ramp(master.gain,playing&&fx?1:0,.012)
 }
 effects.onclick=()=>{fx=!fx;save('dryftemFX',fx);syncFX()}
@@ -221,6 +293,8 @@ export function soundState(mode){
  if(alarmGain)alarmGain.gain.value=0
  if(!mode){nextCall=3;elapsed=0}
  fm.state(mode);syncFX()
+ if(!playing){endJudge();juryNext=0}
+ else if(jurySwitch.checked)preloadJury()
  if(playing&&voice&&ac){if(newLines[pilot.value])loadPilot(pilot.value);else if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
 export function soundFrame(c,dt,dry,pursuit){
@@ -278,7 +352,9 @@ export function bang(c,lift){
 fm=makeDeck(songs,shuffle,()=>{startFX();return ac},clip,()=>driveMix)
 
 export function cbDuck(on){
- if(driveMix)driveMix.gain.setTargetAtTime(on?.24:1,ac.currentTime,on?.04:.22)
+ cbActive=on
+ if(on)endJudge()
+ mixSpeech()
 }
 
 // A second motor uses the partner's telemetry, never the microphone stream.
@@ -331,12 +407,13 @@ export function nearbyCar(car){
 
 let cupBuffer,cupSource,cupSequence=0
 export async function cupVoice(action,offset){
+ if(action==='judge'){podiumActive=false;judgeCall(offset,true);return}
  if(action!=='load'){
   cupSequence++
   cupSource?.stop();cupSource=null
  }
- if(action==='stop'){cbDuck(false);return}
- if(action==='play'){stopVoice();cbDuck(true)}
+ if(action==='stop'){podiumActive=false;endJudge();return}
+ if(action==='play'){stopVoice();podiumActive=true;endJudge()}
  if(!voice||!ac)return
  const seq=cupSequence
  try{

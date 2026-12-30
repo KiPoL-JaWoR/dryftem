@@ -21,6 +21,15 @@ export const driftZones={"720":[{"s":142,"side":-1,"line":[[-42.91986,22.83024,-
 {"s":673,"side":-1,"line":[[73.48424,-67.49685,-0.92499,-0.37999],[74.28467,-69.32952,-0.9058,-0.4237],[75.19349,-71.11058,-0.87218,-0.48919],[76.25944,-72.80172,-0.81343,-0.58167],[77.54019,-74.33507,-0.71047,-0.70373],[79.08617,-75.59743,-0.53894,-0.84235],[80.89775,-76.42873,-0.28707,-0.95791],[82.86208,-76.78534,-0.08381,-0.99648],[84.86051,-76.81871,0.03848,-0.99926]]},
 {"s":795,"side":-1,"line":[[190.65518,-75.26505,0.33002,-0.94397],[192.5197,-74.54247,0.39282,-0.91961],[194.32918,-73.69155,0.45892,-0.88848],[196.06683,-72.70247,0.53148,-0.84707],[197.70701,-71.55941,0.61331,-0.78984],[199.21001,-70.24186,0.70607,-0.70814],[200.51425,-68.73018,0.80767,-0.58964],[201.55691,-67.02442,0.89248,-0.45108],[202.32539,-65.1798,0.94698,-0.32131]]},
 {"s":896,"side":-1,"line":[[202.00588,19.40224,0.94621,0.32356],[201.24459,21.2502,0.89675,0.44255],[200.21991,22.96503,0.81179,0.58395],[198.92621,24.48758,0.71036,0.70384],[197.42642,25.80851,0.61173,0.79106],[195.77876,26.94045,0.52185,0.85303],[194.02608,27.90238,0.44159,0.89722],[192.1917,28.69624,0.32527,0.94562],[190.25083,29.16807,0.15565,0.98781]]}]}
+driftZones[920].push(...[{"s":338,"span":18,"branch":false,"side":-1,"line":[[-136.61766,19.94171,-0.16434,0.9864],[-138.57873,19.55084,-0.22875,0.97349],[-140.50558,19.01695,-0.30782,0.95144],[-142.37477,18.30803,-0.40414,0.9147],[-144.16295,17.41381,-0.4862,0.87385],[-145.86821,16.36985,-0.55662,0.83077],[-147.48272,15.19035,-0.62244,0.78267],[-148.99339,13.88061,-0.68743,0.72625],[-150.37863,12.4391,-0.75469,0.65608],[-151.61274,10.86629,-0.81549,0.57877],[-152.6938,9.18445,-0.86486,0.50201],[-153.61852,7.41183,-0.90668,0.42182],[-154.37609,5.56167,-0.94253,0.33412],[-154.94652,3.64637,-0.97229,0.23376],[-155.30293,1.67872,-0.99188,0.12719],[-155.46903,-0.31376,-0.99915,0.0412],[-155.47338,-2.31327,-0.99934,-0.03621],[-155.32369,-4.30715,-0.99343,-0.11443],[-155.00773,-6.28134,-0.97879,-0.20486]]},{"s":642,"span":30,"branch":true,"side":-1,"line":[[58.22835,-16.75133,0.04709,-0.99889],[60.21004,-16.49743,0.20477,-0.97881],[62.1294,-15.94182,0.34817,-0.93743],[63.94911,-15.1159,0.4749,-0.88004],[65.64205,-14.05364,0.58455,-0.81136],[67.18958,-12.78863,0.67783,-0.73521],[68.57998,-11.3524,0.75594,-0.65464],[69.80677,-9.77406,0.82025,-0.572],[70.86783,-8.07967,0.87219,-0.48916],[71.76427,-6.29259,0.91317,-0.40758],[72.49975,-4.43341,0.94455,-0.32837],[73.07988,-2.51995,0.96764,-0.25235],[73.51166,-0.56754,0.98365,-0.18008],[73.80292,1.41068,0.99372,-0.1119],[73.96207,3.40399,0.99885,-0.04797],[73.99728,5.4037,0.99991,0.0135],[73.90094,7.40095,0.99649,0.08376],[73.65867,9.38569,0.98722,0.15935],[73.2605,11.34512,0.9709,0.23948],[72.69862,13.26391,0.94647,0.3228],[71.96838,15.12509,0.91322,0.40747],[71.06938,16.91081,0.87105,0.49119],[70.00587,18.60371,0.82056,0.57156],[68.78684,20.18832,0.76301,0.64638],[67.42518,21.65223,0.70018,0.71396],[65.9365,22.98684,0.63405,0.77329],[64.33772,24.18748,0.5665,0.82406],[62.6458,25.25299,0.49916,0.86651],[60.87682,26.18506,0.43324,0.90128],[59.04527,26.98748,0.3696,0.92919],[57.16398,27.66533,0.30873,0.95115]]}])
+export function pace(speed,slip){
+ return 1+.35*Math.min(1,Math.max(0,(speed-16)/14))+.35*Math.min(1,Math.max(0,(Math.abs(slip)-.55)/.4))
+}
+export function clipValue({kind,id,trace}){
+ if(kind==='flag'||id<12)return zoneValues[kind]
+ const quality=trace.reduce((q,p)=>q+Math.min(1,p[3]/26)*Math.min(1,Math.abs(p[4])/.87),0)/trace.length
+ return 250+Math.round(250*quality)
+}
 export const zoneValues={zone:500,flag:250}
 export function flagPoint(zone){
  const [x,z,n,m]=zone.line[7]
@@ -42,7 +51,12 @@ function station(zone,x,z){
 }
 export function contact(zone,p,car){
  const [x,z,yaw,speed,slip]=p,c=Math.cos(yaw),s=Math.sin(yaw)
- const [,,nx,nz]=zone.line[4]
+ let nearest=4
+ if(zone.span){
+  let best=Infinity
+  zone.line.forEach(([a,b],i)=>{const d=(a-x)**2+(b-z)**2;if(d<best){best=d;nearest=i}})
+ }
+ const [,,nx,nz]=zone.line[nearest]
  if(speed<7||speed>75||Math.abs(slip)<.21||Math.abs(slip)>1.09||
     (Math.sin(yaw-slip)*nz+Math.cos(yaw-slip)*nx)*zone.side<.52)return null
  const ax=x-1.37*s,az=z+1.37*c
@@ -58,11 +72,12 @@ export function contact(zone,p,car){
 export function validClip(event,car,pose){
  const {id,kind,trace}=event||{},zone=driftZones[920][id]
  if(!Number.isInteger(id)||!zone||!['zone','flag'].includes(kind)||!Array.isArray(trace)||trace.length<2||trace.length>32)return false
+ if(zone.span&&(kind!=='zone'||!Number.isInteger(event.part)||event.part<0||event.part>=zone.span/6))return false
  let first,prev,last,hit
  for(const p of trace){
   if(!Array.isArray(p)||p.length!==5||!p.every(Number.isFinite))return false
   hit=contact(zone,p,car)
-  if(!hit)return false
+  if(!hit||zone.span&&Math.floor(hit.at/12)!==event.part)return false
   if(prev&&Math.hypot(p[0]-prev[0],p[1]-prev[1])>1.65)return false
   if(kind==='zone'&&(hit.at<0||hit.at<last-.08))return false
   if(kind==='flag'&&hit.nose)return false
@@ -81,28 +96,29 @@ export function zoneJudge(award){
  return {
  reset(){breakRun();locks.clear()},
  breakRun,
- check(length,position,p,car,now){
+ check(length,position,p,car,now,branch=false){
   const list=driftZones[length],s=(position%length+length)%length
   for(const [key,lock] of locks){
-   if(now-lock.time>18000&&Math.abs(s-lock.s)>30)locks.delete(key)
+   if(now-lock.time>18000&&Math.abs(s-lock.s)>42)locks.delete(key)
   }
-  const id=list.findIndex(z=>Math.abs(s-z.s)<14),zone=list[id]
+  const id=list.findIndex(z=>!!z.branch===branch&&Math.abs(s-z.s)<(z.span?z.span+1:9)),zone=list[id]
   if(zone!==active){breakRun();active=zone}
   if(!zone)return
   const hit=contact(zone,p,car)
   if(!hit){run=[];tail=[];return}
+  const part=zone.span?Math.floor(hit.at/12):0
   function credit(kind,trace){
-   const key=id+kind
+   const key=id+kind+part
    if(locks.has(key))return
    locks.set(key,{time:now,s:zone.s})
-   award({id,kind,trace},zoneValues[kind])
+   const event={id,kind,trace,part};award(event,clipValue(event))
   }
   if(hit.nose)front=true
-  if(!front&&hit.flag&&tail.length>=2)credit('flag',[...tail,p])
+  if(!zone.span&&!front&&hit.flag&&tail.length>=2)credit('flag',[...tail,p])
   append(tail,p)
   if(tail.length>5)tail.shift()
   if(hit.at<0){run=[];return}
-  if(!run.length||hit.at<last-.08){begin=hit.at;run=[]}
+  if(!run.length||hit.at<last-.08||(zone.span&&Math.floor(begin/12)!==part)){begin=hit.at;run=[]}
   last=hit.at
   append(run,p,hit.at-begin>=6)
   if(hit.at-begin>=6){

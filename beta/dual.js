@@ -35,22 +35,43 @@ export function makeDual(request,room,models,voice=()=>{}){
  function podium(){
   const pair=room().guest?[peer,room().me]:[room().me,peer]
   const tie=race.x===race.y
-  let order=pair.map((p,i)=>({...p,pts:i?race.y:race.x})).sort((a,b)=>b.pts-a.pts)
+  let order=pair.map((p,i)=>({...p,i,pts:i?race.y:race.x})).sort((a,b)=>b.pts-a.pts)
   close(list);panel.hidden=true
   by('cupTitle').textContent=tie?'REMIS • FELGA NA PÓŁ!':'ZŁOTA FELGA ASPAL-U'
   order.forEach((p,i)=>{
    by('cupP'+i).textContent=(tie?'= ':i?'2. ':'1. ')+p.nick+' · '+p.pts+' pkt'
   })
+  const table=by('cupJury')
+  table.replaceChildren()
+  if(race.jury){
+   for(const p of order){
+    const s=race.jury[p.i]
+    const row=document.createElement('div')
+    const who=document.createElement('strong')
+    who.textContent=p.nick
+    const points=document.createElement('b')
+    points.textContent='+'+s.total+' / 200'
+    const detail=document.createElement('small')
+    detail.textContent='LINIA '+s.line+'  ·  KĄT '+s.angle+'  ·  STYL '+s.style
+    row.append(who,points,detail);table.append(row)
+   }
+  }
   const say=i=>{
    const p=order[i],role=tie?2:i,who=p.pilot||'original',line=lines[who]
    by('cupQuote').textContent=pilots[line[0]]+' „'+line[1+role]+'”'
    pod.dataset.speaker=i
    voice('play',Object.keys(lines).indexOf(who)*15+role*5)
   }
-  by('cupQuote').textContent='Komisja liczy ślady gumy…'
+  by('cupQuote').textContent='Noty jury doliczone do wyniku.'
+  if(race.jury){
+   const s=race.jury[+room().guest]
+   const ratios=[s.line/100,s.angle/50,s.style/50]
+   const high=Math.max(...ratios)
+   voice('judge',high>=.62?[6,14,22][ratios.indexOf(high)]:[7,15,23][ratios.indexOf(Math.min(...ratios))])
+  }
   pod.dataset.speaker='';pod.classList.toggle('tie',tie)
   pod.showModal()
-  talk=setTimeout(()=>{say(0);talk=setTimeout(()=>say(1),5100)},1100)
+  talk=setTimeout(()=>{say(0);talk=setTimeout(()=>say(1),5100)},race.jury?4250:1100)
  }
  function draw(){
   if(!room())return
@@ -102,7 +123,10 @@ export function makeDual(request,room,models,voice=()=>{}){
  by('cupFinish').onclick=()=>act('finish')
  by('cupRestart').onclick=()=>act('restart')
  by('cupCancel').onclick=()=>act('cancel')
- return {receive,get running(){return race?.phase==='live'&&ready&&performance.now()>=time?race.id:null},get celebrating(){return pod.open},paint(){if(!flag.hidden)draw()},reset(){
+ return {receive,get contest(){
+  if(race?.phase!=='live')return null
+  return {id:race.id,mark:race.jury?.[+room().guest]||{line:0,angle:0,style:0,total:0}}
+ },get running(){return race?.phase==='live'&&ready&&performance.now()>=time?race.id:null},get celebrating(){return pod.open},paint(){if(!flag.hidden)draw()},reset(){
   clearTimeout(alarm);clearTimeout(again);close(list);close(pod);stop()
   last=0;race=peer=null;notice=seen='';ready=busy=false;bar.hidden=panel.hidden=flag.hidden=true
  }}

@@ -1,4 +1,4 @@
-import {driftZones,flagPoint} from './zones.js?v=z1'
+import {driftZones,flagPoint} from './zones.js?v=j1'
 import {arena,prop} from './obstacles.js'
 import {box,pole} from './impact.js'
 import {forest} from './src/visual/Forest.js'
@@ -138,7 +138,8 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
   c.beginPath()
   for(const [a,b,n,m] of zone.line)c.lineTo(...plot(a+3.4*n,b+3.4*m))
   c.strokeStyle='#003e42';c.lineWidth=7;c.stroke()
-  c.strokeStyle='#35ffc5';c.lineWidth=4;c.stroke()
+  c.strokeStyle=zone.span?'#ff365a':'#35ffc5';c.lineWidth=4;c.stroke()
+  if(zone.span)continue
   c.beginPath();c.arc(...plot(...flagPoint(zone)),3.3,0,Math.PI*2);c.fillStyle='#ff8b16';c.fill()
  }
  let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
@@ -278,7 +279,8 @@ export function circuit(material){
  block(s,11.4*side,3.64,.2,.42,8.92,i%2?red:white)
  }
  // Short guard rails behind each flexible target, outside the 12 m road.
- for(const {s,side} of driftZones[lapLength]){
+ for(const {s,side,span} of driftZones[lapLength]){
+  if(span)continue
   const offset=side*7.15
   for(const u of [s+3,s+6,s+9])block(u,offset,0,.15,.79,.15,gray)
   for(const u of [s+4.5,s+7.5]){
@@ -319,17 +321,22 @@ export function circuit(material){
  const pins=[],paintStart=pos.length/3
  const mint=[.12,1,.67],gold=[1,.52,.025],ink=[.025,.04,.085],chalk=[.95,1,1]
  for(const zone of driftZones[lapLength]){
+  const end=zone.line.length-1,paint=zone.span?[1,.035,.115]:mint
   const point=(i,d,h=.026)=>{
    const [x,z,n,m]=zone.line[i]
    return [x+n*d,h,z+m*d]
   }
-  for(let i=0;i<8;i++){
-   for(const d of [1.55,5.04])quad(point(i,d),point(i,d+.16),point(i+1,d+.16),point(i+1,d),mint,2)
-   if(i%2===0)quad(point(i,4.35),point(i,4.8),point(i+1,4.25),point(i+1,3.8),mint,2)
+  for(let i=0;i<end;i++){
+   for(const d of [1.55,5.04])quad(point(i,d),point(i,d+.16),point(i+1,d+.16),point(i+1,d),paint,2)
+   if(i%2===0)quad(point(i,4.35),point(i,4.8),point(i+1,4.25),point(i+1,3.8),paint,2)
   }
-  for(const [i,j] of [[0,1],[8,7]]){
+  for(const [i,j] of [[0,1],[end,end-1]]){
    const edge=d=>point(i,d).map((v,k)=>v*.88+point(j,d)[k]*.12)
-   quad(point(i,1.55),point(i,5.2),edge(5.2),edge(1.55),mint,2)
+   quad(point(i,1.55),point(i,5.2),edge(5.2),edge(1.55),paint,2)
+  }
+  if(zone.span){
+   for(let i=6;i<end;i+=6)quad(point(i,1.55),point(i,5.2),point(i+1,5.2).map((v,k)=>v*.09+.91*point(i,5.2)[k]),point(i+1,1.55).map((v,k)=>v*.09+.91*point(i,1.55)[k]),paint,2)
+   continue
   }
   const [x,z]=flagPoint(zone),[,,nx,nz]=zone.line[7],index=pos.length/3,start=faces.length
   const flag=(u,h,t=0)=>[x+nx*u+nz*t,h,z+nz*u-nx*t]

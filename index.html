@@ -113,7 +113,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <h2 id="cupTitle"></h2>
 <div id="cupWheel">★</div>
 <div id="cupStage"><strong id="cupP0"></strong><strong id="cupP1"></strong></div>
-<p id="cupQuote" aria-live="polite"></p>
+<section id="cupJury"></section><p id="cupQuote" aria-live="polite"></p>
 <button id="cupReturn">Na tor</button> <button id="cupBoard">TOP 20 DUAL</button>
 </dialog>
 <dialog id="cupList" class="cupDialog"><button id="cupHide">Zamknij ×</button>
@@ -131,7 +131,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <label>Masz kod od znajomego?</label>
 <div class="duoRow"><input id="duoCode" aria-label="Kod pokoju" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button id="duoJoin">Dołącz</button></div>
 <p id="duoMessage" role="status"></p>
-<footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Prędkość i kąt driftu dają punkty. W swobodnym tandemie mnożnik rośnie do ×8. START DUAL rozpoczyna turniej z mnożnikiem ×1,5 za tandem. <b style="color:#53ffcf">ZONA +500</b> za 6 m driftu obiema tylnymi oponami w zielonej strefie. <b style="color:#ffbf40">⚑ +250</b> za muśnięcie flagi tylnym zderzakiem w poślizgu. Dotknij wyniku, by zakończyć, zrestartować lub anulować zawody. Menu otwiera pauzę. Tuning i opcje są dostępne bez opuszczania pokoju.<br><button id="cupTop">🏆 TOP 20 DUAL</button></footer>
+<footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Prędkość i kąt driftu dają punkty. W swobodnym tandemie mnożnik rośnie do ×8. START DUAL rozpoczyna turniej z mnożnikiem ×1,5 za tandem. <b style="color:#53ffcf">ZONA +500</b> za 6 m driftu obiema tylnymi oponami w zielonej strefie. <b style="color:#ffbf40">⚑ +250</b> za muśnięcie flagi tylnym zderzakiem w poślizgu. <b style="color:#ff7186">DŁUGA ZONA</b> na czerwonych łukach. Utrzymaj obie tylne opony w strefie przez 6 m w każdym sektorze. Za sektor dostaniesz 250–500 pkt zależnie od tempa i kąta. Na mecie DUAL jury dolicza do 200 pkt. Dotknij wyniku, by zakończyć, zrestartować lub anulować zawody. Menu otwiera pauzę. Tuning i opcje są dostępne bez opuszczania pokoju.<br><button id="cupTop">🏆 TOP 20 DUAL</button></footer>
 </dialog>
 <dialog id="ziomekPhone" aria-label="iPhone 15 Pro Max Ziomka">
 <div id="phoneBody"><div id="phoneScreen">
@@ -152,8 +152,8 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
  <button id="kipSecond" type="button" aria-haspopup="dialog" aria-controls="ziomekPhone" aria-label="KiPoL · Odtwórz film 2"><img src="./kipol-2.webp" alt="" width="90" height="90"><b>KiPoL</b><span>▶ FILM 2</span></button></footer>
 </dialog>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
-<div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="rpFinish" hidden>▶ POWTÓRKA PRO</button><button id="exitRace">MENU</button></div>
-<div id="hud"><output id="zoneNotice" role="status" hidden></output><button id="boost" title="Użycie mocy wyłącza ranking" hidden></button><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="condition"></div><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div>
+<div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><div id="juryFinish" hidden></div><button id="retry">JESZCZE RAZ</button><button id="rpFinish" hidden>▶ POWTÓRKA PRO</button><button id="exitRace">MENU</button></div>
+<div id="hud"><output id="zoneNotice" role="status" hidden></output><button id="boost" title="Użycie mocy wyłącza ranking" hidden></button><div id="pursuit" hidden><canvas width="420" height="114" id="mirror"></canvas><div id="distance"></div><div id="danger"></div></div><div id="challenge" hidden></div><small>Punkty driftu</small><br><strong id="score">0</strong><br><span id="km"></span><div id="condition"></div><div id="lap"><canvas width="600" height="154" id="minimap"></canvas><div id="clock"></div><div id="pb"></div><div id="juryLive" hidden>JURY <b id="juryTotal">0</b> / 200<div>Linia <b class="line">0</b> · Kąt <b class="angle">0</b> · Styl <b class="style">0</b></div></div>
 <div id="cbBar" hidden>
 <div id="cbName" hidden></div>
 <button id="cbToggle" aria-controls="cbPanel">CB RADIO</button>
@@ -257,6 +257,10 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <p id="carStats" style="font:12px Arial;color:#ffbe50">Wyłącz modele CCG, aby porównać je ze standardowymi (STD).</p><label class="choice">Przeciążenia G i ruch kamery w kabinie (PRO)<input id="loads" type="checkbox" checked></label><button id="changeEdition">Zmień wersję gry</button><label class="choice">Intro #DRYFTEM przy otwarciu<input id="summerOn" type="checkbox" checked></label><button id="summerReplay" type="button">▶ OBEJRZYJ INTRO · 31 S</button><label class="choice">Intro przed startem<input type="checkbox" id="introOn" checked></label><label class="choice">Syrena radiowozu<input id="sirenOn" type="checkbox" checked></label><h2>Dźwięk</h2><label id="voiceLabel">Głosy kierowcy i policjanta<input type="checkbox" id="voiceOn"></label>
 <div style="font:14px Arial;margin:10px 0">
 <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button type="button" id="tryVoice" style="font-size:11px;white-space:nowrap;padding:6px 9px">ODSŁUCH ▸</button><button type="button" id="tryCop" style="font-size:11px;padding:5px">POLICJA ▸</button><span id="voiceInfo" role="status" style="font-size:12px;color:#ffb749">17 nagrań · losowo co 30 s gry</span></div></div>
+<div id="jurySettings"><label class="choice"><input type="checkbox" id="juryOn"> Komentarze sędziów</label>
+<label>Głośność jury <input id="juryLevel" type="range" min="0" max="100" step="5" value="90"></label>
+<button id="juryDemo" type="button">ODSŁUCH ▶</button>
+<p>Każde kliknięcie odtwarza kolejnego sędziego. Kolejne 4 różne zony po 20 pkt i 4 flagi po 5 pkt dają do 100 pkt za linię. Kąt do 50 pkt za stabilne 36–52°. Styl do 50 pkt za tempo, płynność i przekładki.</p></div>
 <div id="playlist"><span>♫ <span id="titleSong">Losowo</span></span><button id="nextSong">NASTĘPNY ▸ (N)</button></div><h2>Efekty obrazu</h2>
 <section id="ngPanel">
 <button id="compare" type="button"></button>
@@ -927,4 +931,20 @@ body.duelPause #actions #clubButtons{display:none}
 #duelPit button:hover{filter:brightness(1.25)}
 body.duelPause #actions #go{margin:0;font-size:clamp(14px,3vw,20px);height:44px}
 @media(max-height:380px),(max-width:490px){body.duelPause #menu{justify-content:safe center}#duelPit button{padding:0 9px;font-size:12px}body.duelPause #drive{bottom:2vh;top:auto}}
-</style><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=095c63fece","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=kipol2","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=z1","./drift.js":"./arc-drive.js?v=mid21","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=z1","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=z1"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script><script type="module" src="../fabula/story.js?v=1"></script></html>
+</style><style>
+#juryLive{border-top:1px solid #61ffdb66;margin-top:3px;padding:3px 0;color:#dcecff;font:700 11px/1.26 Arial;text-align:center;font-variant-numeric:tabular-nums}
+#juryLive b,#juryFinish,#cupJury b{color:#65ffdc}
+#juryLive #juryTotal{color:#ffca60;font-size:14px}
+#juryFinish{font:bold 14px/1.5 Arial;margin:7px auto}
+#finish{overflow-y:auto;max-height:100dvh}
+#cupJury{display:flex;gap:6px;margin:6px auto}
+#cupJury div{width:49%;min-width:0;background:#071328;padding:5px 1px;border-radius:6px;font:bold 13px Arial}
+#cupJury strong,#cupJury small{display:block;overflow-wrap:anywhere}
+#cupJury small{color:#c3d6ef;font:700 11px/1.45 Arial}
+#cupPod{overflow-y:auto;max-height:94dvh}
+#jurySettings{padding:10px 0;border-block:1px solid #455568;margin:8px 0}
+#jurySettings p{font:13px/1.35 Arial;color:#cedff5;margin:6px 0}
+#jurySettings label{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+#juryLevel{accent-color:#68ffd2;max-width:48%}
+@media(max-height:540px),(max-width:600px){#juryLive,#juryLive #juryTotal{font-size:10px}#cupWheel{display:none}#cupStage strong,#cupPod #cupP0{padding:5px}}
+</style><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=095c63fece","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=kipol2","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=j1","./drift.js":"./arc-drive.js?v=mid21","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=j1","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=j1"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script><script type="module" src="../fabula/story.js?v=1"></script></html>
