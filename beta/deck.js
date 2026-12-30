@@ -12,7 +12,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  let enabled=read('dryftemRadio','on')!=='off',ready=false,adult=false,mode=0
  let ctx,bed,voiceBus,source,active=null,pick,queue=[],errors=0,duck=false,selected=false,pending=false,serial=0
  const clips=new Map(),liners=shuffle([['z',.93,5.75],['w',0,6.6],['z',7.1,6.7],['w',7.04,6.78]])
- const blockers=['edition','summer','workshop','ziomekPhone','gallery','cinema'].map(by)
+ const blockers=['edition','summer','workshop','campaign','ziomekPhone','gallery','cinema'].map(by)
  const vip=new Audio(),panel=by('vipPanel'),button=by('vipOpen'),status=by('vipStatus'),volume=by('vipVolume')
  let vipOn=false,vipBus
  const list=by('vipSong')
@@ -312,6 +312,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   const value=filter.value
   const old=classics.map(([id,name])=>({genre:'Klasyki gry',url:id+'.mp3',name}))
   old.push({genre:'Klasyki gry',name:'Serce',url:adult?'serce.mp3':'serce-clean.mp3'})
+  try{if(JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done===9)old.push({genre:'Klasyki gry',url:'../fabula/song.mp3',name:'Dzierżawa przedłużona'})}catch{}
   queue=value==='old'?old:value==='mix'?tracks.concat(old):tracks.filter(t=>t.genre===value)
   pick=shuffle(queue)
  }
@@ -366,6 +367,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   if(!selected||active?.name==='Serce'){selected=true;next()}
   sync()
  })
+ window.addEventListener('aspalWon',tune)
  const watch=new MutationObserver(sync)
  for(const p of [...blockers,by('airPanel')])watch.observe(p,{attributes:true,attributeFilter:['open']})
  document.addEventListener('visibilitychange',sync)
@@ -377,3 +379,4 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   speech(on){duck=on;if(on)silence();else gain()}
  }
 }
+

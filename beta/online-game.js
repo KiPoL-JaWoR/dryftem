@@ -14,20 +14,32 @@ import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {repaired,settings,install,spec,modified} from './customs.js'
-import {beginRun,endRun} from './records.js?v=tune3012a'
+import {beginRun,endRun} from './records.js?v=aspal1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=c87578dfeb"
+import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=aspal1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
 const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos,abs,min,max,exp,PI}=Math,clamp=(x,l,h)=>max(l,min(x,h)),rnd=i=>abs(sin(i*132.92+91)*7531%1)
+// Reward cars use the existing two chassis. Keep earlier indices stable.
+for(const [base,owner,name,plate,paint,police] of [
+ [1,'Policjant','Radiowóz','POLICJA',0xc9d5e0,true],
+ [0,'Wójt','E36 Gminowóz','WÓJT 01',0xe8a630,false]
+]){
+ const id=models.length
+ models.push({...models[base],id:'aspal_reward_'+id,name,displayName:name,owner,plate,paint,color:paint,paintConfig:{color:paint},police,pilot:police?'original':'wojt'})
+ tunes.push({...tunes[base]});builds.push({...builds[base]})
+}
+function earned(id){
+ try{return id<9||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=(id===9?6:9)}catch{return id<9}
+}
 let duo
 let W,H,mode=0,z=0,x=0,v=0,vel=0,angle=0,points=0,chain=0,best=0,keys={},t=0,high=false,steer=0
 try{best=+localStorage.beta_dryftem3d||0}catch{}
@@ -214,6 +226,7 @@ function openCustoms(){
  carState.setup=settings(activeCar);refreshPower();record()
 },(dialog,id)=>showroom(dialog,id,graphics))
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
+ for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)
  pick.onchange=()=>{
   const id=Number(pick.value)
@@ -241,6 +254,7 @@ $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.bu
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)finishRank();record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
+ if($('#campaign').open||e.target.id==='rescue')return
  if($('#vipPanel').open)return
  if($('#pitStop').open||$('#tow').open)return
  if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
@@ -466,7 +480,14 @@ document.querySelectorAll('#garage button').forEach((button,id)=>{
   selectCar(id)
  }
 })
-try{const id=Number(localStorage.beta_dryftemCar);if(Number.isInteger(id)&&models[id])activeCar=id}catch{}
+try{const id=Number(localStorage.beta_dryftemCar);if(Number.isInteger(id)&&models[id]&&earned(id))activeCar=id}catch{}
+window.addEventListener('aspalCar',e=>{
+ if(mode===0&&[9,10].includes(e.detail)&&earned(e.detail)){
+  selectCar(e.detail)
+  openSetup()
+ }
+})
+$('#duoOpen').addEventListener('click',()=>{if(activeCar>=9)selectCar(activeCar===9?1:0)},true)
 selectCar(activeCar,false);refreshPower()
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
@@ -776,7 +797,7 @@ function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8?1:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
+  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
  }else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
  if(cleanView)return
@@ -1128,7 +1149,7 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- if(!story.open&&!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
+ if(!$('#campaign').open&&!story.open&&!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
 }
 duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest,connect)=>{
  race.value='free';sky.disabled=false;sky.value='default'
@@ -1288,3 +1309,4 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false,previe
  ctx.fillStyle=ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fill();ctx.stroke()
  }
 }
+

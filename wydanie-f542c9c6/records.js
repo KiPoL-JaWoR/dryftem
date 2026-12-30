@@ -55,7 +55,7 @@ function show(){
  panel.scrollTop=0
  return generation
 }
-const cars=['E36 Compact · Ziomek','E46 Coupé · Ziomek','E46 Coupé · Maciek','E36 Touring · Zuzmat','E46 Compact Turbo · Maniek','Golf IV · Japczan','E36 Kameleon · Skrzatu','E46 Team 01','E46 Team 02']
+const cars=['E36 Compact · Ziomek','E46 Coupé · Ziomek','E46 Coupé · Maciek','E36 Touring · Zuzmat','E46 Compact Turbo · Maniek','Golf IV · Japczan','E36 Kameleon · Skrzatu','E46 Team 01','E46 Team 02','Radiowóz','E36 Gminowóz · Wójt']
 const card=by('runCard')
 by('runClose').onclick=()=>card.close()
 function showCar(row,place){
@@ -224,3 +224,4 @@ entry.onsubmit=async event=>{
   }
  }
 }
+

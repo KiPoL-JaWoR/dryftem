@@ -3,7 +3,7 @@ import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop
 let driveMix
-import {makeDeck} from './deck.js?v=2c8666409d'
+import {makeDeck} from './deck.js?v=aspal1'
 const $=s=>document.querySelector(s)
 const effects=$('#sound')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
@@ -11,7 +11,10 @@ const lines=['Lecę bokiem, mordy!','Całe życie bokiem, ziomeczki!','Tylko tor
 lines.push(...["Mamo, patrz! Bez kierownicy!", "Kto mi wyłączył kontrolę trakcji?! A, to ja!", "Przemo! Dzwoń po lawetę!", "Opony były prawie nowe!", "Nie po to kupiłem BMW, żeby jeździć prosto!", "Maciek, trzymaj kebaba!", "Panie władzo, mnie po prostu zarzuciło!", "To nie wyciek oleju! To BMW znaczy teren!"])
 const copLines=["Zaraz cię złapię, łobuzie!", "Kierowco BMW! Proszę przestać jechać bokiem!", "Centrala! On znowu robi bączki!", "Panie kierowco, to nie jest Fast and Furious!", "Zatrzymaj się, bo mi się paliwo kończy!", "Centrala! Potrzebuję wsparcia! Ten Compact ma chyba turbo!", "Ty bandyto! Dopiero co tu asfalt położyli!", "Panie wójcie! Mamy go! A nie... uciekł!"], copCues=[[0.17, 2.55], [3.27, 4.35], [8.07, 3.55], [12.17, 4.45], [17.17, 3.95], [21.77, 5.65], [28.07, 4.65], [33.37, 4.95]], copLine=shuffle(copLines)
 const proLines=["Skrzatu jestem! Okna wstawiam prosto, beemkę bokiem!", "Kurwa, trzymaj szybę! Jeszcze nie zapianowałem!", "Kto mi tu, do cholery, poziomicę do kierownicy przykręcił?!", "Ale mnie wyniosło! Daj dwa kliny pod lewe koło!", "Piwo po robocie, mordy! Najpierw odstawiam furę!", "Miało być jedno okno uchylne, a ja cały zakręt otworzyłem!", "Ja pierdzielę! Kto mi uszczelkę z okna na felgę założył?!", "Szef pyta, czy robię nadgodziny. Robię, kurwa, nadsterowność!"],proCues=[[0.14, 4.4], [5.24, 4.4], [10.34, 4.4], [15.34, 4.5], [20.54, 4.5], [25.74, 5], [31.44, 4.8], [36.74, 5.1]]
+import {cues as storyCues} from '../fabula/cues.js'
 const pilot=$('#pilot')
+function storyWon(){try{return JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done===9}catch{return false}}
+window.addEventListener('aspalWon',()=>{if(adultMode)chooseEdition(true)})
 const macLines=["Maciek z Zuzmatu! Automaty naprawiam, gumy palę!","Ziomeczku, co tak dymi? Opony czy Skrzatu?!","Skrzatu, zioło po jeździe! Teraz palimy gumę!","Wczoraj z Ziomeczkiem jaraliśmy zioło. Skrzatu podlewał popielniczkę!","Kurwa, kto mi wrzucił parking w środku zakrętu?!","Skrzatu mówi, że ma dobry skręt. A ja pytam, ile stopni?!","Ziomeczku, puść tę gałkę! To automat, do cholery!","Panie, ta skrzynia szarpie? To pan się trzymaj!"]
 const newLines={wojt:["Na paliwo brakło, ale z górki gmina jedzie bokiem!", "Lis ma pierwszeństwo, a kuna ma mój kabel od gazu!", "Uchwała przeszła! Trzy bączki na każdą wieś!"],"maniek":["Maniek za kółkiem! Szerszeń Mańka! Mały, czerwony, a jak żądli!","Skrzatu, pamiętasz ten sedan? Klocki założyłem na odwrót!","Sprzedałem Skrzatowi beemkę. Dzwoni, że ręcznego nie ma!","Mówię mu, Skrzatu, spróbuj na wstecznym! Klocki są odwrotnie!","Ręczny był! Przecież sam widziałem dźwignię!","Skrzatu chciał zwrotu kasy. Odwróciłem banknoty i oddałem!","Na fakturze napisałem, montaż klocków. O kierunku ani słowa!","Trzysta dwadzieścia koni! I ani jeden nie umie parkować!","Kurwa, Skrzatu! Miałeś kupić sedana, a nie go sprawdzać!","Jak ja to, kurwa, złożyłem? Został mi jeszcze jeden klocek!"],"japczan":["Japczan za kierownicą! Dziś na trzeźwo. Odlot gwarantowany!","Moje ufo ma gałkę na kierownicy. Jedną ręką robimy orbitę!","W banku pytali o wkład własny. Pokazałem dwie łyse opony!","Zdolność kredytowa? Żadna. Zdolność do driftu? Proszę patrzeć!","Panie, rata jest stała! Tylko tył mi trochę pływa!","Skrzatu, zatwierdziłem ci kredyt! Pod zastaw ręcznego. O, cholera!","Ja pierdolę! To miał być przelew, a wyszedł przewrót!","Ziomek, debet na koncie, dym na torze. Kurwa, bilans się zgadza!"]}
 const recordings={}
@@ -80,7 +83,8 @@ async function shout(preview=false,cop=false){
  const job=talk={preview}
  job.timeout=setTimeout(()=>{if(job===talk)stopVoice()},10000)
  if(preview)status.textContent='Wczytywanie…'
- const buffer=ac&&await (newLines[id]?loadPilot(id):cop?(police??=clip('patrol')):mac?(maciek??=clip('maciek')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
+ const bonus=id==='wojt'&&index>=3?storyCues[90+index]:null
+ const buffer=ac&&await (bonus?loadPilot('../fabula/W'):newLines[id]?loadPilot(id):cop?(police??=clip('patrol')):mac?(maciek??=clip('maciek')):pro?(skrzatu??=clip('skrzatu')):index>=9?(extra??=clip('extra')):loadDriver())
  if(!buffer&&!newLines[id]){if(cop)police=null;else if(mac)maciek=null;else if(pro)skrzatu=null;else if(index>=9)extra=null}
  if(job!==talk)return
  if(!buffer||ac.state!=='running'){
@@ -98,7 +102,7 @@ async function shout(preview=false,cop=false){
   stopVoice()
  }
  volume()
- const [offset,length]=newLines[id]?[index*6+.12,5.6]:mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
+ const [offset,length]=bonus?bonus.slice(1):newLines[id]?[index*6+.12,5.6]:mac?[5*index+.15,4.76]:(cop?copCues:pro?proCues:cues)[index]
  player.start(0,offset,length)
  if(preview)status.textContent=(n+1)+' / '+pool.ids.length
 }
@@ -120,9 +124,9 @@ function chooseEdition(adult){
   const ids=adult||!allowed?list.map((_,i)=>i):allowed
   return {ids,pick:shuffle(ids)}
  }
- pools={wojt:pool(newLines.wojt),maniek:pool(newLines.maniek,[0,1,2,3,4,5,6,7]),japczan:pool(newLines.japczan,[0,1,2,3,4]),original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
+ pools={wojt:pool(adult&&storyWon()?[...newLines.wojt,93,94,95]:newLines.wojt),maniek:pool(newLines.maniek,[0,1,2,3,4,5,6,7]),japczan:pool(newLines.japczan,[0,1,2,3,4]),original:pool(lines,[0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]),
   skrzatu:pool(proLines,[0,3,5]),maciek:pool(macLines,[0,7]),police:pool(copLines)}
- $('#hang').hidden=!adult
+ $('#rescue').hidden=$('#hang').hidden=!adult
  change.textContent=(adult?'18+ · Bez cenzury':'Poniżej 18 lat · Z cenzurą')+'   /   Zmień'
  for(const b of document.querySelectorAll('[data-pilot]')){
   const id=b.dataset.pilot
@@ -393,3 +397,4 @@ export function crashSound(k,glass,scrape){
  burst(1140+Math.random()*600,.22,vol*.6,.045)
  if(glass)for(let i=0;i<7;i++)burst(3400+Math.random()*4500,.23,.15,i*.046)
 }
+
