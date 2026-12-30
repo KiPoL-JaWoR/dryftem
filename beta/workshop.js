@@ -200,6 +200,7 @@ export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
  const arena=$('#arena')
  let back,frame=0,last=-1
+ reportUI(panel,()=>back??=background(drawCar))
  const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
  const reaction=$('#phoneReaction'),voiceURL='./ziomek-reaction.mp3'
  let voiceContext,voiceBuffer,voiceSource,manualVoice,session=0
@@ -301,7 +302,7 @@ export function workshop(drawCar){
  function tick(now){
   if(!active)return
   frame=requestAnimationFrame(tick)
-  if(phone.open||now-last<33)return
+  if($('#report').open||phone.open||now-last<33)return
   last=now
   if(!arena.hidden){paintArena(now);return}
   if(buffers&&!source&&audio.currentTime>=until)speak()
@@ -348,7 +349,7 @@ export function workshop(drawCar){
    else if(clip.ended)showReaction('▶ Posłuchaj Ziomka')
    return
   }
-  if(!active)return
+  if(!active||$('#report').open)return
   if(document.hidden){audio.suspend();radio.pause()}
   else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
@@ -363,7 +364,7 @@ function tools(g){
   let a=g.createRadialGradient(0,0,0,0,0,1);a.addColorStop(0,c);a.addColorStop(1,'#0000')
   box(-1,-1,2,2,a);g.restore()
  }
- const word=(x,y,s,size,c)=>{g.textAlign='center';g.fillStyle=c;g.font='italic 1000 '+size+'px Arial';g.fillText(s,x,y)}
+ const word=(x,y,s,size,c)=>{g.textAlign='center';g.fillStyle=c;g.font='italic 900 '+size+'px Arial';g.fillText(s,x,y)}
  const line=(x,y,u,v,c,w)=>{g.beginPath();g.strokeStyle=c;g.lineWidth=w;g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
  const grad=(y,h,a,b)=>{let f=g.createLinearGradient(0,y,0,y+h);f.addColorStop(0,a);f.addColorStop(1,b);return f}
  return {box,oval,glow,word,line,grad}
@@ -461,8 +462,13 @@ function group(g,t,x,y,k,shirt,cap,dir,service=null){
   box(-9,-148,18,52,'#d4e4f1');box(-3,-144,6,40,'#b83338')
   box(6,-122,21,11,'#e7e6df')
  }
- g.save();g.scale(dir,1);word(k==='W'?dir*16:-dir*2,k==='W'?-114:-123,({Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'Japczan',A:'Maniek',W:'WÓJT'})[k],k==='W'?7:k==='U'?11:k==='S'?11:12,k==='W'?ink:'#ffffff');g.restore()
- const skin='#f8b17a'
+ g.save();g.scale(dir,1);word(k==='W'?dir*16:-dir*2,k==='W'?-114:-123,({K:'',Z:'Ziomek',M:'Maciek',S:'Skrzatu',U:'Japczan',A:'Maniek',W:'WÓJT'})[k],k==='W'?7:k==='U'?11:k==='S'?11:12,k==='W'?ink:'#ffffff');g.restore()
+ if(k==='K'){
+  // Black jacket and white shirt, swept-back hair and beard from the supplied portrait.
+  for(let i=0;i<9;i++)box(-16+i,-149+5*i,32-2*i,5,'#f5f6fa')
+  box(-28,-148,9,20,'#373846');box(20,-148,8,19,'#373846')
+ }
+ const skin=k==='K'?'#f0ab88':'#f8b17a'
  if(k==='U'){
   g.lineCap='round';line(-29,-136,-35,-98,ink,18);line(-28,-136,-34,-98,shirt,14)
   line(-34,-98,-10,-92+Math.sin(t)*1.3,skin,11)
@@ -471,18 +477,35 @@ function group(g,t,x,y,k,shirt,cap,dir,service=null){
  box(-17,-186,10,20,'#bc6748');box(21,-171,5,7,skin)
  box(-18,-192,41,10,cap);box(-20,-185,15,13,cap)
  if(k==='W'){box(-10,-189,26,10,skin);box(-5,-178,30,7,'#313e52');box(-3,-177,11,4,'#afd5ef');box(13,-177,10,4,'#afd5ef')}
- if(k!=='M'&&k!=='W'){box(-22,-200,46,14,cap);box(-23,-190,57,6,cap)}
+ if(k!=='M'&&k!=='W'&&k!=='K'){box(-22,-200,46,14,cap);box(-23,-190,57,6,cap)}
+ if(k==='K'){
+  box(-19,-196,36,9,'#432728');box(-13,-199,23,4,'#653e33')
+  for(let i=0;i<4;i++)line(-11+i*7,-190,-17+i*7,-196,'#895548',1.6)
+  box(-8,-189,30,6,skin);box(-15,-184,8,11,'#aa7260')
+  box(-16,-167,10,12,'#462323');box(-13,-160,35,12,'#351c1e')
+  box(-7,-151,26,6,'#26171a');box(-1,-166,23,6,'#4c2820')
+  box(-3,-180,11,2,'#633c31');box(13,-180,10,2,'#633c31')
+  box(1,-174,5,4,'#77908c');box(16,-174,5,4,'#77908c')
+ }
  if(k==='M'){box(-10,-189,29,8,skin);box(-8,-167,31,16,'#633f38')}
  if(k==='U'){box(-17,-201,38,12,cap);box(-22,-191,47,8,'#92f3b4');box(-13,-165,13,16,'#573727');box(-9,-156,31,9,'#573727')}
  if(k==='S'){box(-4,-178,31,10,ink);box(1,-176,7,3,'#c8ebff')}
  else{box(0,-178,7,3,ink);box(15,-178,7,3,ink);box(3,-173,4,4,ink);box(17,-173,4,4,ink)}
- box(6,-163,13,speaking?5+3*v:2,ink);g.restore()
- const lift=speaking||k==='W'?0:Math.min(1,Math.max(0,(Math.sin(t*1.12+k.charCodeAt(0))-.43)*2.65))
+ box(6,-163,13,speaking?5+3*v:2,k==='K'?'#fff':ink);g.restore()
+ const lift=service?.news?0:speaking||k==='W'?0:Math.min(1,Math.max(0,(Math.sin(t*1.12+k.charCodeAt(0))-.43)*2.65))
  const a=49-14*lift,b=-107-46*lift+(speaking?v*5:0)
  const elbowX=34+21*lift,elbowY=-101-22*lift
  g.lineCap='round';line(28,-134,elbowX,elbowY,ink,19);line(28,-134,elbowX,elbowY,shirt,14)
  line(elbowX,elbowY,a,b,skin,11)
  g.translate(a,b);g.rotate(-1.07*lift)
+ if(service?.news){
+  if(k==='K'){
+   g.rotate(.22)
+   box(-4,-38,8,54,ink);oval(0,-42,10,13,'#232738')
+   box(-12,-34,24,16,'#c71a38');word(0,-22,'0',12,'#fff')
+  }
+  box(-7,-4,15,10,skin);g.restore();return
+ }
  if(service){
   box(-6,-42,12,59,'#bec9d0');box(-13,-49,26,13,'#c7dafe');box(-5,-52,10,9,ink);box(-8,-5,18,12,skin)
   g.restore();return
@@ -497,6 +520,7 @@ function group(g,t,x,y,k,shirt,cap,dir,service=null){
  g.restore()
 }
 const cast={
+ K:[0,0,'K','#191b25','#503327',1],
  A:[1050,627,'A','#ac5e11','#ffcc4c',-1],
  W:[360,650,'W','#213855','#bbbcc1',1],
  Z:[506,655,'Z','#333e59','#101626',1],
@@ -571,3 +595,161 @@ function paint(g,back,t){
 export const serviceArt={tools,background,mechanic(g,t,walk,talking){
  g.save();g.scale(1.42,1.42);group(g,t,0,0,'Z','#333e59','#101626',1,{walk,talking});g.restore()
 }}
+
+const newsLines=[
+ [0,'S','Skrzatu','Stanowski z Kanału Zero! Oglądam pana w telewizji!'],
+ [3.5,'C','Realizatorka','Skrzatu, ty nawet telewizora nie masz! Zakładałeś mu okna i tyle!'],
+ [9.5,'K','Krzysztof Stanowski','Siema! Dacie lekcję driftu? Podobno tu same zacne persony, skill sto procent!'],
+ [14.5,'Z','Ziomek','Jasne, tylko się śpiesz. Wójt nie przedłuża dzierżawy. Mogą nam zamknąć tor.'],
+ [20.5,'K','Krzysztof Stanowski','No jak to, kurwa?! To gdzie ludzie mają trenować? Dobra, pomogę wam!'],
+ [25.5,'K','Krzysztof Stanowski','Zrobię materiał. Zaproszę gminę, mieszkańców i ekipę. Pogadamy przy jednym stole.'],
+ [30.5,'C','Realizatorka','Panie Krzysztofie, niech pan zajrzy do Maćka. W Zuzmacie już szykują konferencję!'],
+ [36.5,'A','Maniek','Na odwrocie zaproszenia jest faktura za wymianę skrzyni. Maciek, ty to masz łeb!'],
+ [42.5,'K','Krzysztof Stanowski','Chwila. Co tu się jara? Maciek, ty tu zioło uprawiasz?!'],
+ [47.5,'M','Maciek','To bazylia do pizzy! Jara się gumowa rolka w drukarce!'],
+ [51.5,'C','Realizatorka','Uwaga, wyniki! Drukarka, dwieście punktów. Pierwszy drift w historii na papierze A4!'],
+ [57.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.']
+]
+function reportUI(panel,backgroundFrame){
+ const dialog=$('#report'),letter=$('#torLetter'),film=$('#reportFilm'),ctx=film.getContext('2d')
+ const song=$('#reportAudio'),timeline=$('#reportTime'),pause=$('#reportPause'),mail=$('#envelope')
+ let paused=false,raf=0,prior=-1,failed=false,stamp=0,position=0
+ const running=()=>dialog.open&&!letter.open&&!document.hidden&&!paused
+ function draw(t){
+  let n=newsLines.length-1;while(n>0&&newsLines[n][0]>t)n--
+  const [start,k,name,words]=newsLines[n]
+  if(prior!==n){
+   prior=n
+   const label=document.createElement('b')
+   label.textContent=name+'  /  '
+   $('#reportText').replaceChildren(label,words)
+   mail.hidden=n<6||n>=10
+  }
+  timeline.value=t
+  drawReport(ctx,backgroundFrame(),t,n,k,t-start)
+ }
+ function update(){
+  if(!dialog.open)return
+  const now=performance.now()
+  if(running()){
+   position=failed?Math.min(60,position+(now-stamp)/1000):Math.min(60,song.currentTime)
+   draw(position)
+   if(position>=60||song.ended){paused=true;sync()}
+  }
+  stamp=now
+  raf=requestAnimationFrame(update)
+ }
+ function sync(){
+  pause.textContent=paused?'▶ WZNÓW':'Ⅱ PAUZA'
+  stamp=performance.now()
+  if(!running()){song.pause();return}
+  if(!failed)song.play().catch(e=>{
+   if(!running()||e.name==='AbortError')return
+   if(song.error){failed=true;pause.title='Dźwięk niedostępny. Scenka z napisami.'}
+   else{paused=true;sync()}
+  })
+ }
+ function seek(t){position=t;if(!failed)song.currentTime=t;draw(t);stamp=performance.now()}
+ function replay(){paused=false;seek(0);sync()}
+ $('#newsVisit').onclick=()=>{
+  if(!active||!panel.open||!$('#arena').hidden||$('#hang').hidden)return
+  audio.suspend();radio.pause()
+  dialog.showModal();prior=-1
+  if(song.error){failed=false;song.load()}
+  replay();update()
+ }
+ pause.onclick=()=>{if(song.ended||position>=60)return replay();paused=!paused;sync()}
+ $('#reportAgain').onclick=replay
+ timeline.oninput=()=>seek(+timeline.value)
+ $('#leaveReport').onclick=()=>dialog.close()
+ mail.onclick=$('#openMail').onclick=()=>{letter.showModal();sync()}
+ $('#closeLetter').onclick=()=>letter.close()
+ letter.addEventListener('close',()=>{if(dialog.open)sync()})
+ dialog.addEventListener('close',()=>{
+  cancelAnimationFrame(raf);song.pause()
+  if(active&&panel.open&&!document.hidden){audio.resume();radio.play().catch(()=>{})}
+ })
+ for(const d of [dialog,letter])for(const ev of ['keydown','keyup'])d.addEventListener(ev,e=>e.stopPropagation())
+ document.addEventListener('visibilitychange',()=>{if(dialog.open)sync()})
+ window.addEventListener('pagehide',()=>{if(dialog.open){letter.close();dialog.close()}})
+}
+function drawReport(g,back,t,n,k,local){
+ const {box,glow,word,line,grad,oval}=tools(g)
+ const office=n>=6,fire=t>=41,progress=Math.min(1,local/1.7)
+ const pulse=Math.sin(t*7),gold='#ffca55',ice='#80ffea'
+ const crew=(id,x,y,size,dir,walk=false)=>{
+  const [,,,shirt,cap]=cast[id]
+  g.save();g.translate(x,y);g.scale(size,size)
+  if(n===3&&id!=='K')g.rotate(dir*.095)
+  group(g,t,0,0,id,shirt,cap,dir,{news:true,talking:id===k,walk})
+  g.restore()
+ }
+ g.save()
+ if(!office){
+  g.drawImage(back,0,0)
+  box(0,0,1440,810,grad(0,810,'#0000','#050d20a8'))
+  const zoom=n===4?1+.35*progress:n===3?1.19:1
+  const focus=n===3?900:395
+  g.translate(focus,405);g.scale(zoom,zoom);g.translate(-focus,-405)
+  crew('A',1190,618,1.56,-1)
+  crew('S',660,610,1.56,n===1?1:-1)
+  crew('Z',887,680,1.98,-1)
+  crew('K',n===0?-95+456*progress:361,671,2.1,1,n===0&&progress<1)
+  if(n===3){word(860,229,'…',75,'#eef5ff');box(0,0,1440,810,'#16245335')}
+  if(n===4&&local<1)word(496,229,'?!',66+8*pulse,gold)
+ }else{
+  box(0,0,1440,810,grad(0,810,'#112346','#070e1e'))
+  for(let i=0;i<1440;i+=48)box(i,0,2,810,'#05142988')
+  for(const x of [70,1040]){
+   box(x,92,334,294,ink);box(x+9,101,316,276,grad(90,265,'#10204c','#fb7565'))
+   for(let i=0;i<13;i++){
+    const a=x+10+i*24,h=35+65*Math.abs(Math.sin(i*5))
+    box(a,376-h,24,h,'#101937')
+    for(let j=0;j<3;j++)box(a+5,380-h+j*12,6,6,j%2?'#e49545':'#486191')
+   }
+   box(x+155,95,10,282,ink)
+  }
+  glow(695,117,470,180,'#00ffff24')
+  word(710,137,'ZUZMAT',78,ice);word(710,182,'BIURO  /  SKRZYNIE AUTOMATYCZNE',19,'#aec7db')
+  crew('A',1265,618,1.62,-1)
+  crew('K',202,691,2.16,1)
+  crew('M',1052,657,1.91,-1)
+  box(341,509,828,270,'#132439');box(332,497,846,33,'#945534');box(332,497,846,7,'#faca85')
+  for(let i=0;i<6;i++)box(350,550+i*36,800,3,'#0a1428')
+  box(646,409,49,82,ink);box(593,485,153,12,'#405271')
+  box(494,232,352,222,ink);box(505,244,330,196,grad(244,196,'#0b4670','#0b1c42'))
+  word(670,285,'POCZTA  /  MACIEK',21,ice);word(670,319,'1 NOWA WIADOMOŚĆ',15,'#fff')
+  glow(668,372,179,73,'#ffd85d30')
+  if(n>=10)word(670,382,'BŁĄD  200',35,gold)
+  const tilt=Math.sin(t*3)*.06
+  box(393,433,78,64,'#bf562a');box(385,425,95,14,'#f98547')
+  for(let i=0;i<7;i++){const dx=Math.sin(i*9)*44;line(431,426,431+dx,402-i*9,'#48aa50',5);oval(433+dx,401-i*9,13,22,i%2?'#7cd749':'#359866')}
+  word(432,470,'BAZYLIA',14,'#fff')
+  const drift=Math.min(1,Math.max(0,(t-51.5)/4.3))
+  const px=928-369*drift,py=452+209*Math.sin(drift*1.83)
+  if(fire)for(let i=0;i<17;i++){
+   const h=((t*92+i*32)%390)
+   oval(px+47+Math.sin(h*.024+t)*h*.19,py-h,15+h*.19,23+h*.16,'#cbd7e927')
+  }
+  if(drift)for(const d of [-43,43])for(let i=0;i<drift;i+=.013)box(928-369*i+d,499+209*Math.sin(i*1.83),9,7,'#060912')
+  g.save();g.translate(px,py);g.rotate(drift*.48+(fire?Math.sin(50*t)*.03:tilt))
+  const feed=Math.min(1,Math.max(0,(t-35)/2))
+  box(-59,-39-feed*125,118,147,'#fff9de')
+  if(feed>.7){word(0,-17-feed*125,'FAKTURA',16,'#991c24');word(0,7-feed*125,'AUTOMAT',13,ink)}
+  box(-91,-50,182,93,ink);box(-83,-45,166,77,'#8eabc4');box(-74,-16,148,29,ink)
+  box(51,-36,17,9,fire?'#fa2237':ice)
+  if(fire)glow(58,-32,68,49,'#ff4400aa')
+  if(n>=10){box(-57,0,114,106,'#fff');word(0,39,'200',36,ink);word(0,71,'PKT',22,ink)}
+  g.restore()
+  if(n===11){box(350,256,740,190,'#061428f5');word(720,329,'DRUKARKA • 200 / 200',49,gold);word(720,401,'LINIA 100    KĄT 50    STYL 50',32,ice)}
+ }
+ g.restore()
+ const caption=office?'ZUZMAT   /   BIURO MAĆKA':'U ZIOMKA   /   TOMASZOWO'
+ box(36,28,410,52,'#06152bea');box(36,28,8,52,gold);word(242,62,caption,23,'#fff')
+ box(1175,28,232,52,'#08132bea');oval(1203,54,9,9,pulse>0?'#ff5362':'#9b2939');word(1304,62,'SATYRA   18+',22,'#fff')
+ if(k==='C'){box(459,683,522,62,ink);word(720,724,'GŁOS ZZA KAMERY',27,ice)}
+ if((n===0||n===3||n===9)&&local>.1){
+  const x=n===9?991:n===3?869:651
+  box(x-121,194,242,43,'#fff7e2');word(x,223,n===9?'TO BAZYLIA!':n===3?'CZAS UCIEKA…':'TO ON!',23,ink)
+ }
+}
