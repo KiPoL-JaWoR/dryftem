@@ -122,13 +122,22 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <p id="duoMessage" role="status"></p>
 <footer>Kod znajdziesz pod minimapą. Driftujcie razem w odległości do 10 m. Po połączeniu obu graczy naciśnij START DUAL. Liczy się prędkość i kąt driftu, w tandemie ×1,5. Dotknij wyniku, by zakończyć, zrestartować lub anulować zawody. Menu kończy sesję.<br><button id="cupTop">🏆 TOP 20 DUAL</button></footer>
 </dialog>
+<dialog id="ziomekPhone" aria-label="iPhone 15 Pro Max Ziomka">
+<div id="phoneBody"><div id="phoneScreen">
+<div id="phoneBar">5G<i></i>100%</div>
+<video id="phoneClip" playsinline webkit-playsinline controls preload="none" src="./ziomek-film.mp4" aria-label="Patyk i reakcja Ziomka"></video>
+<strong>#DRYFTEM</strong>
+<button id="phoneReaction" hidden>▶ Posłuchaj Ziomka</button></div></div>
+<button id="phoneClose" autofocus>✕ Wróć do garażu</button>
+</dialog>
 <dialog id="creatorStory" aria-labelledby="storyTitle">
  <header><small>/// #DRYFTEM &nbsp; / &nbsp; ZA KULISAMI</small><button type="button" id="storyClose" aria-label="Zamknij historię" autofocus>×</button></header>
  <h2 id="storyTitle">Jak to się stało, <br>że jedziemy <em>bokiem?</em></h2>
  <p>Plan był prosty. Jedno E36, tor ASPAL i parę bączków po pracy.</p>
  <p>KiPoL dorzucał pomysły, ChatGPT pisał kod, a Japczan sprawdzał, czy prędkość światła obowiązuje też Golfa.</p>
- <p class="punch">Dziś mamy siedem aut, garaż 3D i choinkę zapachową z własną fizyką. <br>Bo tu nawet choinka lata bokiem.</p>
- <footer><span>Twórca gry</span><b>KiPoL</b></footer>
+ <p class="punch">Dziś mamy całą flotę, garaż 3D i choinkę zapachową z własną fizyką. <br>Bo tu nawet choinka lata bokiem.</p>
+ <footer><div>Twórca gry · kontakt<br><a href="mailto:kipol1980@gmail.com">kipol1980@gmail.com</a></div>
+ <button id="kipFilm" type="button" aria-haspopup="dialog" aria-controls="ziomekPhone" aria-label="KiPoL · Odtwórz film Ziomka, 18+"><img src="./kipol.webp" alt="" width="90" height="90"><b>KiPoL</b><span>▶ FILM 18+</span></button></footer>
 </dialog>
 <div id="opening" hidden><div id="sceneTitle"></div><button id="skip">POMIŃ · SPACJA</button></div>
 <div id="finish" hidden><small>#DRYFTEM / WYNIK</small><h2 id="result"></h2><p id="summary"></p><button id="retry">JESZCZE RAZ</button><button id="rpFinish" hidden>▶ POWTÓRKA PRO</button><button id="exitRace">MENU</button></div>
@@ -178,14 +187,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <div id="yardHead"><button id="yardExit">← MENU</button><button id="phoneCall" aria-haspopup="dialog" aria-controls="ziomekPhone">
 <svg viewBox="0 0 28 40" width="24" height="32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="1" width="24" height="38" rx="6"/><path d="M11 5h6M10 35h8" stroke-linecap="round"/><path fill="currentColor" stroke="none" d="M7 13l4-2 3 6-2 2 4 4 2-2 5 3-2 4Q10 28 7 13"/></svg>
 <b>Zadzwoń, to coś wyspawamy</b></button><span>U ZIOMKA · 18+<small>Fikcyjna scenka satyryczna</small></span></div>
-<dialog id="ziomekPhone" aria-label="iPhone 15 Pro Max Ziomka">
-<div id="phoneBody"><div id="phoneScreen">
-<div id="phoneBar">5G<i></i>100%</div>
-<video id="phoneClip" playsinline webkit-playsinline controls preload="none" src="./ziomek-film.mp4" aria-label="Patyk i reakcja Ziomka"></video>
-<strong>#DRYFTEM</strong>
-<button id="phoneReaction" hidden>▶ Posłuchaj Ziomka</button></div></div>
-<button id="phoneClose" autofocus>✕ Wróć do garażu</button>
-</dialog>
+
 <div id="yardFoot"><span id="crewStatus" role="status"></span><button id="yardRadio" aria-pressed="true">♫ RADIO</button><button id="yardSiren" aria-pressed="true">SYRENA</button><button id="cameraMode" aria-pressed="true" title="Automatyczne zbliżenia">ZBLIŻENIA</button><button id="visit">WIZYTA WÓJTA</button><button id="smash">⚡ ROZWAŁKA</button><button id="crewNext">NASTĘPNA ❯❯</button></div>
 <section id="arena" hidden aria-label="Rozwałka">
 <header><b id="fighter"></b><span role="timer" id="rageTime" aria-label="Pozostały czas">00:30</span><button id="scenes">← SCENKI</button></header>
@@ -227,7 +229,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <label class="choice">Automatyczna rozdzielczość<input type="checkbox" id="adaptive"></label>
 <p id="abStats"></p>
 <small>Porównaj podczas jazdy klawiszem J. Odbicia planarne od ULTRA. Przepływ wody w deszczu. CINEMATIC do powtórek.</small>
-</section><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button><button data-profile="CINEMATIC">CINEMATIC</button></div><label class="choice">Siły opon w trybie PRO (V)<input id="vectors" type="checkbox"></label><div id="options"></div><p id="details"></p></dialog>
+</section><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button><button data-profile="CINEMATIC">CINEMATIC</button></div><label class="choice">Siły opon w trybie PRO (V)<input id="vectors" type="checkbox" checked></label><div id="options"></div><p id="details"></p></dialog>
 <div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
 <div id="top"><button id="airOpen" aria-haspopup="dialog">◉ RADIO FM</button><button id="backMenu" title="Wróć do menu (R)" hidden>← MENU</button><button id="optionsBtn" title="Grafika i dźwięk (G)">OPCJE</button><button id="view" title="Zmień kamerę (C)">KABINA</button><button id="lights" title="Światła drogowe (L)">DŁUGIE</button><button id="sound" aria-label="Silnik i opony" aria-pressed="true" title="Silnik i pisk opon">SILNIK</button><button id="music" aria-label="Muzyka menu i radio" title="Serce · LSO / prod. CMAZ — muzyka menu i radio (M)">♫ RADIO</button><button id="fmSkip" aria-label="Następny utwór" title="Następny utwór (N)">▶▶</button><button id="pause" aria-label="Pauza">Ⅱ</button></div>
 <dialog id="pitStop" aria-label="Awaria i serwis u Ziomka"><canvas id="pitArt" width="1440" height="810"></canvas><strong id="pitTitle"></strong><button id="pitButton" hidden></button></dialog>
@@ -688,7 +690,16 @@ body.play #top #fmSkip{display:block}
 #creatorStory em,#creatorStory footer b{color:#ffbc53}
 #creatorStory .punch{font-weight:bold;color:white;border-left:3px solid #ffbc53;padding-left:12px}
 #creatorStory footer{margin-top:22px;border-top:1px solid #ffffff25;padding-top:14px;color:#b5c6db;font:12px monospace}
-#creatorStory footer b{font:italic 1000 23px Arial}
+#creatorStory footer{flex-wrap:wrap;justify-content:space-around;gap:14px}
+#creatorStory footer a{display:inline-block;font:700 15px Arial;color:#85ffdc;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
+#kipFilm{position:relative;display:grid;grid-template-columns:87px auto;grid-template-rows:1fr 1fr;gap:4px;align-items:center;background:transparent;height:94px;min-width:170px;padding:0 6px;border:0;isolation:isolate}
+#kipFilm img{grid-row:1/3;object-fit:contain;filter:drop-shadow(0 0 4px #ff9a37);animation:kipGlow 1.55s ease-in-out infinite alternate}
+#creatorStory #kipFilm b{align-self:end;font:italic 1000 29px/1 Arial;letter-spacing:-2px;color:#ffce6b;text-shadow:2px 2px #ad4000,0 0 10px #ff9400}
+#kipFilm span{align-self:start;font:800 11px monospace;letter-spacing:.6px;color:#061827;background:#ffca66;border-radius:5px;padding:4px}
+#kipFilm:hover span{background:white}
+@keyframes kipGlow{to{filter:drop-shadow(0 0 2px #fff3ae) drop-shadow(0 0 10px #ff8825);transform:scale(1.075) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){#kipFilm img{animation:none}}
+@media(max-height:500px){#creatorStory{padding:10px 18px;overflow:auto}#creatorStory p{font-size:14px;margin:6px 0;line-height:1.25}#creatorStory h2{margin:5px 0;font-size:23px}#creatorStory footer{margin-top:8px;padding-top:8px}#storyTitle br{display:none}}
 @keyframes garagePulse{0%,100%{box-shadow:0 0 0 3px #0e1625,0 0 9px #ffb13e73}50%{box-shadow:0 0 0 3px #0e1625,0 0 12px 4px #ffb13eb3,0 0 34px 7px #ffb13e66;border-color:#fff2b1}}
 @keyframes garageGlint{0%,57%{transform:translateX(-70%)}83%,100%{transform:translateX(70%)}}
 @media(prefers-reduced-motion:reduce){#garageBadge span,#garageBadge span:after{animation:none}#garageBadge,#garageBadge:is(:hover,:focus-visible){transition:none;transform:none}}
@@ -743,10 +754,10 @@ body.play #top #fmSkip{display:block}
 #phoneBar{display:flex;align-items:center;justify-content:space-around;font:bold 3.2cqw Arial}
 #phoneBar i{width:32%;height:8cqw;background:radial-gradient(circle at 87% 50%,#263754 2%,black 7%);border-radius:20cqw}
 #phoneClip{display:block;width:100%;height:100%;object-fit:contain;background:black}
-#workshop #phoneReaction{position:absolute;top:44%;left:5%;width:90%;height:auto;min-height:44px;background:#ffbe52;color:#121820;font:bold clamp(11px,5cqw,17px) Arial;border-radius:20px;padding:8px 3px;box-shadow:0 3px 20px #000b}
+#ziomekPhone #phoneReaction{position:absolute;top:44%;left:5%;width:90%;height:auto;min-height:44px;background:#ffbe52;color:#121820;font:bold clamp(11px,5cqw,17px) Arial;border-radius:20px;padding:8px 3px;box-shadow:0 3px 20px #000b}
 #phoneScreen strong{font:italic 1000 6cqw Arial;color:#ffbe52;letter-spacing:-.3cqw}
-#workshop #phoneClose{height:42px;border-radius:24px;padding:0 18px;font-size:13px;color:white}
-@media(max-height:520px) and (orientation:landscape){#phoneBody{width:43dvh}#workshop #phoneClose{position:absolute;left:106%;top:4%;white-space:nowrap;padding:0 8px;font-size:11px}}
+#ziomekPhone #phoneClose{background:#102236;height:42px;border-radius:24px;padding:0 18px;font-size:13px;color:white}
+@media(max-height:520px) and (orientation:landscape){#phoneBody{width:43dvh}#ziomekPhone #phoneClose{position:absolute;left:106%;top:4%;white-space:nowrap;padding:0 8px;font-size:11px}}
 #duoOpen,#duoDialog #duoCreate{background:#83ffd0;color:#061827;border:none;font:900 italic 15px Arial;padding:0 15px;transform:skew(-6deg)}
 #duoOpen:hover,#duoDialog #duoCreate:hover{background:#fff}
 .paused #duoOpen{display:none}
@@ -794,4 +805,4 @@ body.play #top #fmSkip{display:block}
 @media(min-height:551px){#garage{grid-template-columns:repeat(3,minmax(0,1fr));width:min(50vw,490px)}}
 @media(orientation:portrait){#garage{width:94vw;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-height:550px) and (orientation:landscape){#garage{grid-template-columns:repeat(5,minmax(0,1fr))}}
-</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><link rel="stylesheet" href="./dual.css?v=65e189c013"><link rel="stylesheet" href="./controller.css?v=917570a234"><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=5f0618cce2","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=a5a78fa258","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=b0330d8485","./drift.js":"./arc-drive.js?v=9878b85542","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=e201e40a5e","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=b5c79f290b"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>
+</style><link rel="stylesheet" href="./smash.css?v=dae661a78e"><link rel="stylesheet" href="./dual.css?v=65e189c013"><link rel="stylesheet" href="./controller.css?v=917570a234"><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=5f0618cce2","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=fd8251552e","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=5ad0f6a4b6","./drift.js":"./arc-drive.js?v=9878b85542","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=e201e40a5e","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=09b8194cc2"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script></html>

@@ -21,7 +21,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=b0330d8485"
+import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=5ad0f6a4b6"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -235,7 +235,7 @@ window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-9]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
- if(!e.repeat&&e.code==='KeyV'&&realistic)vectors.checked=!vectors.checked
+ if(!e.repeat&&e.code==='KeyV'&&realistic){vectors.checked=!vectors.checked;vectors.onchange()}
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
@@ -604,7 +604,7 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [loads,introBox,$('#sirenOn')]){
+for(const box of [vectors,loads,introBox,$('#sirenOn')]){
  try{box.checked=localStorage['beta_'+box.id]!=='off'}catch{}
  box.onchange=()=>{try{localStorage['beta_'+box.id]=box.checked?'on':'off'}catch{}}
 }

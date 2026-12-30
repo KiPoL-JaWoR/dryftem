@@ -12,7 +12,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  let enabled=read('dryftemRadio','on')!=='off',ready=false,adult=false,mode=0
  let ctx,bed,voiceBus,source,active=null,pick,queue=[],errors=0,duck=false,selected=false,pending=false,serial=0
  const clips=new Map(),liners=shuffle([['z',.93,5.75],['w',0,6.6],['z',7.1,6.7],['w',7.04,6.78]])
- const blockers=['edition','summer','workshop','gallery','cinema'].map(by)
+ const blockers=['edition','summer','workshop','ziomekPhone','gallery','cinema'].map(by)
  const allowed=()=>ready&&enabled&&!document.hidden&&(mode===0||mode===1||by('airPanel').open)&&!blockers.some(p=>p.open)
  function gain(){
   const v=Number(level.value)/100,amount=v*(duck?.12:source?.23:1)

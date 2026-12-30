@@ -264,15 +264,24 @@ export function workshop(drawCar){
    call.focus()
   }
  }
- call.onclick=()=>{
-  if(!active||!arena.hidden||phone.open)return
-  audio.suspend()
-  radio.pause()
+ const logo=$('#kipFilm')
+ function openPhone(fromMenu){
+  if(phone.open)return
+  if(!fromMenu){audio.suspend();radio.pause()}
+  $('#phoneClose').textContent=fromMenu?'✕ Wróć do KiPoL':'✕ Wróć do garażu'
   phone.showModal()
   if(clip.error)clip.load()
   prepareReaction()
   clip.play().catch(()=>{}) // native controls remain available
  }
+ call.onclick=()=>{if(active&&arena.hidden)openPhone(false)}
+ let requested=false
+ logo.onclick=()=>{
+  if($('#hang').hidden){requested=true;$('#changeEdition').click();return}
+  openPhone(true)
+ }
+ $('#junior').addEventListener('click',()=>{requested=false})
+ $('#adult').addEventListener('click',()=>{if(requested&&$('#creatorStory').open)openPhone(true);requested=false})
  $('#phoneClose').onclick=closePhone
  phone.oncancel=e=>{e.preventDefault();e.stopPropagation();closePhone()}
  $('#smash').onclick=()=>{
@@ -330,16 +339,16 @@ export function workshop(drawCar){
  $('#yardRadio').onclick=e=>{muted=!muted;e.currentTarget.setAttribute('aria-pressed',String(!muted));level();if(!muted)radio.play().catch(()=>{})}
  $('#yardSiren').onclick=e=>{quiet=!quiet;e.currentTarget.setAttribute('aria-pressed',String(!quiet));level()}
  document.addEventListener('visibilitychange',()=>{
-  if(!active)return
   if(phone.open){
    if(document.hidden){clip.pause();stopReaction()}
    else if(clip.ended)showReaction('▶ Posłuchaj Ziomka')
    return
   }
+  if(!active)return
   if(document.hidden){audio.suspend();radio.pause()}
   else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
- window.addEventListener('pagehide',()=>{if(active)exit()})
+ window.addEventListener('pagehide',()=>{if(active)exit();else closePhone()})
 }
 const ink='#070f21'
 function tools(g){
