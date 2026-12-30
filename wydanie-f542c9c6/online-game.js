@@ -25,7 +25,7 @@ import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
 import {judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=j1"
 import {chassis,integrate,tunes,builds} from './drift.js'
-import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
+import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -72,7 +72,7 @@ function judgeFrame(dt){
  const contest=duo?.contest
  const key=contest?.id||''
  if(key!==roundKey)beginJudging(key)
- const c=carState,live=!contest||!!duo.round,eligible=!lot&&!c.sandMask&&!c.fault
+ const c=carState,live=!contest||!!duo.round,eligible=!lot&&!c.sandMask&&!c.fault&&(race.value!=='drift'||pass.moving)
  if(live){
   passTime+=dt
   const drifting=eligible&&c.drifting
@@ -140,7 +140,8 @@ try{best=+localStorage.beta_dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 let route='original',lapKey='aspalOriginalLap'
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
-let carState=chassis(),assist=true,laps=0,accumulator=0
+const pass={active:false,done:false}
+ let carState=chassis(),assist=true,laps=0,accumulator=0
 const aid=$('#assist')
 try{assist=localStorage.beta_dryftemAssist!=='off'}catch{}
 function showAid(){
@@ -160,7 +161,7 @@ function straighten(keepWear=false){
 function record(){
  if(duo?.active||(mode&&boosted)){$('#best').textContent=duo?.active?'DUAL · osobna tabela':'Moc · poza TOP 100';return}
  if(modified(settings(activeCar))){$('#best').textContent='Tuning · TOP 100';return}
- best=max(best,Math.floor(points));try{localStorage.beta_dryftem3d=best}catch{}
+ if(!pass.active||pass.done)best=max(best,Math.floor(points));try{localStorage.beta_dryftem3d=best}catch{}
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
 const radio=$('#music')
@@ -255,7 +256,7 @@ hudButton.onclick=()=>{setClean(!cleanView);hudButton.blur()}
 function finishRank(){
  const s=settings(activeCar)
  const stats=spec(s,tunes[activeCar],(realistic?builds:tunes)[activeCar])
- endRun(boosted?0:points,{car:activeCar,...stats,assist,
+ endRun(boosted||(race.value==="drift"&&!pass.done)?0:points,{car:activeCar,...stats,assist,
   frontGrip:s.frontGrip,spring:s.spring,pressure:s.pressure,height:s.height,frontBar:s.frontBar,steerDeg:s.steerDeg,diffLock:s.diffLock,camber:s.camber,rearCamber:s.rearCamber,counter:s.counter,handPower:s.handPower,wear:s.wear,turbo:s.turbo,v8:s.v8,hydro:s.hydro,light:s.light,pipe:s.pipe,rhd:s.rhd,lsd:s.lsd,angle:s.angle})
 }
 function state(m){
@@ -272,14 +273,14 @@ function state(m){
   $('#carStats').textContent='Pomiar w widoku z zewnątrz po sekundzie jazdy'
   if(trackMode)stage.shuffle()
   prepareBoost();cinema.reset();parity=0;capturePose()}
- if(m===1&&mode!==2&&!duo?.active)beginRun(route==='original'&&!chasing()&&lotStart.checked?'lot':route,race.value,realistic,modified(settings(activeCar)))
+ if(m===1&&mode!==2&&!duo?.active)beginRun(route==='original'&&!chasing()&&race.value!=='drift'&&lotStart.checked?'lot':route,race.value,realistic,modified(settings(activeCar)))
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
  carState.brakeHold=0
  resetFrames();mode=m;soundState(m);cinema.driving(m===1);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JAZDA  ❯❯'
- $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
+ $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+((max(0,z+shift)+lotDistance)/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  const online=!!duo?.active,pausedOnline=online&&m===2
  document.body.classList.toggle('duelPause',pausedOnline)
  $('#duelPit').hidden=!pausedOnline
@@ -291,7 +292,7 @@ function state(m){
  record()
  if(!m)resetRound()
  $('#pursuit').hidden=m!==1||!chasing()
- $('#challenge').hidden=m!==1||chasing()||race.value==='free'
+ $('#challenge').hidden=m!==1||chasing()||race.value==='free'||(race.value==='drift'&&trackMode)
 }
 const setup=$('#setup')
 function openSetup(){
@@ -550,8 +551,8 @@ function selectRoute(id){
   lapBest=0
   try{lapBest=Number(localStorage['beta_'+lapKey])||0}catch{}
   $('#preview div').textContent=lapLength+' M  /  BETON  /  12 M'
-  mapDraw($('#layout'),0)
-  mapDraw($('#routeMap'),0)
+  mapDraw($('#layout'),startLine)
+  mapDraw($('#routeMap'),startLine)
  }
  for(let m of chunks.values())m.visible=!trackMode
  showLocation()
@@ -644,6 +645,7 @@ function chunk(n){
  let offset=.13*sin(i/9+q)
  strip(q+offset-.24,q+offset+.24,.006,.006,[.32,.39,.5])
  }
+ if(i===1000)for(let k=0;k<16;k++)strip(-4.6+k*.575,-4.6+(k+1)*.575,.015,.015,k%2?[1,1,1]:[.03,.03,.03])
  if(i%7<3)strip(-.052,.052,.009,.009,[.87,.85,.67])
  for(let sign of [-1,1]){
  let a=sign*4.6,b=sign*5.8
@@ -709,8 +711,42 @@ const weather=()=>race.value==='night'?'night':sky.value
 let intro=-1,runtime=0,turnSum=0
 let lot=null,untimed=false,lotDistance=0
 const lotStart=$('#lotStart')
+function passDescription(){
+ if(route==='original')return '576 m bez limitu czasu. Jedź przez pierwszy nawrót, na rozwidleniu w prawo. Meta za drugą czerwoną zoną. Wynik to drift, premie i jury.'
+ return trackMode?'Jedno okrążenie 720 m bez limitu czasu. Liczą się drift, premie i jury.':'Odcinek 1 km bez limitu czasu. Zbieraj punkty za drift do mety.'
+}
+function resetPass(){
+ const active=race.value==='drift',sprint=active&&route==='original'
+ Object.assign(pass,{active,sprint,done:false,missed:false,moving:false,furthest:startLine,
+  end:sprint?sprintFinish:trackMode?lapLength:1000,gate:0})
+ stage?.showSprint(sprint)
+}
+function advancePass(oldZ){
+ pass.moving=false
+ if(lot||carState.reverse||z<=oldZ||pass.done||pass.missed)return false
+ if(pass.sprint){
+  // The main straight and the return leg overlap. Require both turns in order.
+  if(short&&pass.gate<2){pass.missed=true;return false}
+  if(!short&&z>=330&&z<370)pass.gate=1
+  if(pass.gate===1&&!short&&z>=500&&z<570)pass.gate=2
+  if(pass.gate===2&&short&&z>=630&&z<660)pass.gate=3
+  if(!short&&z>640){pass.missed=true;return false}
+  if(short&&z>=sprintFinish&&pass.gate!==3){pass.missed=true;return false}
+ }else if(trackMode){
+  if(z>=300&&z<400)pass.gate=1
+  if(z>=pass.end&&!pass.gate){pass.missed=true;return false}
+ }
+ if(z>=pass.end&&oldZ<pass.end&&(!pass.sprint||short&&pass.gate===3))pass.done=true
+ if(z<=pass.furthest)return false
+ pass.furthest=z
+ return pass.moving=true
+}
+function passLabel(){
+ if(pass.sprint&&!short&&z>505)return 'W PRAWO ↱  ·  KRÓTKA PĘTLA'
+ return Math.ceil(max(0,pass.end-z))+' m DO METY'
+}
 function spawnLot(){
- if(route==='original'&&!chasing()&&lotStart.checked){
+ if(route==='original'&&!chasing()&&race.value!=='drift'&&lotStart.checked){
   lot=[141,0,1,0];untimed=true
  }
 }
@@ -721,7 +757,7 @@ function moveLot(distance,bearing){
  const join=stage.rejoin(lot[0],lot[2])
  if(!join)return
  const [s,u,branch]=join
- base=laps*lapLength
+ base=(laps+(s<startLine?1:0))*lapLength
  shift+=z-(base+s)
  z=base+s;x=u;short=branch;lot=null
 }
@@ -761,6 +797,9 @@ const trail=[]
 function lane(s,u=0){return short?bypass(s-base,u):at(s,u)}
 function takeFork(){
  const origin=short?base:Math.floor(z/lapLength)*lapLength
+ if(pass.sprint&&!short&&z-origin<200)return
+ // Remain on the bypass through the finish even where the lane surfaces merge.
+ if(pass.sprint&&short&&z-origin>=640&&z-origin<=sprintFinish+1)return
  const change=junction(z-origin,x,short)
  if(!change)return
  const [next,offset,branch]=change
@@ -798,19 +837,21 @@ function describe(){
 
  $('#info').textContent=chasing()?'Uciekaj 60 s lub zyskaj 105 m przewagi. Nie daj się zatrzymać!':
  race.value==='donuts'?'Masz 60 s na pełne obroty. Trzymaj gaz i skręt.':
- race.value==='drift'?'Zdobądź jak najwięcej punktów za drift w 60 sekund.':
+ race.value==='drift'?passDescription():
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
- const accessible=route==='original'&&!chasing()
+ const accessible=route==='original'&&!chasing()&&race.value!=='drift'
  $('#lotChoice').hidden=!accessible
  if(trackMode&&race.value==='free')$('#info').textContent='Z asystą trzymaj gaz po wejściu w drift. Skręt pogłębia kąt, odpuszczenie gazu prostuje auto. G na mapie to garaż.'
+ if(trackMode)mapDraw($('#routeMap'),startLine,0,0,null,false,route==='original'&&race.value==='drift')
  $('#rule').textContent=$('#info').textContent
  if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
- beginJudging();judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
+ resetPass();beginJudging();judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
  crash.reset()
- short=checkpoint=false;base=shift=shortLaps=trail.length=0
+ short=checkpoint=false;base=shortLaps=trail.length=0
+ z=startLine;shift=-z
  lot=null;untimed=false;lotDistance=0
  unit.reset();vfx.reset();intro=-1;runtime=turnSum=0
  $('#finish').hidden=$('#opening').hidden=true
@@ -839,7 +880,7 @@ function finish(msg){
  state(4)
  $('#finish').hidden=false
  const box=$('#juryFinish'),scores=marks(card)
- box.hidden=!trackMode||chasing()||race.value==='donuts'
+ box.hidden=pass.missed||!trackMode||chasing()||race.value==='donuts'
  if(!box.hidden){
   box.textContent='LINIA '+scores.line+'   ·   KĄT '+scores.angle+'   ·   STYL '+scores.style+'   /   JURY '+scores.total+' z 200'
   judgeCall(verdictCall(scores),true)
@@ -853,7 +894,7 @@ function driveFrame(dt){
   intro+=dt;ignition(intro)
   const title=intro<3.12?'':intro<5?'<b>#</b>DRYFTEM<small>'+models[activeCar].name+' · '+(route==='original'?'ASPAL ORYGINALNY':trackMode?'TOR ASPAL':'SUDETY')+'</small>':intro<7.7?String(Math.ceil((7.7-intro)/.9)):'START!'
   if($('#sceneTitle').innerHTML!==title)$('#sceneTitle').innerHTML=title
-  vfx.update(dt,lot||road(0,0),car,fx[13]&&car.setup.smoke?graphics.state.particles:0,false,intro>3.32&&intro<4.4)
+  vfx.update(dt,lot||road(z,x),car,fx[13]&&car.setup.smoke?graphics.state.particles:0,false,intro>3.32&&intro<4.4)
   if(intro>=8.1)launch()
   return
  }
@@ -871,10 +912,20 @@ function driveFrame(dt){
   $('#distance').textContent=Math.ceil(60-runtime)+' s  ·  '+Math.round(unit.gap)+' m'+(unit.risk>0?' · GAZ!':'')
   $('#danger').style.width=unit.risk*100+'%'
   if(result){finish(result);return}
- }else if(race.value!=='free'){
-  const donuts=race.value==='donuts'
-  $('#challenge').textContent=Math.ceil(60-runtime)+' s  ·  '+(donuts?turnSum+' × 360°':Math.floor(points)+' PKT')
-  if(runtime>=60){finish(donuts?turnSum+' × 360°':Math.floor(points)+' pkt');return}
+ }else if(race.value==='drift'){
+  if(pass.missed){finish('Pominięto trasę');$('#summary').textContent=pass.sprint?'Na rozwidleniu skręć w prawo i przejedź drugi nawrót.':'Przejedź pełne okrążenie.';return}
+  if(pass.done){
+   const jury=trackMode?marks(card).total:0
+   const driving=Math.floor(points)
+   points=driving+jury
+   finish(points+' pkt')
+   $('#summary').textContent='META · '+runtime.toFixed(1)+' s · Jazda i premie '+driving+(trackMode?' + jury '+jury:'')+' pkt'
+   return
+  }
+  $('#challenge').textContent=passLabel()
+ }else if(race.value==='donuts'){
+  $('#challenge').textContent=Math.ceil(60-runtime)+' s  ·  '+turnSum+' × 360°'
+  if(runtime>=60){finish(turnSum+' × 360°');return}
  }
  soundFrame(car,dt,trackMode,police?unit:null)
 }
@@ -960,10 +1011,14 @@ function renderCircuit(){
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
  if(mode===1){
- mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
+ mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short,pass.sprint)
  $('#clock').textContent=lot?(carState.off?'POBOCZE':lot[0]<0?'U ZIOMKA':'PLAC DRIFTU'):short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
- $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):boosted||modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
-  if(duo.active)duo.paint(cleanView)
+ $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):boosted||modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil(startLine+(laps+1)*lapLength-z)+' m'
+  if(race.value==='drift'){
+  $('#clock').textContent='PRZEJAZD  ·  '+timeText(runtime)
+  $('#pb').textContent=passLabel()
+ }
+ if(duo.active)duo.paint(cleanView)
  }
 }
 function updateChunks(){
@@ -1075,7 +1130,7 @@ function step(dt){
   if(abs(x)>6||(route==='original'&&!short&&x>=5&&approach(z,.51))){
    lot=lane(z,x);lot[3]=0;untimed=true;x=0;vel=0;short=false;checkpoint=false
   }
-  if(z>=(laps+1)*lapLength){
+  if(race.value!=='drift'&&z>=startLine+(laps+1)*lapLength){
    checkpoint=false
    if(untimed){
     shift+=lapLength;z-=lapLength;untimed=false;lapTime=lastLap=0
@@ -1091,7 +1146,7 @@ function step(dt){
     beginJudging()
    }
    laps++
-   const over=dt*(z%lapLength)/(z-oldZ)
+   const over=dt*clamp((z-startLine-laps*lapLength)/max(.000001,z-oldZ),0,1)
    lastLap=lapTime-over;lapTime=over
    if(!boosted&&!modified(car.setup)&&(!lapBest||lastLap<lapBest)){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
    }
@@ -1151,9 +1206,10 @@ function step(dt){
  car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
- if(!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6*(trackMode?pace(v,slip):1)
+ const scoring=race.value!=='drift'||advancePass(oldZ)
+ if(scoring&&!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6*(trackMode?pace(v,slip):1)
  car.off=off
- if(mode===1&&trackMode&&!lot&&!pit.active&&!car.fault&&car.drifting&&!car.sandMask){
+ if(scoring&&mode===1&&trackMode&&!lot&&!pit.active&&!car.fault&&car.drifting&&!car.sandMask){
   const round=duo?.round
   if(round&&round!==clipRound){judge.reset();clipRound=round}
   const [X,,Z,yaw]=lane(z,x)
@@ -1289,7 +1345,7 @@ function loop(now){
  if(duo.celebrating){keys={};pedals.clear();centerSlider()}
  if(mode===1&&!duo.celebrating){
   accumulator+=dt*crash.rate
-  while(accumulator>=h){accumulator-=h;step(h);if(crash.real&&carState.crash?.dead){stopWreck();requestAnimationFrame(loop);return}if(carState.fault){stopForService();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose()}
+  while(accumulator>=h){accumulator-=h;step(h);if(crash.real&&carState.crash?.dead){stopWreck();requestAnimationFrame(loop);return}if(carState.fault){stopForService();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose();if(pass.done||pass.missed){accumulator=0;break}}
   gamepad.feedback(carState)
   cinema.sync()
   judgeFrame(dt)
@@ -1310,7 +1366,7 @@ duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest
  selectRoute('original')
  resetRound()
  x=guest?1.8:-1.8
- z=guest?0:4
+ z=startLine+(guest?0:4);shift=-z
  connect()
  const [X,,Z,yaw]=lane(z,x)
  duo.update([X,Z,yaw,0,0,0,0,0,0,0,0,0,0],0,0,[0,0,0])

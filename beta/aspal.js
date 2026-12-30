@@ -23,10 +23,12 @@ function spline(points,cx,cy,closed=true){
  return path
 }
 const classic=spline(pts,490,490),photo=spline(original,1004,987)
-export let lapLength=720
+export const sprintFinish=674
+export let lapLength=720,startLine=0
 let curve,scale
 export function useOriginal(enabled){
  lapLength=enabled?920:720
+ startLine=enabled?98:0
  curve=enabled?photo:classic
  scale=lapLength/curve.getLength()
 }
@@ -101,7 +103,7 @@ export function approach(s,margin=0){
 }
 // Shared service yard, north of the western esses.
 const yard=[[-112,-88,70,40],[-99,-49,10,39],[-64,-49,10,46]]
-export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
+export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false,sprint=false){
  let c=canvas.getContext('2d')
  c.clearRect(0,0,600,154);c.lineJoin=c.lineCap='round'
  const factor=curve===photo?.208:.55
@@ -131,7 +133,13 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
  c.closePath();c.strokeStyle='#657790';c.lineWidth=13;c.stroke()
  if(curve===photo){const p=link.getPoint(0);c.moveTo(...plot(p.x,p.z));for(let i=1;i<=48;i++){const q=link.getPoint(i/48);c.lineTo(...plot(q.x,q.z))}}
  c.strokeStyle='#e3ecff';c.lineWidth=7;c.stroke()
- c.beginPath();for(let i=0;i<s%lapLength;i+=2)c.lineTo(...(short&&i>=first?plot(...xz(i)):point(i)))
+ if(sprint){
+  c.beginPath()
+  for(let i=startLine;i<=sprintFinish;i+=2)c.lineTo(...plot(...xz(i)))
+  c.strokeStyle='#ffcb54';c.lineWidth=4;c.stroke()
+ }
+ const progress=(s-startLine+lapLength)%lapLength
+ c.beginPath();for(let i=startLine;i<startLine+progress;i+=2)c.lineTo(...(short&&i>=first?plot(...xz(i)):point(i)))
  function xz(i){const [x,,z]=bypass(i);return [x,z]}
  c.lineTo(...(short?plot(...xz(s)):point(s)));c.strokeStyle='#ffae30';c.stroke()
  for(const zone of driftZones[lapLength]){
@@ -142,7 +150,13 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
   if(zone.span)continue
   c.beginPath();c.arc(...plot(...flagPoint(zone)),3.3,0,Math.PI*2);c.fillStyle='#ff8b16';c.fill()
  }
- let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
+ if(sprint){
+  const [u,v]=plot(...xz(sprintFinish))
+  c.fillStyle='#061225';c.fillRect(u-5,v-12,10,24)
+  c.fillStyle='#fff'
+  for(let i=0;i<4;i++)c.fillRect(u-5+5*(i%2),v-12+i*6,5,6)
+ }
+ let [x,y]=point(startLine);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
  const pose=free||(short?bypass(s,offset):null)
  c.save();c.translate(...(pose?plot(pose[0],pose[2]):point(s,offset)));c.rotate((pose?pose[3]:at(s)[3])+heading)
  c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
@@ -266,12 +280,12 @@ export function circuit(material){
  }
  }
  for(let i=0;i<24;i++)for(let j=0;j<2;j++){
- let a=i*.5-6,b=a+.5,s=j*.5
+ let a=i*.5-6,b=a+.5,s=startLine+j*.5
  quad(at(s,a,.009),at(s,b,.009),at(s+.5,b,.009),at(s+.5,a,.009),(i+j)%2?white:dark,2)
  }
- for(let k of [-1,1])block(0,6.85*k,0,.45,5.9,.45,dark)
- block(0,0,5.4,14.4,1.1,.55,dark)
- for(let i=0;i<12;i++)block(0,i-5.5,5.32,.93,.1,.61,i%2?white:red)
+ for(let k of [-1,1])block(startLine,6.85*k,0,.45,5.9,.45,dark)
+ block(startLine,0,5.4,14.4,1.1,.55,dark)
+ for(let i=0;i<12;i++)block(startLine,i-5.5,5.32,.93,.1,.61,i%2?white:red)
  for(let i=0;i<7;i++){
  let s=curve===photo?96+i*9:687+i*9
  const side=curve===photo?-1:1
@@ -319,6 +333,13 @@ export function circuit(material){
  }
  // Elevated paint stays clear of the asphalt seams and outside the collision mesh.
  const pins=[],paintStart=pos.length/3
+ // A separate finish stripe on the short course. Show only during a judged pass.
+ const finishFaces=[]
+ if(curve===photo)for(let i=0;i<20;i++)for(let j=0;j<2;j++){
+  const a=i*.6-6,b=a+.6,s=sprintFinish+j*.6
+  quad(bypass(s,a,.037),bypass(s,b,.037),bypass(s+.6,b,.037),bypass(s+.6,a,.037),(i+j)%2?[1,1,1]:[.015,.02,.04],2)
+  faces.at(-1).finishStripe=true;finishFaces.push(faces.at(-1))
+ }
  const mint=[.12,1,.67],gold=[1,.52,.025],ink=[.025,.04,.085],chalk=[.95,1,1]
  for(const zone of driftZones[lapLength]){
   const end=zone.line.length-1,paint=zone.span?[1,.035,.115]:mint
@@ -466,7 +487,13 @@ export function circuit(material){
  }
  const ads=billboards(mesh,curve===photo,at)
  if(mesh)for(let i=0;i<lapLength;i+=40){const [x,,z,a]=at(i,-8);objects.push(prop(mesh,'latarnia',x,z,a))}
- return {tapFlag,animateFlags,arena:arena(mesh,objects,trees,ads,curve===photo),mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
+ let sprintOn=false
+ const showSprint=on=>{
+  sprintOn=on
+  if(mesh)stripes.setDrawRange(on?0:finishFaces.length*6,Infinity)
+ }
+ showSprint(false)
+ return {showSprint,tapFlag,animateFlags,arena:arena(mesh,objects,trees,ads,curve===photo),mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
  let yaw=-cam.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw),pitch=cam.rotation.x,cp=Math.cos(pitch),sp=Math.sin(pitch),F=H*.5/Math.tan(cam.fov*Math.PI/360)
  let sky=ctx.createLinearGradient(0,0,0,H*.51);sky.addColorStop(0,'#061327');sky.addColorStop(.7,'#405f87');sky.addColorStop(1,'#ffb48c')
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)
@@ -474,7 +501,7 @@ export function circuit(material){
  ctx.fillStyle='#334826';ctx.fillRect(0,hy,W,H)
  let list=[]
  for(let face of faces){
- if(face.layer===-1)continue
+ if(face.layer===-1||(!sprintOn&&face.finishStripe))continue
  let dx=face.x-cam.position.x,dz=face.z-cam.position.z,d=dx*sn-dz*cs
  if(d< -9||d>185||Math.abs(dx*cs+dz*sn)>d*W/F*.5+14)continue
  list.push({face,d})
