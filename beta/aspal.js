@@ -1,3 +1,4 @@
+import {driftZones,flagPoint} from './zones.js?v=z1'
 import {arena,prop} from './obstacles.js'
 import {box,pole} from './impact.js'
 import {forest} from './src/visual/Forest.js'
@@ -133,6 +134,13 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
  c.beginPath();for(let i=0;i<s%lapLength;i+=2)c.lineTo(...(short&&i>=first?plot(...xz(i)):point(i)))
  function xz(i){const [x,,z]=bypass(i);return [x,z]}
  c.lineTo(...(short?plot(...xz(s)):point(s)));c.strokeStyle='#ffae30';c.stroke()
+ for(const zone of driftZones[lapLength]){
+  c.beginPath()
+  for(const [a,b,n,m] of zone.line)c.lineTo(...plot(a+3.4*n,b+3.4*m))
+  c.strokeStyle='#003e42';c.lineWidth=7;c.stroke()
+  c.strokeStyle='#35ffc5';c.lineWidth=4;c.stroke()
+  c.beginPath();c.arc(...plot(...flagPoint(zone)),3.3,0,Math.PI*2);c.fillStyle='#ff8b16';c.fill()
+ }
  let [x,y]=point(0);c.fillStyle='#ffb749';c.fillRect(x-3,y-14,6,28)
  const pose=free||(short?bypass(s,offset):null)
  c.save();c.translate(...(pose?plot(pose[0],pose[2]):point(s,offset)));c.rotate((pose?pose[3]:at(s)[3])+heading)
@@ -269,6 +277,17 @@ export function circuit(material){
  block(s,15*side,0,7,4.35,8.92,gray);block(s,11.44*side,0,.15,3.55,7.6,dark)
  block(s,11.4*side,3.64,.2,.42,8.92,i%2?red:white)
  }
+ // Short guard rails behind each flexible target, outside the 12 m road.
+ for(const {s,side} of driftZones[lapLength]){
+  const offset=side*7.15
+  for(const u of [s+3,s+6,s+9])block(u,offset,0,.15,.79,.15,gray)
+  for(const u of [s+4.5,s+7.5]){
+   block(u,offset,.32,.21,.38,3.04,[.7,.76,.83])
+   block(u,offset-side*.12,.42,.045,.15,2.4,[1,.32,.025])
+   const [x,,z,yaw]=at(u,offset)
+   objects.push(box('barierka',x,z,.24,3.04,yaw))
+  }
+ }
  const base=pos.length/3,trees=[],grass=[]
  // Keep the lightweight silhouettes for the software renderer.
  if(material){
@@ -296,11 +315,65 @@ export function circuit(material){
  let a=i*.39,h=6+Math.sin(7*i)*3,x=Math.cos(a)*(curve===photo?224:184),z=Math.sin(a)*(curve===photo?155:67)
  trees.push([x,z]);quad([x-4,0,z],[x+4,0,z],[x+1,h,z],[x-1,h,z],[.06,.12,.14],3)
  }
+ // Elevated paint stays clear of the asphalt seams and outside the collision mesh.
+ const pins=[],paintStart=pos.length/3
+ const mint=[.12,1,.67],gold=[1,.52,.025],ink=[.025,.04,.085],chalk=[.95,1,1]
+ for(const zone of driftZones[lapLength]){
+  const point=(i,d,h=.026)=>{
+   const [x,z,n,m]=zone.line[i]
+   return [x+n*d,h,z+m*d]
+  }
+  for(let i=0;i<8;i++){
+   for(const d of [1.55,5.04])quad(point(i,d),point(i,d+.16),point(i+1,d+.16),point(i+1,d),mint,2)
+   if(i%2===0)quad(point(i,4.35),point(i,4.8),point(i+1,4.25),point(i+1,3.8),mint,2)
+  }
+  for(const [i,j] of [[0,1],[8,7]]){
+   const edge=d=>point(i,d).map((v,k)=>v*.88+point(j,d)[k]*.12)
+   quad(point(i,1.55),point(i,5.2),edge(5.2),edge(1.55),mint,2)
+  }
+  const [x,z]=flagPoint(zone),[,,nx,nz]=zone.line[7],index=pos.length/3,start=faces.length
+  const flag=(u,h,t=0)=>[x+nx*u+nz*t,h,z+nz*u-nx*t]
+  for(const cross of [false,true]){
+   const stem=(w,h)=>cross?flag(0,h,w):flag(w,h)
+   quad(stem(-.055,0),stem(.055,0),stem(.055,1.95),stem(-.055,1.95),gold,3)
+  }
+  quad(flag(0,1.12),flag(1.15,1.32),flag(1.15,1.83),flag(0,1.96),gold,3)
+  for(let a=0;a<4;a++)for(let b=0;b<2;b++){
+   const tile=(u,h)=>flag(.09+.2*u,1.38+.2*h,.012*zone.side)
+   quad(tile(a,b),tile(a+1,b),tile(a+1,b+1),tile(a,b+1),(a+b)%2?ink:chalk,4)
+  }
+  pins.push({index,start,end:faces.length,x,z,dx:nz*zone.side,dz:-nx*zone.side,hit:-10})
+ }
+ const stripes=new T.BufferGeometry()
+ stripes.setAttribute('position',new T.Float32BufferAttribute(pos.splice(paintStart*3),3))
+ stripes.setAttribute('color',new T.Float32BufferAttribute(rgb.splice(paintStart*3),3))
+ function tapFlag(id,now){pins[id].hit=now}
+ function animateFlags(now){
+  for(const pin of pins){
+   const age=now-pin.hit
+   if(age>1.3&&!pin.moving)continue
+   pin.moving=age<=1.3
+   const bend=pin.moving?1.9*Math.sin(13*age)*Math.exp(-3.8*age):0
+   let idx=pin.index-paintStart
+   for(let i=pin.start;i<pin.end;i++){
+    const face=faces[i]
+    face.rest??=face.pts.map(p=>p.slice())
+    for(let k=0;k<4;k++){
+     const [a,h,b]=face.rest[k],d=h*Math.sin(bend)
+     face.pts[k]=[a+pin.dx*d,h*Math.cos(bend),b+pin.dz*d]
+    }
+    if(mesh)for(const k of [0,1,2,0,2,3])stripes.attributes.position.setXYZ(idx++,...face.pts[k])
+   }
+   if(mesh)stripes.attributes.position.needsUpdate=true
+  }
+ }
  let mesh=null
  if(material){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
  mesh=new T.Mesh(geo,material);mesh.frustumCulled=false
+ const marks=new T.Mesh(stripes,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}))
+ marks.frustumCulled=false;mesh.add(marks)
  for(let i=0;i<lapLength;i+=.57){
   for(const side of [-1,1]){
    const [x,,z]=at(i,side*(7.6+1.6*Math.sin(i*42)**2))
@@ -386,7 +459,7 @@ export function circuit(material){
  }
  const ads=billboards(mesh,curve===photo,at)
  if(mesh)for(let i=0;i<lapLength;i+=40){const [x,,z,a]=at(i,-8);objects.push(prop(mesh,'latarnia',x,z,a))}
- return {arena:arena(mesh,objects,trees,ads,curve===photo),mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
+ return {tapFlag,animateFlags,arena:arena(mesh,objects,trees,ads,curve===photo),mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
  let yaw=-cam.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw),pitch=cam.rotation.x,cp=Math.cos(pitch),sp=Math.sin(pitch),F=H*.5/Math.tan(cam.fov*Math.PI/360)
  let sky=ctx.createLinearGradient(0,0,0,H*.51);sky.addColorStop(0,'#061327');sky.addColorStop(.7,'#405f87');sky.addColorStop(1,'#ffb48c')
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)

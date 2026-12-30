@@ -5,7 +5,7 @@ import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=d3e925846e'
-import {online} from './duo.js?v=duelpit1'
+import {online} from './duo.js?v=z1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -21,7 +21,8 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=aspal1"
+import {zoneJudge} from './zones.js?v=z1'
+import {clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=z1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -40,7 +41,20 @@ for(const [base,owner,name,plate,paint,police] of [
 function earned(id){
  try{return id<9||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=(id===9?6:9)}catch{return id<9}
 }
-let duo
+let duo,clipRound,noticeTimer,lastClip=-10,lastKind=''
+const judge=zoneJudge((event,value)=>{
+ const flag=event.kind==='flag'
+ points+=value
+ duo?.clip(event,value)
+ if(flag)stage.tapFlag(event.id,t)
+ clipSound(flag)
+ const label=$('#zoneNotice'),combo=t-lastClip<1.6&&lastKind!==event.kind
+ label.hidden=false
+ label.textContent=combo?'ZONA + FLAGA  +750':(flag?'⚑ FLAGA':'ZONA · 2 KOŁA')+'  +'+value
+ label.classList.toggle('gold',flag)
+ lastClip=t;lastKind=event.kind
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>label.hidden=true,1550)
+})
 let W,H,mode=0,z=0,x=0,v=0,vel=0,angle=0,points=0,chain=0,best=0,keys={},t=0,high=false,steer=0
 try{best=+localStorage.beta_dryftem3d||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
@@ -165,6 +179,7 @@ function finishRank(){
   frontGrip:s.frontGrip,spring:s.spring,pressure:s.pressure,height:s.height,frontBar:s.frontBar,steerDeg:s.steerDeg,diffLock:s.diffLock,camber:s.camber,rearCamber:s.rearCamber,counter:s.counter,wear:s.wear,turbo:s.turbo,v8:s.v8,hydro:s.hydro,light:s.light,pipe:s.pipe,rhd:s.rhd,lsd:s.lsd,angle:s.angle})
 }
 function state(m){
+ if(m!==1)judge.breakRun()
  if(m!==1)setClean(false)
  else requestAnimationFrame(placeHud)
  if(m===1&&carState.setup?.wear)serviceSound()
@@ -713,6 +728,7 @@ function describe(){
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
+ judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
  crash.reset()
  short=checkpoint=false;base=shift=shortLaps=trail.length=0
  lot=null;untimed=false;lotDistance=0
@@ -837,6 +853,7 @@ function overlay(X,Z,a){
 }
 
 function renderCircuit(){
+ stage.animateFlags(t)
  const [X,,Z,yaw]=lot||lane(z,x),heading=yaw+carState.cam+gp.look*2.7
  let back=(W<H?6.6:5.7)+carState.circle*1.15
  camera.rotation.order='YXZ'
@@ -1040,6 +1057,12 @@ function step(dt){
  car.multi=min(5,1+Math.floor(chain))
  if(!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6
  car.off=off
+ if(mode===1&&trackMode&&!short&&!lot&&!pit.active&&!car.fault&&car.drifting&&!car.sandMask){
+  const round=duo?.round
+  if(round&&round!==clipRound){judge.reset();clipRound=round}
+  const [X,,Z,yaw]=lane(z,x)
+  judge.check(lapLength,z,[X,Z,yaw+angle,v,car.slip],activeCar,performance.now())
+ }else judge.breakRun()
 }
 function showTelemetry(){
  const car=carState

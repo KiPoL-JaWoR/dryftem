@@ -376,6 +376,18 @@ export async function towVoice(index){
  }catch{towClip=null}
 }
 let noise
+// Short electronic confirmation, routed through the existing effects volume.
+export function clipSound(flag){
+ if(!ac||!fx||!master||ac.state!=='running')return
+ const t=ac.currentTime,o=ac.createOscillator(),gain=ac.createGain()
+ o.type=flag?'triangle':'sine'
+ o.frequency.setValueAtTime(flag?1550:660,t)
+ o.frequency.exponentialRampToValueAtTime(flag?650:1320,t+.095)
+ gain.gain.setValueAtTime(.001,t)
+ gain.gain.exponentialRampToValueAtTime(.22,t+.008)
+ gain.gain.exponentialRampToValueAtTime(.001,t+.22)
+ o.connect(gain).connect(master);o.start(t);o.stop(t+.23)
+}
 export function crashSound(k,glass,scrape){
  if(!ac||!fx||!master)return
  if(!noise){

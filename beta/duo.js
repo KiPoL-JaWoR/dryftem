@@ -1,4 +1,4 @@
-import {makeDual} from './dual.js?v=d94d291d8b'
+import {makeDual} from './dual.js?v=z1'
 import {partnerWheels} from './countersteer.js?v=622023ac16'
 import {makeCB} from './cb.js?v=3381324fd0'
 import {garage,models} from './coupe.js'
@@ -18,6 +18,10 @@ function applyAppearance(target,look){
  Object.assign(target,{paint,rim,sticker,height,rhd,pipe})
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+export function driftRate(p){
+ if(!p[6]||p[12]||p[9]||p[3]<3||Math.abs(p[5])<.08)return 0
+ return Math.min(60,p[3])*Math.min(1.3,Math.abs(p[5]))*10
+}
 export function bonus(a,b,d){
  if(!a[6]||!b[6]||a[12]||b[12]||d>10||d<1.6||Math.abs(wrap(a[2]-b[2]))>.85)return 0
  const gap=d-1.6
@@ -200,8 +204,11 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
    if(latest&&!document.hidden){
     // Keep a paused player visible on the direct channel as well as the room server.
     if(latest[12])sendPose(r)
-    const data=await request({action:'sync',dual:true,guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal,engine:r.engine,radio:cb.radio})
+    const round=cup.running
+    const clips=(r.clips||[]).filter(e=>e.round===round)
+    const data=await request({action:'sync',dual:true,round,clips,guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal,engine:r.engine,radio:cb.radio})
     if(room!==r)return
+    if(r.clips)r.clips=r.clips.filter(e=>e.round===cup.running&&!clips.includes(e))
     lastOK=performance.now()
     cup.receive(data,lastOK-sent)
     if(cup.celebrating&&latest)latest[12]=1
@@ -272,14 +279,14 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   nearby(paused||age>1.8?null:{d,pan,speed,slip,drift,brake,engine:room.remoteEngine})
   if(age<.55&&!paused){
    mult=bonus(local,other,d)
-   score+=Math.min(.1,dt)*100*mult
+   score+=Math.min(.1,dt)*driftRate(local)*Math.max(1,mult)
   }
  }
  function paint(clean=false){
   if(!room)return
   cup.paint()
   by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2 SERWER'):'1/2')
-  by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam na partnera':other[12]?'Partner na pauzie':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
+  by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam · '+Math.floor(score)+' pkt':other[12]?'Pauza rywala · '+Math.floor(score)+' pkt':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
   if(!shown)return
   g.save()
   smoke.paint(pose,{brake:other[7],reverse:other[9]},null,'default',false,-1,0,remote.car,false,false)
@@ -302,6 +309,17 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   return {x:pose[0],z:pose[2],yaw:pose[3],vx:Math.sin(a)*speed,vz:-Math.cos(a)*speed,pulse:(Math.floor(other[10]/2)-1)>>8}
  },padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},
  get code(){return room?.code},
+ get round(){return cup.running},
+ clip(event,value){
+  if(!room)return
+  score+=value
+  const round=cup.running
+  if(round){
+   room.clips??=[]
+   room.clips.push({...event,round})
+   if(room.clips.length>4)room.clips.shift()
+  }
+ },
  leave,update,paint,
  resume(){
   if(!room)return

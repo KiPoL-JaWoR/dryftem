@@ -102,7 +102,7 @@ export function makeDual(request,room,models,voice=()=>{}){
  by('cupFinish').onclick=()=>act('finish')
  by('cupRestart').onclick=()=>act('restart')
  by('cupCancel').onclick=()=>act('cancel')
- return {receive,get celebrating(){return pod.open},paint(){if(!flag.hidden)draw()},reset(){
+ return {receive,get running(){return race?.phase==='live'&&ready&&performance.now()>=time?race.id:null},get celebrating(){return pod.open},paint(){if(!flag.hidden)draw()},reset(){
   clearTimeout(alarm);clearTimeout(again);close(list);close(pod);stop()
   last=0;race=peer=null;notice=seen='';ready=busy=false;bar.hidden=panel.hidden=flag.hidden=true
  }}
