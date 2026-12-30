@@ -89,7 +89,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     beta = c.slip
   const u = v * cos(beta),
     w = -v * sin(beta)
-  c.gas = follow(c.gas, brake ? 0 : Number(throttle), throttle && !brake ? lag * 1.55 : 14, h)
+  c.gas = follow(c.gas, brake ? 0 : Number(throttle), throttle && !brake ? lag * 1.55 : dry && scale>.6 ? 21 : 14, h)
   c.brake = follow(c.brake, Number(brake), 15, h)
   c.hydroPulse = hand && !c.lock && c.setup?.hydro ? .17 : max(0,(c.hydroPulse||0)-h)
   c.lock = hand ? 1 : 0
@@ -100,8 +100,12 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   // Harder rear drift compound. Match the available traction to power per kg.
   // Fade out on low-grip surfaces, where the surface already limits breakaway.
   const compound = clip(0.82 + 0.26 * (hp / m - 0.24), 0.82, 0.92)
-  const rearGrip = grip * (1 - (1 - compound) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
-  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * scale * rearGrip * radius
+  const road=dry?clip((scale-.60)/.15,0,1):0
+  const coast=road*(1-c.gas)*(1-c.lock)*(1-c.brake)
+  const sliding=coast*clip((abs(beta)-.025)*9,0,1)
+  const asphalt=s=>dry?s*(1+clip((s-.60)/.15,0,1)*(.15+.2*(1-s))):s
+  const rearGrip = grip * (1+.19*coast+.08*road*c.gas) * (1 - (1 - compound) * (1-coast) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
+  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * asphalt(scale) * rearGrip * radius
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
@@ -119,7 +123,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   let target = request + (counter - request) * help + sat * (1 - help)
   if(assist&&!tight&&!open)target+=strength*(arcSteer(c,target,input,a,true)-target)
   const rackLimit=(c.setup?.steerDeg??40)*PI/180
-  c.steering = follow(c.steering, clip(target,-rackLimit,rackLimit), 10 * rack + help * 15, h)
+  c.steering = follow(c.steering, clip(target,-rackLimit,rackLimit), 10 * rack + help * 15 + coast*(input*beta<=0?6:0), h)
   if(assist&&!tight&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
   c.steering=clip(c.steering,-rackLimit,rackLimit)
   const tangent = tan(c.steering)
@@ -146,7 +150,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       sn = sin(d),
       U = u - r * y,
       V = w + r * x
-    const mu = (1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
+    const mu = (1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * asphalt(c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
     // Sport valve also momentarily unloads the rear contact patch on engagement.
     const drive = frontWheel ? 0 : c.shaft * 0.5 - side * c.lsd
     contact(
@@ -160,7 +164,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       hand && !frontWheel,
       h,
     )
-    if (frontWheel) t.fy *= frontLateralGrip(c.setup)
+    if (frontWheel) t.fy *= frontLateralGrip(c.setup)*(1-.16*coast)
     const fx = t.fx * cs - t.fy * sn,
       fy = t.fx * sn + t.fy * cs
     Fx += fx
@@ -172,7 +176,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   c.align = align
   c.ax = follow(c.ax, Fx / m, 10, h)
   c.ay = follow(c.ay, Fy / m, 13, h)
-  c.yaw += (moment / inertia - 0.23 * r) * h
+  c.yaw += (moment / inertia - (.23+sliding*(r*beta>0?5.5:.65)) * r) * h
   const du = u + (Fx * h) / m,
     dw = w + (Fy * h) / m
   c.speed = max(0, hypot(du, dw) - (0.17 + 0.00051 * v * v) * h)
