@@ -154,7 +154,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  function describe(shown){
   const stats=spec(shown,base,build)
   f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg · Przód '+shown.frontGrip+'%'
-  f.querySelector('p').textContent=modified(shown)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
+  f.querySelector('p').textContent=modified(shown)?'TOP 100 · tuning · poza rekordami serii':'Ustawienia seryjne · TOP 100'
  }
  function compareMode(on){
   f.querySelector('#ccSave').disabled=on

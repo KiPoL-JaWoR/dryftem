@@ -14,7 +14,7 @@ import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {repaired,settings,install,spec,modified} from './customs.js'
-import {beginRun,endRun} from './records.js?v=4b0a41d4bd'
+import {beginRun,endRun} from './records.js?v=8814b7ac96'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
@@ -52,7 +52,8 @@ function straighten(keepWear=false){
  carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water,rearTemp,rearWear,bias}:{})});carState.resetCar=true;v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
- if(duo?.active||(mode&&boosted)||modified(settings(activeCar))){$('#best').textContent='Trening · poza TOP 20';return}
+ if(duo?.active||(mode&&boosted)){$('#best').textContent=duo?.active?'DUAL · osobna tabela':'Moc · poza TOP 100';return}
+ if(modified(settings(activeCar))){$('#best').textContent='Tuning · TOP 100';return}
  best=max(best,Math.floor(points));try{localStorage.beta_dryftem3d=best}catch{}
  $('#best').textContent='Rekord  /  '+best+' pkt'
 }
@@ -158,7 +159,7 @@ function state(m){
   $('#carStats').textContent='Pomiar w widoku z zewnątrz po sekundzie jazdy'
   if(trackMode)stage.shuffle()
   prepareBoost();cinema.reset();parity=0;capturePose()}
- if(m===1&&mode!==2&&!duo?.active&&!modified(settings(activeCar)))beginRun()
+ if(m===1&&mode!==2&&!duo?.active)beginRun(route==='original'&&!chasing()&&lotStart.checked?'lot':route,race.value,realistic,modified(settings(activeCar)))
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
@@ -184,7 +185,7 @@ function refreshPower(){
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const s=settings(activeCar),stats=spec(s,tunes[activeCar],tune)
- $('#customize').textContent='⚙  Classic Customs Garage 3D  ·  '+stats.hp+' KM'+(modified(s)?'  /  trening':'')
+ $('#customize').textContent='⚙  Classic Customs Garage 3D  ·  '+stats.hp+' KM'+(modified(s)?'  /  tuning':'')
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
  $('#warpPower').hidden=!golf
