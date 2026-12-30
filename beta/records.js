@@ -55,6 +55,50 @@ function show(){
  panel.scrollTop=0
  return generation
 }
+const cars=['E36 Compact · Ziomek','E46 Coupé · Ziomek','E46 Coupé · Maciek','E36 Touring · Zuzmat','E46 Compact Turbo · Maniek','Golf IV · Japczan','E36 Kameleon · Skrzatu','E46 Team 01','E46 Team 02']
+const card=by('runCard')
+by('runClose').onclick=()=>card.close()
+function showCar(row,place){
+ const {nick,points,track,mode,setup}=row
+ by('runTitle').textContent=place+'. '+nick
+ by('runInfo').textContent=[fmt.format(points)+' pkt',tracks[track],modes[mode],setups[setup]].filter(Boolean).join(' · ')
+ const body=by('runBody')
+ body.replaceChildren()
+ function add(tag,txt,parent=body){
+  const el=document.createElement(tag)
+  el.textContent=txt
+  parent.append(el)
+  return el
+ }
+ let s
+ try{s=JSON.parse(row.tune)}catch{}
+ if(!s||!cars[s.car])add('p','Przy tym wyniku nie zapisano ustawień auta.')
+ else{
+  add('h3',cars[s.car])
+  add('strong',fmt.format(s.hp)+' KM  /  '+fmt.format(s.mass)+' kg')
+  add('h4','Tuning')
+  const parts={turbo:'Turbo +32%',v8:'Swap V8',light:'Odchudzanie',hydro:'Hydro Sport',lsd:'Ciaśniejsza szpera',angle:'Większy skręt',pipe:'Wydech XL',rhd:'Przekładka JDM'}
+  add('p',Object.keys(parts).filter(k=>s[k]).map(k=>parts[k]).join(' · ')||'Bez dodatkowych części')
+  add('h4','Nastawy na koniec przejazdu')
+  const dl=add('dl','')
+  function item(label,value){add('dt',label,dl);add('dd',value,dl)}
+  const bar=v=>v.toFixed(1).replace('.',',')+' bar'
+  item('Przyczepność przodu',s.frontGrip+'%')
+  item('Ciśnienie przodu',bar(s.frontBar))
+  item('Ciśnienie tyłu',bar(s.pressure))
+  item('Negatyw przodu',fmt.format(s.camber)+'°')
+  item('Negatyw tyłu',fmt.format(s.rearCamber)+'°')
+  item('Kąt skrętu',s.steerDeg+'°')
+  item('Siła kontry',s.counter+'%')
+  item('Blokada dyfra',s.diffLock+'%')
+  item('Zawieszenie',Math.round(50+25*s.spring)+'%')
+  item('Wysokość',s.height+' cm')
+  item('Asysta',s.assist?'Wł.':'Wył.')
+  item('Zużycie',s.wear?'Wł.':'Wył.')
+ }
+ card.showModal()
+ card.scrollTop=0
+}
 function draw(rows){
  table.hidden=false
  const body=by('rankRows')
@@ -63,6 +107,14 @@ function draw(rows){
   const tr=body.insertRow()
   if(id===focusId)tr.className='mine'
   for(const field of [String(i+1).padStart(2,'0'),nick,tracks[track]||'—',modes[mode]||'—',fmt.format(points)])tr.insertCell().textContent=field
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.dataset.row=String(id)
+  btn.textContent=nick
+  btn.setAttribute('aria-label','Ustawienia auta · '+nick+' · miejsce '+(i+1))
+  btn.setAttribute('aria-haspopup','dialog')
+  tr.cells[1].replaceChildren(btn)
+  tr.onclick=()=>showCar(rows[i],i+1)
   if(setups[setup]){
    const detail=document.createElement('span')
    detail.textContent=setups[setup];tr.cells[3].append(detail)
@@ -75,11 +127,15 @@ function draw(rows){
 }
 async function refresh(token){
  if(token!==generation||!panel.open)return
- if(!document.hidden){
+ if(!document.hidden&&!card.open){
   try{
    const {rows}=await api()
    if(token!==generation)return
-   draw(rows)
+   if(!card.open){
+    const focused=table.contains(document.activeElement)?document.activeElement.dataset.row:null
+    draw(rows)
+    if(focused)Array.from(table.querySelectorAll('button')).find(b=>b.dataset.row===focused)?.focus({preventScroll:true})
+   }
    status.textContent='Aktualizacja co 10 s · '+rows.length+' / 100 · — brak danych'
   }catch{if(token===generation)status.textContent='Brak połączenia. Ponawiam za 10 s…'}
  }
@@ -118,12 +174,12 @@ function offer(run){
   status.textContent=summary+' · miejsce '+place
  }).catch(()=>{})
 }
-export function endRun(total){
+export function endRun(total,tune){
  const current=active
  active=null
  const points=Math.floor(total)
  if(!current||!(points>0))return
- offer({...current,points})
+ offer({...current,points,tune})
 }
 by('records').onclick=()=>{
  const item=saved()
@@ -148,8 +204,8 @@ entry.onsubmit=async event=>{
   const key=await run.session
   if(!key)throw Error()
   if(token!==generation)return
-  try{localStorage.setItem(retryKey,JSON.stringify({nick,points:run.points,run:key,details:run.details,until:Date.now()+86400000}))}catch{}
-  const result=await api({nick,points:run.points,run:key})
+  try{localStorage.setItem(retryKey,JSON.stringify({nick,points:run.points,run:key,details:run.details,tune:run.tune,until:Date.now()+86400000}))}catch{}
+  const result=await api({nick,points:run.points,run:key,tune:run.tune})
   forget(key)
   if(token!==generation)return
   if(result.expired){entry.hidden=true;status.textContent='Sesja wygasła lub wynik nie przeszedł weryfikacji.';return}

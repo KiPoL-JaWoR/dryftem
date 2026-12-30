@@ -14,7 +14,7 @@ import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {repaired,settings,install,spec,modified} from './customs.js'
-import {beginRun,endRun} from './records.js?v=8814b7ac96'
+import {beginRun,endRun} from './records.js?v=tune3012a'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
@@ -146,6 +146,12 @@ const padSize=new ResizeObserver(placeHud)
 document.querySelectorAll('#pad,#pad button,#steering').forEach(el=>padSize.observe(el))
 window.addEventListener('resize',()=>requestAnimationFrame(placeHud))
 hudButton.onclick=()=>{setClean(!cleanView);hudButton.blur()}
+function finishRank(){
+ const s=settings(activeCar)
+ const stats=spec(s,tunes[activeCar],(realistic?builds:tunes)[activeCar])
+ endRun(boosted?0:points,{car:activeCar,...stats,assist,
+  frontGrip:s.frontGrip,spring:s.spring,pressure:s.pressure,height:s.height,frontBar:s.frontBar,steerDeg:s.steerDeg,diffLock:s.diffLock,camber:s.camber,rearCamber:s.rearCamber,counter:s.counter,wear:s.wear,turbo:s.turbo,v8:s.v8,hydro:s.hydro,light:s.light,pipe:s.pipe,rhd:s.rhd,lsd:s.lsd,angle:s.angle})
+}
 function state(m){
  if(m!==1)setClean(false)
  else requestAnimationFrame(placeHud)
@@ -233,7 +239,7 @@ $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
 $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
 $('#pause').onclick=()=>state(2)
-$('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
+$('#backMenu').onclick=()=>{if(mode===1||mode===2)finishRank();record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
  if($('#vipPanel').open)return
  if($('#pitStop').open||$('#tow').open)return
@@ -681,7 +687,7 @@ $('#skip').onclick=launch
 $('#retry').onclick=()=>{$('#backMenu').click();spawnLot();state(1)}
 $('#exitRace').onclick=()=>$('#backMenu').click()
 function finish(msg){
- endRun(boosted?0:points)
+ finishRank()
  state(4)
  $('#finish').hidden=false
  $('#result').textContent=msg
