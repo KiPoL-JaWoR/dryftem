@@ -14,7 +14,7 @@ import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {repaired,settings,install,spec,modified} from './customs.js'
-import {beginRun,endRun} from './records.js?v=aspal1'
+import {beginRun,endRun} from './records.js?v=master1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
@@ -136,7 +136,7 @@ const judge=zoneJudge((event,value)=>{
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>label.hidden=true,1550)
 })
 let W,H,mode=0,z=0,x=0,v=0,vel=0,angle=0,points=0,chain=0,best=0,keys={},t=0,high=false,steer=0
-try{best=+localStorage.beta_dryftem3d||0}catch{}
+try{best=+localStorage.dryftem_master_best1||0}catch{}
 let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 let route='original',lapKey='aspalOriginalLap'
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
@@ -160,9 +160,12 @@ function straighten(keepWear=false){
 }
 function record(){
  if(duo?.active||(mode&&boosted)){$('#best').textContent=duo?.active?'DUAL · osobna tabela':'Moc · poza TOP 100';return}
- if(modified(settings(activeCar))){$('#best').textContent='Tuning · TOP 100';return}
- if(!pass.active||pass.done)best=max(best,Math.floor(points));try{localStorage.beta_dryftem3d=best}catch{}
- $('#best').textContent='Rekord  /  '+best+' pkt'
+ if(pass.active&&modified(settings(activeCar))){$('#best').textContent='Tuning · Mistrz driftu';return}
+ if(pass.active&&pass.done&&points>best){
+  best=Math.floor(points)
+  try{localStorage.dryftem_master_best1=best}catch{}
+ }
+ $('#best').textContent='Mistrz driftu  /  '+best+' pkt'
 }
 const radio=$('#music')
 const slider=$('#steering'),arrows=$('#steerButtons'),steerChoice=$('#steerChoice')
@@ -254,9 +257,10 @@ document.querySelectorAll('#pad,#pad button,#steering').forEach(el=>padSize.obse
 window.addEventListener('resize',()=>requestAnimationFrame(placeHud))
 hudButton.onclick=()=>{setClean(!cleanView);hudButton.blur()}
 function finishRank(){
+ if(duo?.active||race.value!=='drift'||!pass.done){endRun(0);return}
  const s=settings(activeCar)
  const stats=spec(s,tunes[activeCar],(realistic?builds:tunes)[activeCar])
- endRun(boosted||(race.value==="drift"&&!pass.done)?0:points,{car:activeCar,...stats,assist,
+ endRun(boosted?0:points,{car:activeCar,...stats,assist,
   frontGrip:s.frontGrip,spring:s.spring,pressure:s.pressure,rearTyre:s.rearTyre,height:s.height,frontBar:s.frontBar,steerDeg:s.steerDeg,diffLock:s.diffLock,camber:s.camber,rearCamber:s.rearCamber,counter:s.counter,handPower:s.handPower,wear:s.wear,turbo:s.turbo,v8:s.v8,hydro:s.hydro,light:s.light,pipe:s.pipe,rhd:s.rhd,lsd:s.lsd,angle:s.angle})
 }
 function state(m){
@@ -273,7 +277,9 @@ function state(m){
   $('#carStats').textContent='Pomiar w widoku z zewnątrz po sekundzie jazdy'
   if(trackMode)stage.shuffle()
   prepareBoost();cinema.reset();parity=0;capturePose()}
- if(m===1&&mode!==2&&!duo?.active)beginRun(route==='original'&&!chasing()&&race.value!=='drift'&&lotStart.checked?'lot':route,race.value,realistic,modified(settings(activeCar)))
+ const ranked=race.value==='drift'&&!duo?.active
+ $('#masterRestart').hidden=m!==1||!ranked
+ if(m===1&&mode!==2&&ranked)beginRun(route,'drift',realistic,modified(settings(activeCar)))
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
@@ -362,6 +368,19 @@ $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
 $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
 $('#pause').onclick=()=>state(2)
+function restartMaster(){
+ if(mode!==1||race.value!=='drift'||duo?.active||pit.active||rescue.active||document.querySelector('dialog[open]'))return
+ // Close the unfinished attempt locally without submitting it to the board.
+ endRun(0)
+ soundState(2);gamepad.clear();straighten()
+ x=points=lapTime=lastLap=laps=0
+ clearTimeout(noticeTimer);lastKind='';lastCallTime=-30;lastReadout=''
+ resetRound()
+ state(1);showTelemetry();judgeFrame(0)
+ last=performance.now()
+ $('#masterRestart').blur()
+}
+$('#masterRestart').onclick=restartMaster
 function exitToMenu(){
  if(!duo?.active&&(mode===1||mode===2))finishRank()
  record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)
@@ -400,6 +419,7 @@ window.onkeydown=e=>{
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-9]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
+ if(e.code==='KeyT'&&mode===1&&race.value==='drift'&&!duo?.active){if(!e.repeat)restartMaster();return}
  if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
  if(mode===1&&e.code==='KeyU'&&!document.querySelector('dialog[open]')){
   if(!e.repeat)setClean(!cleanView)

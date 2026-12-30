@@ -9,7 +9,9 @@ async function api(data){
   const res=await fetch(url,{method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,credentials:'omit',cache:'no-store',signal:cancel.signal})
   if(res.status===409)return {expired:true}
   if(!res.ok)throw Error()
-  return await res.json()
+  const result=await res.json()
+  if(Array.isArray(result.rows))result.rows=result.rows.filter(row=>row.mode==='drift')
+  return result
  }finally{clearTimeout(timeout)}
 }
 const tracks={original:'ASPAL oryginalny',aspal:'ASPAL klasyczny',lot:'ASPAL · start na placu',sudety:'Sudety'}
@@ -19,7 +21,7 @@ const retryKey='dryftem_pending_rank_v1'
 function saved(){
  try{
   const item=JSON.parse(localStorage.getItem(retryKey))
-  if(item?.until>Date.now())return item
+  if(item?.details?.mode==="drift"&&item.until>Date.now())return item
   localStorage.removeItem(retryKey)
  }catch{}
 }
@@ -27,7 +29,7 @@ function forget(run){
  try{if(saved()?.run===run)localStorage.removeItem(retryKey)}catch{}
 }
 export function beginRun(track,mode,pro,tuned){
- if(active)return
+ if(mode!=="drift"||active)return
  const details={track,mode,setup:(pro?'pro':'classic')+(tuned?'-tuned':'')}
  const current=active={details}
  current.session=(async()=>{
@@ -49,7 +51,7 @@ function show(){
  pending=null
  clearTimeout(timer)
  entry.hidden=table.hidden=true
- by('rankTitle').textContent='Rekordy'
+ by('rankTitle').textContent='Mistrz driftu'
  status.textContent='Pobieram wyniki…'
  panel.showModal()
  panel.scrollTop=0
@@ -143,7 +145,7 @@ async function refresh(token){
 }
 function board(token,rows,message){
  entry.hidden=true
- by('rankTitle').textContent='Rekordy'
+ by('rankTitle').textContent='Mistrz driftu'
  draw(rows)
  status.textContent=message
  timer=setTimeout(()=>refresh(token),10000)
@@ -178,7 +180,7 @@ export function endRun(total,tune){
  const current=active
  active=null
  const points=Math.floor(total)
- if(!current||!(points>0))return
+ if(current?.details.mode!=='drift'||!(points>0))return
  offer({...current,points,tune})
 }
 by('records').onclick=()=>{

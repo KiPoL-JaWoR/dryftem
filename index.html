@@ -173,13 +173,13 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <label><input id="cbFx" type="checkbox"> Trzask CB</label>
 </section></div></div><div id="combo"></div><div id="meter"><b id="reverse" hidden style="background:#ffb749;color:#111927;border-radius:4px;padding:3px 7px;font-size:20px">R</b> <strong id="speed">0</strong> <b>KM/H</b><div id="carFps" style="font:bold 12px monospace;letter-spacing:0;color:#ffca66;text-shadow:0 1px 3px black"></div></div></div>
 <dialog id="ranking" aria-labelledby="rankTitle">
-<header><div><small>#DRYFTEM · TOP 100</small><h2 id="rankTitle">Rekordy</h2></div><button id="rankClose" aria-label="Zamknij rekordy">✕</button></header>
+<header><div><small>#DRYFTEM · TOP 100</small><h2 id="rankTitle">Mistrz driftu</h2></div><button id="rankClose" aria-label="Zamknij rekordy">✕</button></header>
 <p id="rankStatus" role="status"></p>
 <form id="rankEntry" hidden>
 <label for="rankName">Twój nick</label><input id="rankName" maxlength="16" autocomplete="off" placeholder="Wpisz nick" required>
 <p>Nick, punkty, tor, tryb, fizyka, auto i jego nastawy z końca jazdy będą publiczne. Użyj pseudonimu bez danych osobowych.</p>
 <div><button id="rankSkip" type="button">Pomiń</button><button id="rankSave" type="submit">Zapisz wynik ❯</button></div></form>
-<table id="rankTable" hidden><caption style="color:#c6d6ef;font:14px Arial;text-align:left;padding-bottom:8px">Dotknij wyniku, aby zobaczyć ustawienia auta.</caption><thead><tr><th>M.</th><th>NICK</th><th>TOR</th><th>TRYB</th><th>PKT</th></tr></thead><tbody id="rankRows"></tbody></table>
+<table id="rankTable" hidden><caption style="color:#c6d6ef;font:14px Arial;text-align:left;padding-bottom:8px">Tylko ukończone przejazdy w trybie Mistrz driftu. Dotknij wyniku, aby zobaczyć ustawienia auta.</caption><thead><tr><th>M.</th><th>NICK</th><th>TOR</th><th>TRYB</th><th>PKT</th></tr></thead><tbody id="rankRows"></tbody></table>
 </dialog>
 <dialog id="runCard" aria-labelledby="runTitle">
 <header><div><small>TOP 100 · USTAWIENIA AUTA</small><h2 id="runTitle"></h2></div><button id="runClose" aria-label="Wróć do tabeli">✕</button></header>
@@ -222,7 +222,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
  <div id="reportText" aria-live="polite"></div>
  <footer><button id="reportPause">Ⅱ PAUZA</button><input id="reportTime" type="range" min="0" max="60" step=".1" value="0" aria-label="Czas scenki"><button id="reportAgain">↻ OD NOWA</button></footer>
  <small>Fikcyjna satyra • Głos aktorski. Wizyta i wypowiedzi Krzysztofa Stanowskiego są zmyślone.</small>
- <audio id="reportAudio" preload="none" src="./korespondent.mp3?v=1"></audio>
+ <audio id="reportAudio" preload="none" src="./korespondent.mp3?v=2"></audio>
 </dialog>
 <dialog id="torLetter" aria-labelledby="letterHeading">
  <header><b>ZUZMAT &nbsp; / &nbsp; SKRZYNKA MAĆKA</b><button id="closeLetter">WRÓĆ ×</button></header>
@@ -310,7 +310,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <p id="abStats"></p>
 <small>Porównaj podczas jazdy klawiszem J. Odbicia planarne od ULTRA. Przepływ wody w deszczu. CINEMATIC do powtórek.</small>
 </section><div id="profiles"><button data-profile="LOW">LOW</button><button data-profile="MEDIUM">MEDIUM</button><button data-profile="HIGH">HIGH</button><button data-profile="ULTRA">ULTRA</button><button data-profile="EXTREME">EXTREME</button><button data-profile="CINEMATIC">CINEMATIC</button></div><label class="choice">Siły opon w trybie PRO (V)<input id="vectors" type="checkbox" checked></label><div id="options"></div><p id="details"></p></dialog>
-<div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div></div>
+<div id="drive"><button id="assist" aria-pressed="true">ASYSTA WŁ.</button><div id="gauge">POŚLIZG <span id="slip">0°</span><div id="scale"><i id="needle"></i></div></div><button id="masterRestart" hidden type="button" aria-label="Restart przejazdu od zera" title="Powtórz od startu · T">↻ RESTART</button></div>
 <style>
 #toggleHud{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom),var(--clearPad,0px));width:78px;height:44px;z-index:60;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:#071527c9;border:1px solid #ffffff50;color:#fff;font:800 13px Arial;padding:0;touch-action:manipulation}
 #toggleHud svg{color:#8fffd0}
@@ -974,6 +974,9 @@ body.duelPause #actions #clubButtons{display:none}
 body.duelPause #actions #go{margin:0;font-size:clamp(14px,3vw,20px);height:44px}
 @media(max-height:380px),(max-width:490px){body.duelPause #menu{justify-content:safe center}#duelPit button{padding:0 9px;font-size:12px}body.duelPause #drive{bottom:2vh;top:auto}}
 </style><style>
+#masterRestart{pointer-events:auto;margin-top:6px;width:100%;height:37px;font:900 13px Arial;padding:0 3px;color:#0a1323;background:#ffbc52;border:1px solid #ffdc96;touch-action:manipulation}
+#masterRestart[hidden]{display:none!important}
+@media(max-height:500px){#masterRestart{position:absolute;left:calc(100% + 6px);top:0;width:88px;margin:0;height:32px;font-size:11px}}
 #juryLive{border-top:1px solid #61ffdb66;margin-top:3px;padding:3px 0;color:#dcecff;font:700 11px/1.26 Arial;text-align:center;font-variant-numeric:tabular-nums}
 #juryLive b,#juryFinish,#cupJury b{color:#65ffdc}
 #juryLive #juryTotal{color:#ffca60;font-size:14px}
@@ -989,4 +992,4 @@ body.duelPause #actions #go{margin:0;font-size:clamp(14px,3vw,20px);height:44px}
 #jurySettings label{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 #juryLevel{accent-color:#68ffd2;max-width:48%}
 @media(max-height:540px),(max-width:600px){#juryLive,#juryLive #juryTotal{font-size:10px}#cupWheel{display:none}#cupStage strong,#cupPod #cupP0{padding:5px}}
-</style><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=tyre1","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=report1","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=j1","./drift.js":"./arc-drive.js?v=tyre1","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=grid1","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=tyre1"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script><script type="module" src="../fabula/story.js?v=report1"></script></html>
+</style><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=tyre1","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=report1","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=j1","./drift.js":"./arc-drive.js?v=tyre1","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=grid1","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=master1"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script><script type="module" src="../fabula/story.js?v=report1"></script></html>
