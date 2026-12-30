@@ -597,18 +597,18 @@ export const serviceArt={tools,background,mechanic(g,t,walk,talking){
 }}
 
 const newsLines=[
- [0,'S','Skrzatu','Stanowski z Kanału Zero! Oglądam pana w telewizji!'],
- [3.5,'C','Realizatorka','Skrzatu, ty nawet telewizora nie masz! Zakładałeś mu okna i tyle!'],
- [9.5,'K','Krzysztof Stanowski','Siema! Dacie lekcję driftu? Podobno tu same zacne persony, skill sto procent!'],
- [14.5,'Z','Ziomek','Jasne, tylko się śpiesz. Wójt nie przedłuża dzierżawy. Mogą nam zamknąć tor.'],
- [20.5,'K','Krzysztof Stanowski','No jak to, kurwa?! To gdzie ludzie mają trenować? Dobra, pomogę wam!'],
- [25.5,'K','Krzysztof Stanowski','Zrobię materiał. Zaproszę gminę, mieszkańców i ekipę. Pogadamy przy jednym stole.'],
- [30.5,'C','Realizatorka','Panie Krzysztofie, niech pan zajrzy do Maćka. W Zuzmacie już szykują konferencję!'],
- [36.5,'A','Maniek','Na odwrocie zaproszenia jest faktura za wymianę skrzyni. Maciek, ty to masz łeb!'],
- [42.5,'K','Krzysztof Stanowski','Chwila. Co tu się jara? Maciek, ty tu zioło uprawiasz?!'],
- [47.5,'M','Maciek','To bazylia do pizzy! Jara się gumowa rolka w drukarce!'],
- [51.5,'C','Realizatorka','Uwaga, wyniki! Drukarka, dwieście punktów. Pierwszy drift w historii na papierze A4!'],
- [57.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.']
+ [0,'S','Skrzatu','Stanowski z Kanału Zero? Oglądam pana w telewizji! Co pan tu robi?'],
+ [6.5,'C','Realizatorka','Skrzatu, ty nawet telewizora nie masz! Zakładałeś mu okna i tyle!'],
+ [12.5,'K','Krzysztof Stanowski','Siema! Dacie lekcję driftu? Podobno tu same zacne persony, skill sto procent!'],
+ [17.5,'Z','Ziomek','Jasne, tylko się śpiesz. Wójt nie przedłuża dzierżawy. Mogą nam zamknąć tor.'],
+ [23.5,'K','Krzysztof Stanowski','No jak to, kurwa?! To gdzie ludzie mają trenować? Dobra, pomogę wam!'],
+ [28.5,'K','Krzysztof Stanowski','Zrobię materiał. Zaproszę gminę, mieszkańców i ekipę. Pogadamy przy jednym stole.'],
+ [33.5,'C','Realizatorka','Panie Krzysztofie, niech pan zajrzy do Maćka. W Zuzmacie już szykują konferencję!'],
+ [39.5,'A','Maniek','Na odwrocie zaproszenia jest faktura za wymianę skrzyni. Maciek, ty to masz łeb!'],
+ [45.5,'K','Krzysztof Stanowski','Chwila. Co tu się jara? Maciek, ty tu zioło uprawiasz?!'],
+ [50.5,'M','Maciek','To bazylia do pizzy! Jara się gumowa rolka w drukarce!'],
+ [54.5,'C','Realizatorka','Uwaga, wyniki! Drukarka, dwieście punktów. Pierwszy drift w historii na papierze A4!'],
+ [60.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.']
 ]
 function reportUI(panel,backgroundFrame){
  const dialog=$('#report'),letter=$('#torLetter'),film=$('#reportFilm'),ctx=film.getContext('2d')
@@ -632,9 +632,9 @@ function reportUI(panel,backgroundFrame){
   if(!dialog.open)return
   const now=performance.now()
   if(running()){
-   position=failed?Math.min(60,position+(now-stamp)/1000):Math.min(60,song.currentTime)
+   position=failed?Math.min(63,position+(now-stamp)/1000):Math.min(63,song.currentTime)
    draw(position)
-   if(position>=60||song.ended){paused=true;sync()}
+   if(position>=63||song.ended){paused=true;sync()}
   }
   stamp=now
   raf=requestAnimationFrame(update)
@@ -658,7 +658,7 @@ function reportUI(panel,backgroundFrame){
   if(song.error){failed=false;song.load()}
   replay();update()
  }
- pause.onclick=()=>{if(song.ended||position>=60)return replay();paused=!paused;sync()}
+ pause.onclick=()=>{if(song.ended||position>=63)return replay();paused=!paused;sync()}
  $('#reportAgain').onclick=replay
  timeline.oninput=()=>seek(+timeline.value)
  $('#leaveReport').onclick=()=>dialog.close()
@@ -675,7 +675,7 @@ function reportUI(panel,backgroundFrame){
 }
 function drawReport(g,back,t,n,k,local){
  const {box,glow,word,line,grad,oval}=tools(g)
- const office=n>=6,fire=t>=41,progress=Math.min(1,local/1.7)
+ const office=n>=6,fire=t>=44,progress=Math.min(1,local/1.7)
  const pulse=Math.sin(t*7),gold='#ffca55',ice='#80ffea'
  const crew=(id,x,y,size,dir,walk=false)=>{
   const [,,,shirt,cap]=cast[id]
@@ -725,7 +725,7 @@ function drawReport(g,back,t,n,k,local){
   box(393,433,78,64,'#bf562a');box(385,425,95,14,'#f98547')
   for(let i=0;i<7;i++){const dx=Math.sin(i*9)*44;line(431,426,431+dx,402-i*9,'#48aa50',5);oval(433+dx,401-i*9,13,22,i%2?'#7cd749':'#359866')}
   word(432,470,'BAZYLIA',14,'#fff')
-  const drift=Math.min(1,Math.max(0,(t-51.5)/4.3))
+  const drift=Math.min(1,Math.max(0,(t-54.5)/4.3))
   const px=928-369*drift,py=452+209*Math.sin(drift*1.83)
   if(fire)for(let i=0;i<17;i++){
    const h=((t*92+i*32)%390)
@@ -733,7 +733,7 @@ function drawReport(g,back,t,n,k,local){
   }
   if(drift)for(const d of [-43,43])for(let i=0;i<drift;i+=.013)box(928-369*i+d,499+209*Math.sin(i*1.83),9,7,'#060912')
   g.save();g.translate(px,py);g.rotate(drift*.48+(fire?Math.sin(50*t)*.03:tilt))
-  const feed=Math.min(1,Math.max(0,(t-35)/2))
+  const feed=Math.min(1,Math.max(0,(t-38)/2))
   box(-59,-39-feed*125,118,147,'#fff9de')
   if(feed>.7){word(0,-17-feed*125,'FAKTURA',16,'#991c24');word(0,7-feed*125,'AUTOMAT',13,ink)}
   box(-91,-50,182,93,ink);box(-83,-45,166,77,'#8eabc4');box(-74,-16,148,29,ink)
