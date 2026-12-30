@@ -44,7 +44,7 @@ let playing=false,fx=pref('dryftemFX'),voice=pref('dryftemVoice')
 let talk=null,elapsed=0,stamp=0
 const status=$('#voiceInfo'),test=$('#tryVoice')
 // Start and duration in seconds within a single preloaded recording.
-const cues=[[.27,2.07],[3.22,2.97],[7.07,2.42],[10.37,1.82],[13.17,3.82],[17.67,1.87],[22.07,1.82],[24.72,5.32]]
+const cues=[[.27,2.07],[3.22,2.97],[7.07,2.42],[10.37,1.82],[13.17,3.82],[17.67,3.32],[21.87,1.87],[24.72,5.32]]
 cues.push(...[[0.17, 2.55], [3.37, 4.45], [8.57, 2.75], [12.07, 2.65], [15.37, 4.45], [20.57, 2.75], [24.17, 3.85], [28.77, 4.55]])
 let extra,police,previewIndex=0,recording,alarm,alarmGain,nextCall=3
 function clip(name){
