@@ -3,11 +3,10 @@ import {models} from './coupe.js'
 import * as T from './three.js'
 import {garage} from './coupe.js'
 const $=s=>document.querySelector(s)
-const order=['ZSM','MZS','SZM','ZMS','SMZ','MSZ','ZSM','MZS','SZM'].map(row=>row+'U')
-const starts={U:[.02,6.1,12.12,18.05,24.13,30.18,36.16,42.15,48.15],Z:[.25,6.21,12.05,18.16,24.18,30.28,36.28,42.45,48.5],
- S:[.62,8.75,13.16,19.61,25.85,31.76,36.36,42.81,48.6],
- M:[1,6.64,12.71,18.35,24.65,30.23,36.75,42.57,49.88]}
-// Leave the original nine conversations and the Golf flyby at their saved indices.
+const order=['ZSM','MZS','ZMS','SMZ','ZSM','MZS','SZM'].map(row=>row+'U')
+const starts={U:[.02,6.1,12.05,18.13,24.16,30.15,36.15],Z:[.25,6.21,12.16,18.18,24.28,30.45,36.5],
+ S:[.62,8.75,13.61,19.85,24.36,30.81,36.6],
+ M:[1,6.64,12.35,18.65,24.75,30.57,37.88]}
 const WARP=order.length, FIRST=WARP+1
 order.push('', 'ZSMUA', 'ZASUM', 'ZUMSA', 'ZSMAU', 'WZWSWMWUWA')
 const VISIT=order.length-1
@@ -123,7 +122,7 @@ function begin(id){
  until=entrance+(scene===VISIT?2.45:.25);level()
 }
 // A banking punchline after selected workshop conversations.
-const bankLines={0:2,3:5,6:7}
+const bankLines={0:2,2:5,4:7}
 let extraLine=false
 function speak(){
  if(scene===WARP)return speakWarp()
@@ -175,7 +174,7 @@ function loadVoices(){
   return r.arrayBuffer()
  }).then(data=>audio.decodeAudioData(data)).catch(()=>null)
  loading=Promise.all(['Z','S','M','U'].map(async k=>{
-  const r=await fetch('./crew'+k+'.mp3')
+  const r=await fetch('./crew'+k+'.mp3?v=clean1')
   if(!r.ok)throw Error()
   return [k,await audio.decodeAudioData(await r.arrayBuffer())]
  })).then(async entries=>{
@@ -202,7 +201,7 @@ export function workshop(drawCar){
  let back,frame=0,last=-1
  reportUI(panel,()=>back??=background(drawCar))
  const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
- const reaction=$('#phoneReaction'),voiceURL='./ziomek-reaction.mp3'
+ const reaction=$('#phoneReaction'),voiceURL='./ziomek-reaction.mp3?v=clean1'
  let voiceContext,voiceBuffer,voiceSource,manualVoice,session=0
  function prepareReaction(){
   // Unlock from the original tap, independently of the paused garage.
@@ -544,7 +543,7 @@ function cutaway(g,t,k){
  box(194,64,1052,8,'#ffe7c0');glow(720,75,690,210,'#ffc47155')
  const boardX=left?710:110
  box(boardX,102,620,128,ink);sign(g,boardX+14,115,592,100)
- if(k==='U'||scene===4){
+ if(k==='U'||scene===3){
   box(boardX,238,620,242,'#050a14')
   if(ready(exhaust))g.drawImage(exhaust,boardX+7,245,606,224)
   box(boardX,476,620,16,'#7899ba')
@@ -607,13 +606,11 @@ const newsLines=[
  [28.5,'K','Krzysztof Stanowski','Zrobię materiał. Zaproszę gminę, mieszkańców i ekipę. Pogadamy przy jednym stole.'],
  [33.5,'C','Realizatorka','Panie Krzysztofie, niech pan zajrzy do Maćka. W Zuzmacie już szykują konferencję!'],
  [39.5,'A','Maniek','Na odwrocie zaproszenia jest faktura za wymianę skrzyni. Maciek, ty to masz łeb!'],
- [45.5,'K','Krzysztof Stanowski','Chwila. Co tu się jara? Maciek, ty tu zioło uprawiasz?!'],
- [50.5,'M','Maciek','To bazylia do pizzy! Jara się gumowa rolka w drukarce!'],
- [54.5,'C','Realizatorka','Uwaga, wyniki! Drukarka, dwieście punktów. Pierwszy drift w historii na papierze A4!'],
- [60.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.'],
- [63,'','Drukarka','Drukuję załącznik…'],
- [65,'K','Krzysztof Stanowski','No, no, chłopaki! To wyście to wszystko na własnej krwawicy wysprzątali?'],
- [71,'K','Krzysztof Stanowski','A drukarka mi mówi, że skończył się czarny. Przecież tu jest ze trzy hektary czarnego!']
+ [45.5,'C','Realizatorka','Uwaga, wyniki! Drukarka, dwieście punktów. Pierwszy drift w historii na papierze A4!'],
+ [51.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.'],
+ [54,'','Drukarka','Drukuję załącznik…'],
+ [56,'K','Krzysztof Stanowski','No, no, chłopaki! To wyście to wszystko na własnej krwawicy wysprzątali?'],
+ [62,'K','Krzysztof Stanowski','A drukarka mi mówi, że skończył się czarny. Przecież tu jest ze trzy hektary czarnego!']
 ]
 function reportUI(panel,backgroundFrame){
  const dialog=$('#report'),letter=$('#torLetter'),film=$('#reportFilm'),ctx=film.getContext('2d')
@@ -628,7 +625,7 @@ function reportUI(panel,backgroundFrame){
    const label=document.createElement('b')
    label.textContent=name+'  /  '
    $('#reportText').replaceChildren(label,words)
-   mail.hidden=n<6||n>=10
+   mail.hidden=n<6||n>=8
   }
   timeline.value=t
   drawReport(ctx,backgroundFrame(),t,n,k,t-start)
@@ -637,9 +634,9 @@ function reportUI(panel,backgroundFrame){
   if(!dialog.open)return
   const now=performance.now()
   if(running()){
-   position=failed?Math.min(79,position+(now-stamp)/1000):Math.min(79,song.currentTime)
+   position=failed?Math.min(70,position+(now-stamp)/1000):Math.min(70,song.currentTime)
    draw(position)
-   if(position>=79||song.ended){paused=true;sync()}
+   if(position>=70||song.ended){paused=true;sync()}
   }
   stamp=now
   raf=requestAnimationFrame(update)
@@ -663,7 +660,7 @@ function reportUI(panel,backgroundFrame){
   if(song.error){failed=false;song.load()}
   replay();update()
  }
- pause.onclick=()=>{if(song.ended||position>=79)return replay();paused=!paused;sync()}
+ pause.onclick=()=>{if(song.ended||position>=70)return replay();paused=!paused;sync()}
  $('#reportAgain').onclick=replay
  timeline.oninput=()=>seek(+timeline.value)
  $('#leaveReport').onclick=()=>dialog.close()
@@ -725,12 +722,9 @@ function drawReport(g,back,t,n,k,local){
   box(494,232,352,222,ink);box(505,244,330,196,grad(244,196,'#0b4670','#0b1c42'))
   word(670,285,'POCZTA  /  MACIEK',21,ice);word(670,319,'1 NOWA WIADOMOŚĆ',15,'#fff')
   glow(668,372,179,73,'#ffd85d30')
-  if(n>=10)word(670,382,'BŁĄD  200',35,gold)
+  if(n>=8)word(670,382,'BŁĄD  200',35,gold)
   const tilt=Math.sin(t*3)*.06
-  box(393,433,78,64,'#bf562a');box(385,425,95,14,'#f98547')
-  for(let i=0;i<7;i++){const dx=Math.sin(i*9)*44;line(431,426,431+dx,402-i*9,'#48aa50',5);oval(433+dx,401-i*9,13,22,i%2?'#7cd749':'#359866')}
-  word(432,470,'BAZYLIA',14,'#fff')
-  const drift=Math.min(1,Math.max(0,(t-54.5)/4.3))
+  const drift=Math.min(1,Math.max(0,(t-45.5)/4.3))
   const px=928-369*drift,py=452+209*Math.sin(drift*1.83)
   if(fire)for(let i=0;i<17;i++){
    const h=((t*92+i*32)%390)
@@ -744,10 +738,10 @@ function drawReport(g,back,t,n,k,local){
   box(-91,-50,182,93,ink);box(-83,-45,166,77,'#8eabc4');box(-74,-16,148,29,ink)
   box(51,-36,17,9,fire?'#fa2237':ice)
   if(fire)glow(58,-32,68,49,'#ff4400aa')
-  if(n>=10&&n<12){box(-57,0,114,106,'#fff');word(0,39,'200',36,ink);word(0,71,'PKT',22,ink)}
+  if(n>=8&&n<10){box(-57,0,114,106,'#fff');word(0,39,'200',36,ink);word(0,71,'PKT',22,ink)}
   g.restore()
-  if(n>=12){
-   const q=Math.min(1,(t-63)/2),ease=q*q*(3-2*q)
+  if(n>=10){
+   const q=Math.min(1,(t-54)/2),ease=q*q*(3-2*q)
    g.save()
    g.translate(px+(826-px)*ease,py+(384-py)*ease)
    g.rotate(.48*(1-ease)-.025*ease)
@@ -759,20 +753,20 @@ function drawReport(g,back,t,n,k,local){
    if(yardPhoto.width)g.drawImage(yardPhoto,-451,-278,902,512)
    word(0,275,'ASPAL    /    ZDJĘCIE Z MATERIAŁU ZERO.PL',24,ink)
    g.restore()
-   if(t>71){
+   if(t>62){
     box(532,714,563,62,'#151826')
     word(814,755,'BRAK CZARNEGO TUSZU',30,'#ffb840')
    }
   }
-  if(n===11){box(350,256,740,190,'#061428f5');word(720,329,'DRUKARKA • 200 / 200',49,gold);word(720,401,'LINIA 100    KĄT 50    STYL 50',32,ice)}
+  if(n===9){box(350,256,740,190,'#061428f5');word(720,329,'DRUKARKA • 200 / 200',49,gold);word(720,401,'LINIA 100    KĄT 50    STYL 50',32,ice)}
  }
  g.restore()
  const caption=office?'ZUZMAT   /   BIURO MAĆKA':'U ZIOMKA   /   TOMASZOWO'
  box(36,28,410,52,'#06152bea');box(36,28,8,52,gold);word(242,62,caption,23,'#fff')
  box(1175,28,232,52,'#08132bea');oval(1203,54,9,9,pulse>0?'#ff5362':'#9b2939');word(1304,62,'SATYRA   18+',22,'#fff')
  if(k==='C'){box(459,683,522,62,ink);word(720,724,'GŁOS ZZA KAMERY',27,ice)}
- if((n===0||n===3||n===9)&&local>.1){
-  const x=n===9?991:n===3?869:651
-  box(x-121,194,242,43,'#fff7e2');word(x,223,n===9?'TO BAZYLIA!':n===3?'CZAS UCIEKA…':'TO ON!',23,ink)
+ if((n===0||n===3 )&&local>.1){
+  const x=n===3?869:651
+  box(x-121,194,242,43,'#fff7e2');word(x,223,n===3?'CZAS UCIEKA…':'TO ON!',23,ink)
  }
 }
