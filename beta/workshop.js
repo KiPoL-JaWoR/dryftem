@@ -596,6 +596,8 @@ export const serviceArt={tools,background,mechanic(g,t,walk,talking){
  g.save();g.scale(1.42,1.42);group(g,t,0,0,'Z','#333e59','#101626',1,{walk,talking});g.restore()
 }}
 
+const yardPhoto=new Image()
+yardPhoto.src='./porzadki.webp'
 const newsLines=[
  [0,'S','Skrzatu','Stanowski z Kanału Zero? Oglądam pana w telewizji! Co pan tu robi?'],
  [6.5,'C','Realizatorka','Skrzatu, ty nawet telewizora nie masz! Zakładałeś mu okna i tyle!'],
@@ -608,7 +610,10 @@ const newsLines=[
  [45.5,'K','Krzysztof Stanowski','Chwila. Co tu się jara? Maciek, ty tu zioło uprawiasz?!'],
  [50.5,'M','Maciek','To bazylia do pizzy! Jara się gumowa rolka w drukarce!'],
  [54.5,'C','Realizatorka','Uwaga, wyniki! Drukarka, dwieście punktów. Pierwszy drift w historii na papierze A4!'],
- [60.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.']
+ [60.5,'','Jury','Linia 100 • Kąt 50 • Styl 50. Protest odrzucony. Złożono go na papierze A3.'],
+ [63,'','Drukarka','Drukuję załącznik…'],
+ [65,'K','Krzysztof Stanowski','No, no, chłopaki! To wyście to wszystko na własnej krwawicy wysprzątali?'],
+ [71,'K','Krzysztof Stanowski','A drukarka mi mówi, że skończył się czarny. Przecież tu jest ze trzy hektary czarnego!']
 ]
 function reportUI(panel,backgroundFrame){
  const dialog=$('#report'),letter=$('#torLetter'),film=$('#reportFilm'),ctx=film.getContext('2d')
@@ -632,9 +637,9 @@ function reportUI(panel,backgroundFrame){
   if(!dialog.open)return
   const now=performance.now()
   if(running()){
-   position=failed?Math.min(63,position+(now-stamp)/1000):Math.min(63,song.currentTime)
+   position=failed?Math.min(79,position+(now-stamp)/1000):Math.min(79,song.currentTime)
    draw(position)
-   if(position>=63||song.ended){paused=true;sync()}
+   if(position>=79||song.ended){paused=true;sync()}
   }
   stamp=now
   raf=requestAnimationFrame(update)
@@ -658,7 +663,7 @@ function reportUI(panel,backgroundFrame){
   if(song.error){failed=false;song.load()}
   replay();update()
  }
- pause.onclick=()=>{if(song.ended||position>=63)return replay();paused=!paused;sync()}
+ pause.onclick=()=>{if(song.ended||position>=79)return replay();paused=!paused;sync()}
  $('#reportAgain').onclick=replay
  timeline.oninput=()=>seek(+timeline.value)
  $('#leaveReport').onclick=()=>dialog.close()
@@ -739,8 +744,26 @@ function drawReport(g,back,t,n,k,local){
   box(-91,-50,182,93,ink);box(-83,-45,166,77,'#8eabc4');box(-74,-16,148,29,ink)
   box(51,-36,17,9,fire?'#fa2237':ice)
   if(fire)glow(58,-32,68,49,'#ff4400aa')
-  if(n>=10){box(-57,0,114,106,'#fff');word(0,39,'200',36,ink);word(0,71,'PKT',22,ink)}
+  if(n>=10&&n<12){box(-57,0,114,106,'#fff');word(0,39,'200',36,ink);word(0,71,'PKT',22,ink)}
   g.restore()
+  if(n>=12){
+   const q=Math.min(1,(t-63)/2),ease=q*q*(3-2*q)
+   g.save()
+   g.translate(px+(826-px)*ease,py+(384-py)*ease)
+   g.rotate(.48*(1-ease)-.025*ease)
+   const size=.116+.92*ease
+   g.scale(size,size)
+   g.beginPath();g.rect(-480,-305,960,610*Math.min(1,q*2.7));g.clip()
+   g.shadowColor='#0009';g.shadowBlur=26;g.shadowOffsetY=14
+   box(-473,-299,946,598,'#fdf7e5');g.shadowColor='transparent'
+   if(yardPhoto.width)g.drawImage(yardPhoto,-451,-278,902,512)
+   word(0,275,'ASPAL    /    ZDJĘCIE Z MATERIAŁU ZERO.PL',24,ink)
+   g.restore()
+   if(t>71){
+    box(532,714,563,62,'#151826')
+    word(814,755,'BRAK CZARNEGO TUSZU',30,'#ffb840')
+   }
+  }
   if(n===11){box(350,256,740,190,'#061428f5');word(720,329,'DRUKARKA • 200 / 200',49,gold);word(720,401,'LINIA 100    KĄT 50    STYL 50',32,ice)}
  }
  g.restore()

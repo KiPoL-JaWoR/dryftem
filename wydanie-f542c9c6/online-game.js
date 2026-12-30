@@ -1,3 +1,4 @@
+import {tyreYard} from './tyre-yard.js?v=1'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
 import {pole,condition} from './impact.js'
@@ -23,7 +24,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=j1"
+import {tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=yard1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -67,7 +68,7 @@ function verdictCall(s){
  return best>=.62?[6,14,22][i]:[7,15,23][category.indexOf(Math.min(...category))]
 }
 function judgeFrame(dt){
- if(!trackMode||chasing()||race.value==='donuts'){juryHUD.hidden=true;return}
+ if(!trackMode||chasing()||race.value==='donuts'||race.value==='tyres'){juryHUD.hidden=true;return}
  juryHUD.hidden=false
  const contest=duo?.contest
  const key=contest?.id||''
@@ -278,7 +279,11 @@ function state(m){
   if(trackMode)stage.shuffle()
   prepareBoost();cinema.reset();parity=0;capturePose()}
  const ranked=race.value==='drift'&&!duo?.active
- $('#masterRestart').hidden=m!==1||!ranked
+ const tyres=race.value==='tyres'&&!duo?.active
+ document.body.classList.toggle('tyreMode',tyres&&m===1)
+ $('#masterRestart').hidden=m!==1||!(ranked||tyres)
+ $('#masterRestart').textContent=tyres?'↻ USTAW OPONY':'↻ RESTART'
+ $('#masterRestart').setAttribute('aria-label',tyres?'Ustaw opony i auto od nowa':'Restart przejazdu od zera')
  if(m===1&&mode!==2&&ranked)beginRun(route,'drift',realistic,modified(settings(activeCar)))
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
@@ -298,7 +303,7 @@ function state(m){
  record()
  if(!m)resetRound()
  $('#pursuit').hidden=m!==1||!chasing()
- $('#challenge').hidden=m!==1||chasing()||race.value==='free'||(race.value==='drift'&&trackMode)
+ $('#challenge').hidden=m!==1||tyres||chasing()||race.value==='free'||(race.value==='drift'&&trackMode)
 }
 const setup=$('#setup')
 function openSetup(){
@@ -369,13 +374,14 @@ $('#launch').onclick=()=>{setup.close();startRound()}
 $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
 $('#pause').onclick=()=>state(2)
 function restartMaster(){
- if(mode!==1||race.value!=='drift'||duo?.active||pit.active||rescue.active||document.querySelector('dialog[open]'))return
+ if(mode!==1||!['drift','tyres'].includes(race.value)||duo?.active||pit.active||rescue.active||document.querySelector('dialog[open]'))return
  // Close the unfinished attempt locally without submitting it to the board.
  endRun(0)
  soundState(2);gamepad.clear();straighten()
  x=points=lapTime=lastLap=laps=0
  clearTimeout(noticeTimer);lastKind='';lastCallTime=-30;lastReadout=''
  resetRound()
+ if(race.value==='tyres')spawnLot()
  state(1);showTelemetry();judgeFrame(0)
  last=performance.now()
  $('#masterRestart').blur()
@@ -419,7 +425,7 @@ window.onkeydown=e=>{
  if(e.target.tagName==='SELECT'&&!mode&&!['KeyW','KeyR'].includes(e.code))return
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-9]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
- if(e.code==='KeyT'&&mode===1&&race.value==='drift'&&!duo?.active){if(!e.repeat)restartMaster();return}
+ if(e.code==='KeyT'&&mode===1&&['drift','tyres'].includes(race.value)&&!duo?.active){if(!e.repeat)restartMaster();return}
  if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
  if(mode===1&&e.code==='KeyU'&&!document.querySelector('dialog[open]')){
   if(!e.repeat)setClean(!cleanView)
@@ -554,6 +560,7 @@ resetFrames()
 const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics,hdBox.checked),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
 function selectRoute(id){
+ if(id!=='original'&&race.value==='tyres')race.value='free'
  route=id
  trackMode=id!=='sudety'
  const original=id==='original'
@@ -725,6 +732,7 @@ function frameSpin(worldYaw){
 function brakeLights(){
  return (keys.Space||heldPedal('Space'))||(carState.reverse?(keys.KeyW||keys.ArrowUp||heldPedal('KeyW')):(keys.KeyS||keys.ArrowDown||heldPedal('KeyS')))
 }
+const yard=tyreYard(scene,tyreHit)
 const race=$('#race'),sky=$('#weather'),introBox=$('#introOn')
 const chasing=()=>race.value==='police'||race.value==='night'
 const weather=()=>race.value==='night'?'night':sky.value
@@ -766,6 +774,7 @@ function passLabel(){
  return Math.ceil(max(0,pass.end-z))+' m DO METY'
 }
 function spawnLot(){
+ if(race.value==='tyres'){lot=[141,0,13,0];untimed=true;yard.reset(true);return}
  if(route==='original'&&!chasing()&&race.value!=='drift'&&lotStart.checked){
   lot=[141,0,1,0];untimed=true
  }
@@ -856,18 +865,24 @@ function describe(){
  sky.disabled=race.value==='night'
 
  $('#info').textContent=chasing()?'Uciekaj 60 s lub zyskaj 105 m przewagi. Nie daj się zatrzymać!':
+ race.value==='tyres'?'ASPAL Oryginalny · Rozbij stertę na placu! Bez punktów i limitu czasu. Ustaw opony ponownie przyciskiem lub klawiszem T.':
  race.value==='donuts'?'Masz 60 s na pełne obroty. Trzymaj gaz i skręt.':
  race.value==='drift'?passDescription():
  trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
  const accessible=route==='original'&&!chasing()&&race.value!=='drift'
- $('#lotChoice').hidden=!accessible
+ $('#lotChoice').hidden=!accessible||race.value==='tyres'
  if(trackMode&&race.value==='free')$('#info').textContent='Z asystą trzymaj gaz po wejściu w drift. Skręt pogłębia kąt, odpuszczenie gazu prostuje auto. G na mapie to garaż.'
  if(trackMode)mapDraw($('#routeMap'),startLine,0,0,null,false,route==='original'&&race.value==='drift')
  $('#rule').textContent=$('#info').textContent
  if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
-lotStart.onchange=race.onchange=sky.onchange=describe
+lotStart.onchange=sky.onchange=describe
+race.onchange=()=>{
+ if(race.value==='tyres'&&route!=='original')selectRoute('original')
+ describe()
+}
 function resetRound(){
+ yard.reset(false)
  resetPass();beginJudging();judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
  crash.reset()
  short=checkpoint=false;base=shortLaps=trail.length=0
@@ -1010,6 +1025,7 @@ function overlay(X,Z,a){
 }
 
 function renderCircuit(){
+ if(race.value==='tyres'&&!renderer.cpu)yard.paint()
  stage.animateFlags(t)
  const [X,,Z,yaw]=lot||lane(z,x),heading=yaw+carState.cam+gp.look*2.7
  let back=(W<H?6.6:5.7)+carState.circle*1.15
@@ -1037,6 +1053,10 @@ function renderCircuit(){
   if(race.value==='drift'){
   $('#clock').textContent='PRZEJAZD  ·  '+timeText(runtime)
   $('#pb').textContent=passLabel()
+ }
+ if(race.value==='tyres'){
+  $('#clock').textContent='ROZWAŁKA'
+  $('#pb').textContent='PLAC  ·  '+Math.round(Math.hypot(X-141,Z+23))+' m'
  }
  if(duo.active)duo.paint(cleanView)
  }
@@ -1168,7 +1188,7 @@ function step(dt){
    laps++
    const over=dt*clamp((z-startLine-laps*lapLength)/max(.000001,z-oldZ),0,1)
    lastLap=lapTime-over;lapTime=over
-   if(!boosted&&!modified(car.setup)&&(!lapBest||lastLap<lapBest)){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
+   if(race.value!=='tyres'&&!boosted&&!modified(car.setup)&&(!lapBest||lastLap<lapBest)){lapBest=lastLap;try{localStorage['beta_'+lapKey]=lapBest}catch{}}
    }
   }
  }else{
@@ -1226,7 +1246,12 @@ function step(dt){
  car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
  chain=car.drifting?chain+dt:(off||v<6||lost?0:max(0,chain-dt*.72))
  car.multi=min(5,1+Math.floor(chain))
- const scoring=race.value!=='drift'||advancePass(oldZ)
+ const tyres=race.value==='tyres'
+ if(tyres&&mode===1){
+  const pos=lot||lane(z,x)
+  yard.step(dt,pos,pos[3]+angle,v,pos[3]+angle-car.slip+(car.reverse?PI:0))
+ }
+ const scoring=!tyres&&(race.value!=='drift'||advancePass(oldZ))
  if(scoring&&!car.fault&&car.drifting)points+=dt*v*slip*car.multi*6*(trackMode?pace(v,slip):1)
  car.off=off
  if(scoring&&mode===1&&trackMode&&!lot&&!pit.active&&!car.fault&&car.drifting&&!car.sandMask){
@@ -1243,7 +1268,7 @@ function showTelemetry(){
  el.textContent=car.setup?.wear?'LT '+Math.floor(car.rearTemp?.[0]??24)+'° · PT '+Math.floor(car.rearTemp?.[1]??24)+'° · '+Math.ceil(100-100*(car.wear||0))+'% / '+Math.floor(car.water??82)+'°C płyn':modified(car.setup)?'TRENING':''
  if(mode===1&&boosted)el.textContent='TRENING · MOC  '+el.textContent
  el.style.color=car.temp>=175||car.wear>.85||car.water>115?'#ff785f':'#69f2db'
- $('#combo').textContent=car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
+ $('#combo').textContent=race.value==='tyres'?'':car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
  $('#slip').textContent=Math.round(abs(car.slip)*180/PI)+'°'
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
@@ -1403,6 +1428,7 @@ function software(){
  function renderCPU(){
  if(trackMode){
  stage.paint(ctx,camera,W,H)
+ yard.cpu(ctx,camera,W,H)
  if(!inside||intro>=0){
  let [cx,,cz]=lot||lane(z,x),pt=new T.Vector3(cx,.05,cz);camera.updateMatrixWorld();pt.project(camera)
  ctx.fillStyle='#061024ab';ctx.beginPath();ctx.ellipse(W*(pt.x+1)/2,H*(1-pt.y)/2,...(takeBrake===null?[Focal()*.24,Focal()*.07]:[H*.065,H*.017]),0,0,PI*2);ctx.fill()

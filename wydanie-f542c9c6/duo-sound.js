@@ -280,6 +280,31 @@ function syncFX(){
  if(master)ramp(master.gain,playing&&fx?1:0,.012)
 }
 effects.onclick=()=>{fx=!fx;save('dryftemFX',fx);syncFX()}
+const tyreDrivers={original:9,maciek:6,maniek:4,japczan:5,wojt:3,skrzatu:7}
+const tyreClips={},tyreLines={}
+function tyreClip(id){return tyreClips[id]??=clip('gumy'+id)}
+export async function tyreHit(speed){
+ if(!playing||!ac)return
+ if(fx){
+  const src=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime
+  src.frequency.setValueAtTime(165,now);src.frequency.exponentialRampToValueAtTime(39,now+.16)
+  gain.gain.setValueAtTime(Math.min(.42,speed*.025),now);gain.gain.exponentialRampToValueAtTime(.001,now+.28)
+  src.connect(gain);gain.connect(master);src.start();src.stop(now+.3)
+ }
+ if(!voice||talk||speed<2)return
+ const id=tyreDrivers[pilot.value]||9
+ const choices=adultMode?[0,1,2]:id===9||id===7?[1,2]:id===6?[0,2]:[0,1,2]
+ const job=talk={preview:false}
+ const buffer=await tyreClip(id)
+ if(talk!==job)return
+ if(!buffer||!playing||!voice){if(!buffer)delete tyreClips[id];stopVoice();return}
+ const idx=tyreLines[id]||0
+ const player=job.player=ac.createBufferSource()
+ player.buffer=buffer;player.connect(driveMix)
+ player.onended=()=>{if(talk===job){job.player=null;stopVoice()}}
+ volume();player.start(0,5*choices[idx%choices.length],4.99)
+ tyreLines[id]=idx+1
+}
 export function soundState(mode){
  const now=performance.now()
  if(playing&&voice)elapsed+=now-stamp
@@ -295,6 +320,7 @@ export function soundState(mode){
  fm.state(mode);syncFX()
  if(!playing){endJudge();juryNext=0}
  else if(jurySwitch.checked)preloadJury()
+ if(playing&&voice&&ac&&$('#race').value==='tyres'){tyreClip(tyreDrivers[pilot.value]||9);return}
  if(playing&&voice&&ac){if(newLines[pilot.value])loadPilot(pilot.value);else if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
 export function soundFrame(c,dt,dry,pursuit){
@@ -315,7 +341,7 @@ export function soundFrame(c,dt,dry,pursuit){
  stamp=now
  if(elapsed>=30000){
   elapsed%=30000
-  if(voice&&playing)shout()
+  if(voice&&playing&&$('#race').value!=='tyres')shout()
  }
  if(!ac||!fx)return
  const load=c.reverse?.4:c.gas
