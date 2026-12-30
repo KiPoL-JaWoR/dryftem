@@ -1,6 +1,6 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=7e7551081f'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=grip21'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -50,7 +50,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  }
  if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,build,clutch)
  let v=c.speed,beta=c.slip,r=c.yaw
- c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:9,h)
+ c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:dry&&gripScale>.6?16:9,h)
  c.brake=mix(c.brake,braking,12,h)
  c.lock=mix(c.lock,hand?1:0,hand?(s.hydro?65:23):10,h)
  // Store engine energy only while the driver holds the clutch under power.
@@ -58,9 +58,13 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(clutch){c.wind=min(1,(c.wind||0)+h*throttle*5);c.kick=0}
  else if(c.wind){if(throttle>.3&&!braking&&!hand)c.kick=.24*c.wind;c.wind=0}
  const kick=c.kick/.24
- const mu=(dry?1.09:.51)*gripScale
+ // Smoothly restore the rear contact patch off power on asphalt only.
+ const road=dry?limit((gripScale-.60)/.15,0,1):0
+ const coast=road*(1-c.gas)*(1-c.lock)*(1-c.brake)
+ const sliding=coast*limit((abs(beta)-.025)*9,0,1)
+ const mu=(dry?1.09:.51)*gripScale*(1+road*(.15+.2*(1-gripScale)))
  const loadF=limit(b/L-(.49+s.height/100)*(c.pitchAx??c.ax)/(g*L),.30,.73)
- const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip
+ const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
  const tight=donut(c,h,input,clutch?0:throttle,braking,hand)
@@ -78,7 +82,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(assist)wheel+=strength*(arcSteer(c,wheel,input,a,false)-wheel)
  wheel+=(input*.57-wheel)*c.circle
  const rackLimit=s.steerDeg*Math.PI/180
- c.steering=mix(c.steering,limit(wheel,-rackLimit,rackLimit),((opposite||!input?12:7.6)+correction*19)*tune.rack,h)
+ c.steering=mix(c.steering,limit(wheel,-rackLimit,rackLimit),((opposite||!input?12+coast*5:7.6)+correction*19)*tune.rack,h)
  if(assist&&c.circle<.2&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
  c.steering=limit(c.steering,-rackLimit,rackLimit)
  r=c.yaw
@@ -89,11 +93,14 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const slipR=c.rearAngle=mix(c.rearAngle??rearAngle,rearAngle,Math.max(32,v/.32),h)
  const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
  const fxF=-.92*c.brake*front
- const fxR=limit(drive-.7*c.brake*rear-c.lock*rear,-rear,.94*rear)
+ // Approximate the automatic gear from road speed in the single-track model.
+ const ratio= v<14?12.1:v<23?8.35:v<34?6.03:4.63
+ const drag=clutch?0:coast*min(1,v/5)*(12+.033*v*ratio/.326)*ratio*.91/.326
+ const fxR=limit(drive-drag-.7*c.brake*rear-c.lock*rear,-rear,.94*rear)
  // Combined braking/traction leaves only part of each tyre's grip for cornering.
  const capacity=(f,x)=>Math.sqrt(max(0,f*f-x*x))
  const tire=(alpha,f,stiff)=>f*tanh(stiff*alpha)*(1-.13*limit((abs(alpha)-.14)*2,0,1))
- const fyF=(1-.06*(c.frontBump||0))*frontLateralGrip(s)*tire(slipF,capacity(front,fxF),12)*min(1,v/2)
+ const fyF=(1-.06*(c.frontBump||0))*(frontLateralGrip(s)*(1-.16*coast))*tire(slipF,capacity(front,fxF),12)*min(1,v/2)
  // Sustained wheelspin reduces rear side grip, especially on heavy cars.
  const spinning=assist&&strength&&!clutch?strength*c.gas*limit((abs(beta)-.045)*9,0,1)*limit((v-5)/4,0,1):0
  const fyR=(1-.06*(c.rearBump||0))*(1-spinning*(.22+.16*limit((5.5-tune.thrust/mass)/1.3,0,1)))*tire(slipR,capacity(rear,fxR),16-s.diffLock*.05)*(1-.93*c.lock)*(1-.12*(s.diffLock-40)/60*c.gas*min(1,abs(beta)*4))*(1-.55*kick)
@@ -104,7 +111,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  c.ax=mix(c.ax,fx/mass,8,h)
  c.pitchAx=mix(c.pitchAx??0,c.ax,18+3*s.spring,h)
  const turn=(fy*cos(beta)+fx*sin(beta))/(mass*max(v,2.6))
- let yawAcc=(a*frontSide-b*fyR)/inertia-.32*r
+ let yawAcc=(a*frontSide-b*fyR)/inertia-(.32+sliding*(r*beta>0?3.5:.65))*r
  if(assist){
   const target=input*.56*(opposite?.5:1)*min(1,v/8)
   yawAcc+=correction*(1-c.gas)*((target-r)*3.2-2.2*beta)
