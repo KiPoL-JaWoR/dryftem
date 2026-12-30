@@ -1,6 +1,6 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=grip21'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=mid21'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -50,7 +50,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  }
  if(real)return simulate(c,h,input,throttle,braking,hand,assist,dry,gripScale,tune,build,clutch)
  let v=c.speed,beta=c.slip,r=c.yaw
- c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:dry&&gripScale>.6?16:9,h)
+ c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:dry&&gripScale>.6?12.5:9,h)
  c.brake=mix(c.brake,braking,12,h)
  c.lock=mix(c.lock,hand?1:0,hand?(s.hydro?65:23):10,h)
  // Store engine energy only while the driver holds the clutch under power.
@@ -60,9 +60,9 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const kick=c.kick/.24
  // Smoothly restore the rear contact patch off power on asphalt only.
  const road=dry?limit((gripScale-.60)/.15,0,1):0
- const coast=road*(1-c.gas)*(1-c.lock)*(1-c.brake)
+ const coast=.5*road*(1-c.gas)*(1-c.lock)*(1-c.brake)
  const sliding=coast*limit((abs(beta)-.025)*9,0,1)
- const mu=(dry?1.09:.51)*gripScale*(1+road*(.15+.2*(1-gripScale)))
+ const mu=(dry?1.09:.51)*gripScale*(1+road*(.075+.1*(1-gripScale)))
  const loadF=limit(b/L-(.49+s.height/100)*(c.pitchAx??c.ax)/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)
  // A sustained throttle and steering input can break rear grip at low speed.
