@@ -3,7 +3,7 @@ import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop
 let driveMix
-import {makeDeck} from './deck.js?v=ddac37f69c'
+import {makeDeck} from './deck.js?v=2c8666409d'
 const $=s=>document.querySelector(s)
 const effects=$('#sound')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]

@@ -21,7 +21,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=23ceac6ca3"
+import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=c87578dfeb"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'

@@ -75,20 +75,51 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   button.setAttribute('aria-pressed',String(vipOn))
   by('vipPlay').textContent=vipOn?'Wyłącz VIP':'▶ Włącz Radio VIP'
   list.value=vipOn?String(current):''
-  status.textContent=message||(vipOn?'VIP · '+titles[current]:'')
+  status.textContent=message||(vipOn?'Ładowanie · '+titles[current]:'')
  }
  function vipStop(){
-  vipOn=false;vip.pause();vipStatus()
+  clearTimeout(stuck);vipOn=false;vip.pause();vipStatus()
  }
  function vipFail(){
   if(!vipOn||vip.error?.code===1)return
   vipStop();sync();vipStatus('Nie udało się uruchomić miksu. Sprawdź połączenie i spróbuj ponownie.')
   if(!panel.open&&mode===0&&!document.querySelector('dialog[open]'))panel.showModal()
  }
+ let revision=0,retries=0,stuck,checkpoint=0,desired=0
+ const canPlayVip=()=>vipOn&&ready&&!document.hidden&&(mode===0||mode===1)&&!blockers.some(p=>p.open)
+ function progress(){
+  clearTimeout(stuck)
+  if(!canPlayVip())return
+  const token=revision,from=vip.currentTime
+  stuck=setTimeout(()=>{
+   if(token!==revision||!canPlayVip())return
+   if(!vip.paused&&vip.currentTime>from+.1)progress()
+   else recover()
+  },9500)
+ }
+ function recover(){
+  if(!vipOn)return
+  if(retries>=2){failed=true;vipFail();return}
+  retries++
+  const at=Math.max(desired,checkpoint)
+  const part=Math.min(count-1,Math.floor(at/partSeconds))
+  status.textContent='Ponawiam odtwarzanie · '+titles[current]
+  vip.pause()
+  nativePart(part,at-part*partSeconds)
+  vipSync()
+ }
  function vipSync(){
-  if(!vipOn||!ready||document.hidden||mode!==0&&mode!==1||blockers.some(p=>p.open)){vip.pause();return}
+  if(!canPlayVip()){clearTimeout(stuck);vip.pause();return}
+  if(failed){failed=false;recover();return}
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})
   pump()
-  if(vip.paused)vip.play().catch(e=>{if(e.name!=='AbortError')vipFail()})
+  progress()
+  const token=revision
+  if(vip.paused)vip.play().catch(e=>{
+   if(token!==revision||!canPlayVip()||e.name==='AbortError')return
+   if(e.name==='NotAllowedError'){vipFail();return}
+   recover()
+  })
  }
  button.onclick=()=>{by('vipArt').src='./vip/cmaz.png';panel.showModal();panel.scrollTop=0}
  by('vipClose').onclick=by('vipBack').onclick=()=>panel.close()
@@ -101,6 +132,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  const count=17,partSeconds=295
  let media,buffer,busy=false,index=0,fallback=false,objectURL,failed=false
  function release(){
+  revision++;clearTimeout(stuck)
   request?.abort();vip.onloadedmetadata=null
   if(objectURL)URL.revokeObjectURL(objectURL)
   objectURL=null;media=buffer=null;busy=false
@@ -111,26 +143,73 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   if(offset)vip.onloadedmetadata=()=>{vip.onloadedmetadata=null;vip.currentTime=offset}
   vip.src=urlFor(i)
  }
+ // Start decoding while the part is still arriving. Never append data from an older selection.
  async function pump(){
-  if(!vipOn||fallback||busy||!buffer||buffer.updating||media.readyState!=='open'||document.hidden)return
+  if(!canPlayVip()||fallback||busy||!buffer||buffer.updating||media.readyState!=='open')return
   if(index===count){media.endOfStream();return}
   const ranges=buffer.buffered
   if(ranges.length&&ranges.end(ranges.length-1)-vip.currentTime>45)return
   if(ranges.length&&ranges.start(0)<vip.currentTime-330){buffer.remove(0,vip.currentTime-45);return}
-  const owner=media
+  const owner=media,sb=buffer
   busy=true
+  const controller=request=new AbortController()
+  const signal=controller.signal
+  function append(data){
+   return new Promise((ok,fail)=>{
+    if(signal.aborted||media!==owner){fail();return}
+    const clear=()=>{sb.removeEventListener('updateend',done);signal.removeEventListener('abort',cancel)}
+    const done=()=>{clear();ok()}
+    const cancel=()=>{clear();fail()}
+    sb.addEventListener('updateend',done)
+    signal.addEventListener('abort',cancel)
+    try{sb.appendBuffer(data)}catch(e){clear();fail(e)}
+   })
+  }
+  let timeout
+  function deadline(){clearTimeout(timeout);timeout=setTimeout(()=>controller.abort(),15000)}
   try{
-   request=new AbortController()
-   const r=await fetch(urlFor(index),{signal:request.signal,headers:skip?{Range:'bytes='+skip+'-'}:{}})
-   if(!r.ok)throw Error('VIP')
-   const data=await r.arrayBuffer()
+   let r
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     deadline()
+     r=await fetch(urlFor(index),{signal,headers:skip&&!attempt?{Range:'bytes='+skip+'-'}:{},cache:attempt?'reload':'default'})
+     if(!r.ok)throw Error('VIP')
+     break
+    }catch(e){
+     if(attempt||signal.aborted)throw e
+     await new Promise(resolve=>setTimeout(resolve,300))
+    }
+   }
    if(media!==owner)return
-   buffer.appendBuffer(skip&&r.status===200?data.slice(skip):data);skip=0;index++
+   let discard=r.status===200?skip:0,total=0
+   const reader=r.body?.getReader()
+   if(reader){
+    while(true){
+     deadline()
+     const {value,done}=await reader.read()
+     if(done)break
+     if(value.length<=discard){discard-=value.length;continue}
+     const chunk=value.subarray(discard);discard=0
+     await append(chunk);total+=chunk.length
+    }
+   }else{
+    const chunk=(await r.arrayBuffer()).slice(discard)
+    await append(chunk);total=chunk.byteLength
+   }
+   if(!total)throw Error('Empty part')
+   if(media!==owner)return
+   skip=0;index++
   }catch{
-   if(media===owner){failed=true;vipFail()}
-  }finally{if(media===owner)busy=false}
+   if(media===owner){
+    if(canPlayVip())recover()
+    else{failed=true;release()}
+   }
+   return
+  }finally{clearTimeout(timeout);if(media===owner)busy=false}
+  pump()
  }
  function begin(i=0){
+  checkpoint=desired=cuts[i][0];retries=0
   failed=fallback=false
   ;[base,index,skip]=cuts[i]
   const nativeStart=()=>nativePart(index,base-index*partSeconds)
@@ -141,7 +220,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
    try{
     buffer=owner.addSourceBuffer('audio/mpeg')
     buffer.onupdateend=pump
-    buffer.onerror=()=>{if(media===owner){failed=true;vipFail()}}
+    buffer.onerror=()=>{if(media===owner)recover()}
     pump()
    }catch{nativeStart();vipSync()}
   },{once:true})
@@ -150,18 +229,21 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  vip.ontimeupdate=()=>{
   pump()
   if(!vipOn||vip.readyState<1||vip.seeking||vip.onloadedmetadata)return
-  const t=Math.floor(base+vip.currentTime)
+  if(vip.paused||vip.currentTime<=0)return
+  const position=base+vip.currentTime
+  if(position>checkpoint+.08){checkpoint=position;progress()}
+  const t=Math.floor(position)
   const next=cuts.findIndex(c=>c[0]>t)
   const at=next<0?cuts.length-1:next-1
   if(at!==current){current=at;list.value=String(at)}
   status.textContent=stamp(t)+' / 1:22:00 · '+titles[current].split(' ').slice(1).join(' ')
  }
  vip.onended=()=>{
-  if(fallback&&index<count-1){nativePart(index+1);vipSync();return}
+  if(fallback&&index<count-1){checkpoint=desired=(index+1)*partSeconds;retries=0;nativePart(index+1);vipSync();return}
   vipStop();release();vip.removeAttribute('src');vip.load();index=current=base=skip=0;sync()
  }
 
- vip.onerror=vipFail
+ vip.onerror=()=>{if(vip.error&&vip.error.code!==1&&vipOn)recover()}
  by('vipPlay').onclick=()=>{
   if(vipOn){vipStop();sync();return}
   if(!vip.src||failed||vip.error){release();begin(current)}
