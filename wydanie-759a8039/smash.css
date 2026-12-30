@@ -1,0 +1,23 @@
+#workshop #smash,#workshop #smack,#workshop #again{background:#ffbf47;color:#16122b;border:2px solid #fff3ae;font:bold italic clamp(13px,2.1vw,20px) Arial;box-shadow:0 3px #aa432d}
+#workshop #smash{background:#fa5344;color:white;font-size:15px;transform:skew(-6deg)}
+#arena:not([hidden]){position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse,#28243f,#090c1a 74%);padding: max(6px,env(safe-area-inset-top)) 2vw max(8px,env(safe-area-inset-bottom));gap:clamp(4px,1.3vh,14px);font:700 clamp(12px,1.7vw,18px) monospace}
+#arena>*{width:min(96vw,1000px);flex:none}
+#arena #brawl{min-height:0;flex:0 1 auto;aspect-ratio:640/300;object-fit:contain;image-rendering:pixelated;cursor:pointer}
+#arena header,#arena footer,#conditionRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#arena header{color:#ffbd53}
+#arena #smack,#arena #again{width:53%;height:clamp(38px,7vh,65px);touch-action:manipulation}
+#arena #smack:active{transform:translateY(3px);box-shadow:none}
+#hpBar{height:16px;background:#53283b;border:2px solid #ffebc5;flex:1}
+#hpFill{display:block;height:100%;transition:width .12s}
+#shout,#prize{text-align:center;color:#85ffe5;font:bold italic clamp(15px,2.2vw,25px) Arial}
+#prize{color:#ffbf47;font-size:clamp(12px,1.7vw,20px)}
+#arena small{font:12px Arial;text-align:center;color:#c5c6e2}
+#setup #skillBox:not([hidden]){display:flex;align-items:center;gap:6px;justify-content:space-between;font:700 12px Arial;color:#7bf5ce;margin:4px 0;grid-column:1/-1}
+#setup #skill{color:#ffca78;font-size:12px;height:auto;min-height:32px}
+#boost{position:absolute;top:44%;right:3vw;z-index:3;pointer-events:auto;background:#ffbc46;color:#100e22;font:italic 1000 clamp(11px,1.5vw,17px) Arial;border:2px solid #ffe6a5;padding:0 12px;box-shadow:0 0 15px #ffae4255;touch-action:manipulation}
+#boost.burn{opacity:1;background:linear-gradient(90deg,#78ffda var(--fuel),#868ca5 var(--fuel))}
+#hud:has(#boost.burn:not([hidden])){box-shadow:inset 0 0 6vw #67f8ff70}
+@media(max-height:500px){#arena small{display:none}#arena #scenes{height:28px}#arena #hpBar{height:10px}#boost{height:34px;padding:0 5px}}
+@media(max-width:550px){#arena #fighter{max-width:62%}#arena #scenes{padding:0 6px}#arena #victim{max-width:42%}#arena footer{flex-wrap:wrap}#shout{min-height:38px}}
+#workshop:has(#arena:not([hidden])) :is(#yardHead,#yardFoot){visibility:hidden}
+#arena [hidden],#boost[hidden],#skillBox[hidden]{display:none!important}

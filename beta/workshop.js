@@ -269,6 +269,9 @@ export function workshop(drawCar){
   if(phone.open)return
   if(!fromMenu){audio.suspend();radio.pause()}
   $('#phoneClose').textContent=fromMenu?'✕ Wróć do KiPoL':'✕ Wróć do garażu'
+  const src=fromMenu?'./kipol-spontan.mp4':'./ziomek-film.mp4'
+  if(clip.getAttribute('src')!==src)clip.src=src
+  clip.setAttribute('aria-label',fromMenu?'KiPoL · Spontan 18+':'Patyk i reakcja Ziomka')
   phone.showModal()
   if(clip.error)clip.load()
   prepareReaction()
