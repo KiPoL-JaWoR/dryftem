@@ -1,3 +1,4 @@
+import {condition} from './impact.js'
 import {coachwork} from './coachwork.js'
 import {renderStudio} from './studioRaster.js'
 import * as T from './three.js'
@@ -75,6 +76,7 @@ export function rig(model){
  root.add(parts)
  function update(s,cut,testSteer){
   // The vehicle caches the last configuration by identity. Never mutate the saved one.
+  motion.crash=condition(models.indexOf(model))
   motion.setup={...s}
   motion.wheelAngles[0]=motion.wheelAngles[2]=motion.steering=testSteer?s.steerDeg*Math.PI/180:0
   root.userData.update(motion,false,true)

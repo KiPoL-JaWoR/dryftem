@@ -8,9 +8,9 @@ export function patrol(scene,road,draw,canvas){
  car.visible=false;scene.add(car,lamp)
  const cam=new T.PerspectiveCamera(26,420/114,.1,95),g=canvas.getContext('2d')
  let free,s,u,speed,elapsed,close,delay,slide,steer,lastFrame
- const state={car,lamp,reset,update,mirror}
+ const state={car,lamp,reset,update,mirror,hit(d,k){motion.crash=d;speed*=max(0,1-k/95);slide=0;free=true}}
  function reset(){
-  free=false;s=-23;u=1.6;speed=elapsed=close=slide=steer=0;delay=8;lastFrame=-1
+  motion.crash=null;state.vx=state.vz=0;free=false;s=-23;u=1.6;speed=elapsed=close=slide=steer=0;delay=8;lastFrame=-1
   car.visible=false;lamp.intensity=0;state.gap=23;state.risk=0;state.time=0;state.red=false
  }
  reset()
@@ -31,7 +31,7 @@ export function patrol(scene,road,draw,canvas){
    yaw=heading+clamp(turn,-dt*rate,dt*rate)
    target=min(33,max(0,(d-4)*1.25+v*.78))*max(.2,cos(turn))
    speed+=clamp(target-speed,-12*dt,5.6*dt)
-   const advance=min(max(0,d-3.8),speed*dt)
+   speed*=motion.crash?.dead?0:1;const advance=min(max(0,d-3.8),speed*dt)
    X=car.position.x+sin(yaw)*advance;Z=car.position.z-cos(yaw)*advance
    steer=slide?Math.sign(turn)*3:0
   }else{
@@ -48,9 +48,10 @@ export function patrol(scene,road,draw,canvas){
   u+=steer*dt
   ;[X,,Z,yaw]=road(s,u)
   }
-  car.position.set(X,0,Z);car.rotation.y=-yaw-Math.atan2(steer,max(speed,5))*.65
+  state.vx=sin(yaw)*speed;state.vz=-cos(yaw)*speed;car.position.set(X,0,Z);car.rotation.y=-yaw-Math.atan2(steer,max(speed,5))*.65
   motion.roll=motion.roll.map(a=>a+speed*dt/.326)
   motion.wheelAngles[0]=motion.wheelAngles[2]=clamp(turn*.45+steer*.08,-.45,.45)
+  car.userData.sample={...motion,wheelAngles:motion.wheelAngles.slice(),brake:target<speed-2}
   car.userData.update(motion,target<speed-2,true)
   const dist=Math.hypot(X-p[0],Z-p[2])
   const red=state.red=(elapsed%.8)<.4,flash=elapsed%.2<.135

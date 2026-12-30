@@ -2,6 +2,7 @@ import {orbitControls,followPath,picks,montage,telemetry} from './replayPro.js?v
 const $=id=>document.getElementById(id)
 const turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a))
 export function interpolate(a,b,time){
+ if(time>=b.time)return {...b}
  if(a.segment!==b.segment)return {...(time>=b.time?b:a)}
  const k=b.time===a.time?0:(time-a.time)/(b.time-a.time),p={...a,time}
  for(const key of ['X','Z','speed','steering','slip','z','x'])p[key]+=k*(b[key]-a[key])
@@ -102,6 +103,7 @@ export function replay(draw,restore,audio){
   p.jump=p.error>.20||Math.abs(turn(prev.yaw,p.yaw,1)-prev.yaw)>.14
   p.event=p.resetCar?'Reset auta':p.jump?'Skok pozycji lub kąta':
    prev.speed-p.speed>1.1||p.drop>=6?'Gwałtowne zwolnienie':''
+  if(p.hitRecord)p.event=p.hitRecord
   p.mark=!!p.event&&(p.event!==prev.event)
  }
  diag.onclick=()=>{
@@ -231,6 +233,10 @@ export function replay(draw,restore,audio){
   ctx.font='italic bold 34px Arial';ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' KM/H',63,h-68)
   ctx.fillStyle='white';ctx.font='bold 20px Arial';ctx.fillText(p.car,63,h-38,w-100)
   if(overlay)telemetry(ctx,p)
+  if(p.crash){
+   ctx.font='bold 18px Arial';ctx.fillStyle='#ffbc72'
+   ctx.fillText('Uszkodzenia '+Math.round(p.crash.total)+'% · '+p.crash.zone,42,141,w-100)
+  }
   dirty=false
  }
  function lock(on){

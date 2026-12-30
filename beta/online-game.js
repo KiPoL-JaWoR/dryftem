@@ -1,12 +1,15 @@
+import {makeCrash} from './crash.js'
+import {tow} from './tow.js'
+import {pole,condition} from './impact.js'
 import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=d3e925846e'
-import {online} from './duo.js?v=c3bfed823f'
+import {online} from './duo.js?v=f078daf08f'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
-import {replay} from './replay.js?v=a0e7bdd683'
+import {replay} from './replay.js?v=467a4a72ce'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
@@ -18,7 +21,7 @@ import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
-import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=53439705ca"
+import {serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=b0330d8485"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -208,7 +211,7 @@ $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.bu
 $('#pause').onclick=()=>state(2)
 $('#backMenu').onclick=()=>{if(mode===1||mode===2)endRun(boosted?0:points);record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
 window.onkeydown=e=>{
- if($('#pitStop').open)return
+ if($('#pitStop').open||$('#tow').open)return
  if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
  if(e.target.closest?.('#cbPanel')||e.target.closest?.('#cbBar')&&['Space','Enter'].includes(e.code))return
  if($('#duoDialog').open||e.target.id==='duoOpen'&&['Enter','Space'].includes(e.code))return
@@ -446,7 +449,7 @@ if(renderer.cpu){$('#profiles').style.display='none'}else{
 reflectUI()
 const chunks=new Map()
 function chunk(n){
- const trees=[],oldPos=[],oldRgb=[]
+ const poles=[],trees=[],oldPos=[],oldRgb=[]
  let pos=[],rgb=[]
  function tri(a,b,c,col){pos.push(...a,...b,...c);rgb.push(...col,...col,...col)}
  function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
@@ -463,7 +466,7 @@ function chunk(n){
  let a=sign*4.6,b=sign*5.8
  strip(a,b,0,.49,[.88,.93,1]);strip(b,sign*85,.49,.5,[.75,.87,.96])
  if(i%12===0){
- let u=sign*4.78
+ let u=sign*4.78; poles.push(pole("słupek",center(i)+u,-i,.1))
  for(let [y,h,col] of [[0,.78,[.95,.96,1]],[.78,1.08,[.08,.09,.13]],[1.08,1.16,[1,1,1]],[.86,1,[2,.35,.1]]]){
  let j=y===.86?i-.015:i
  quad(point(j,u-.09,y),point(j,u+.09,y),point(j,u+.09,h),point(j,u-.09,h),col)
@@ -488,7 +491,7 @@ function chunk(n){
  pos.push(...oldPos);rgb.push(...oldRgb)
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- let mesh=new T.Mesh(geo,material);forest(mesh,base,trees,true);scene.add(mesh);chunks.set(n,mesh)
+ let mesh=new T.Mesh(geo,material);forest(mesh,base,trees,true);mesh.userData.obstacles=poles.concat(trees.map(([x,z])=>pole("drzewo",x,z,.16)));scene.add(mesh);chunks.set(n,mesh)
 }
 let flakes=new Float32Array(4200),snowGeo=new T.BufferGeometry()
 snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
@@ -560,6 +563,7 @@ function sampleGround(car,dt){
    car.surfaceGrip??=new Float64Array(4)
    car.surfaceGrip[tyreOrder[i]]=sky==='snow'?.25:kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
   }
+   if(crash.real&&realistic&&(car.crash?.flat&(1<<w)))car.surfaceGrip[w]*=.37
   if(kind===2)grass++
   if(kind){
    mask|=1<<i;count++
@@ -621,6 +625,7 @@ function describe(){
 }
 lotStart.onchange=race.onchange=sky.onchange=describe
 function resetRound(){
+ crash.reset()
  short=checkpoint=false;base=shift=shortLaps=trail.length=0
  lot=null;untimed=false;lotDistance=0
  unit.reset();vfx.reset();intro=-1;runtime=turnSum=0
@@ -755,6 +760,7 @@ function renderCircuit(){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
  drawEffects(X,Z,yaw+angle)
+ if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
  if(inside)camera.rotation.y-=gp.look*1.25
  cabinLoads()
@@ -774,6 +780,9 @@ function updateChunks(){
  for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.traverse(o=>o.geometry?.dispose());chunks.delete(j)}
 }
 function render(){
+ carState.crash=crash.enabled()?condition(activeCar):null
+ const p=lot||road(z,x)
+ crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(trackMode)return renderCircuit()
  updateChunks()
  let X=center(z)+x,dir=Math.atan(slope(z))+angle-carState.slip*.13
@@ -796,6 +805,7 @@ function render(){
  }
  snowGeo.attributes.position.needsUpdate=true
  drawEffects(X,-z,Math.atan(slope(z))+angle)
+ if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
  if(inside)camera.rotation.y-=gp.look*1.25
  cabinLoads()
@@ -803,7 +813,23 @@ function render(){
  else renderer.render(scene,camera)
  overlay(X,-z,Math.atan(slope(z))+angle)
 }
+function winterArena(){
+ const mid=Math.floor(z/40),objects=[]
+ for(let n=mid-1;n<=mid+1;n++){
+  const chunk=chunks.get(n)
+  if(chunk)objects.push(...chunk.userData.obstacles)
+ }
+ return {objects,props:[],near:()=>objects}
+}
+let winterColliders,winterCell
+function area(){
+ if(trackMode)return stage.arena
+ const cell=chunks.get(Math.floor(z/40))
+ if(!winterColliders||cell!==winterCell){winterColliders=winterArena();winterCell=cell}
+ return winterColliders
+}
 function roadAngle(s){return trackMode?lane(s)[3]:Math.atan(slope(s))}
+const roadPosition=road
 function step(dt){
  if(!dt){showTelemetry();return}
  const input=pit.active?0:steeringPointer!==null?analog:gp.turn||Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
@@ -817,12 +843,16 @@ function step(dt){
  const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
  const clutch=!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
+ car.crash=crash.enabled()?condition(activeCar):null
+ const broken=crash.real&&car.crash
+ car.pipeBroken=!!broken?.pipe
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
  car.replayGrip=groundGrip
  car.padAssist=gp.strength
  car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
  car.turnInput=input
- integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
+ integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip*(broken?.flat?.58:1),activeCar,realistic,clutch)
+ crash.mechanics(car,dt,activeCar)
  car.driveLoss=priorSpeed===0?0:abs(priorSpeed)-car.speed
  const afterDrive=car.speed
  if(car.fault){
@@ -884,7 +914,7 @@ function step(dt){
  if(off&&!trackMode){
   car.speed*=exp(-dt*1.75)
   const side=Math.sign(x)
-  if(abs(x)>edge+.46){
+  if((!crash.enabled()||renderer.cpu)&&abs(x)>edge+.46){
    // Only absorb the outward component at the boundary. Never realign the car.
    x=side*(edge+.46)
    if(vel*side>0){
@@ -894,6 +924,23 @@ function step(dt){
    }
   }
  }
+ if(crash.enabled()){
+  const pos=lot||roadPosition(z,x)
+  const correction=crash.tick(car,dt,activeCar,models[activeCar],pos,pos[3]+car.heading,area().near(pos[0],pos[2]),chasing()?unit:null,duo)
+  if(correction){
+   const [dx,dz]=correction
+   if(lot){lot[0]+=dx;lot[2]+=dz}
+   else if(trackMode){
+    const a=pos[3]
+    x+=dx*cos(a)+dz*sin(a);z+=dx*sin(a)-dz*cos(a)
+    const adjust=delta(roadAngle(z),a);car.heading-=adjust;car.cam-=adjust
+   }else{
+    const a=pos[3];z-=dz;x=pos[0]+dx-center(z)
+    const adjust=delta(roadAngle(z),a);car.heading-=adjust;car.cam-=adjust
+   }
+  }
+  if(crash.real&&car.crash?.dead)car.speed=car.gas=car.yaw=0
+ }else car.crash=null
  car.accRoad=(car.accRoad||0)+afterDrive-car.speed
  car.accDrive=(car.accDrive||0)+car.driveLoss
  car.impact=car.fault?'awaria':!trackMode&&off?'krawędź':trackMode&&car.sand?'pobocze':''
@@ -923,15 +970,20 @@ function showTelemetry(){
 }
 let parity=0,shotSize='',takeBrake=null
 const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio)
+function otherFrame(){
+ const obj=duo.partner||(chasing()&&unit.car.visible?unit.car:null)
+ if(!obj||!obj.userData.sample)return null
+ return {obj,X:obj.position.x,Z:obj.position.z,rotation:obj.rotation.y,motion:obj.userData.sample}
+}
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
- cinema.sample({grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+ cinema.sample({otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
   sim:realistic?'Pro':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
   roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
   smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})
- carState.accRoad=carState.accDrive=0;carState.resetCar=false
+ carState.hitRecord=null;carState.accRoad=carState.accDrive=0;carState.resetCar=false
 }
 function drawTake(ctx,p,place,frames,i){
  const {width:w,height:h}=ctx.canvas,world=$('#world')
@@ -940,9 +992,16 @@ function drawTake(ctx,p,place,frames,i){
  }
  place(camera)
  const saved=[W,H,z,x,lot,angle,inside,carState,unit.car.visible]
+ const other=p.otherFrame,obj=other?.obj
+ const restoreCar=obj&&[obj.position.x,obj.position.z,obj.rotation.y,obj.visible]
  try{
   W=w;H=h;z=p.z;x=p.x;lot=[p.X,0,p.Z,p.bearing];angle=p.yaw-p.bearing
   carState={...carState,...p};inside=false;unit.car.visible=false;takeBrake=p.stop
+  if(obj){
+   obj.position.set(other.X,0,other.Z);obj.rotation.y=other.rotation;obj.visible=true
+   obj.userData.update(other.motion,other.motion.brake,true)
+  }
+  crash.draw(area(),p.damageState,[p.X,0,p.Z,p.yaw],p.crash,true,true)
   if(winterFX){
    if(!trackMode)updateChunks()
    winterFX.look(weather()==='default'?(trackMode?'day':'snow'):weather(),unit,false)
@@ -950,6 +1009,7 @@ function drawTake(ctx,p,place,frames,i){
   }else renderer.render(scene,camera)
   ctx.fillStyle='#21395a';ctx.fillRect(0,0,w,h);ctx.drawImage(world,0,0,w,h)
  }finally{
+  if(obj)[obj.position.x,obj.position.z,obj.rotation.y,obj.visible]=restoreCar
   ;[W,H,z,x,lot,angle,inside,carState,unit.car.visible]=saved
   takeBrake=null
  }
@@ -972,6 +1032,16 @@ function drawTake(ctx,p,place,frames,i){
  p.car=models[activeCar].name+'   /   '+($('#rankName').value.trim()||$('#pilot').selectedOptions[0]?.textContent.split(' ·')[0]||'KiPoL')
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pit.active)last=performance.now()})
+const crash=makeCrash(scene,renderer.cpu,(...args)=>gamepad.buzz(...args))
+const rescue=tow(()=>{
+ $('#backMenu').click();last=performance.now();openCustoms()
+})
+function stopWreck(){
+ capturePose();render()
+ for(let i=0;i<60;i++){crash.after();capturePose()}
+ duo.pause();keys={};pedals.clear();centerSlider();soundState(2);cinema.driving(false)
+ accumulator=0;rescue.start(models[activeCar],carState.setup)
+}
 const pit=service(drawFallbackCar,()=>{
  const c=carState
  repaired(c)
@@ -992,6 +1062,7 @@ function loop(now){
  const elapsedPit=Math.max(0,(now-last)/1000),dt=clamp(elapsedPit,0,.25),h=1/120
  last=now
  gamepad.poll(mode,!!document.querySelector("dialog[open]")||duo.celebrating)
+ if(rescue.active){if(!cinema.tick(dt))rescue.frame(elapsedPit);requestAnimationFrame(loop);return}
  if(pit.active){
   if(pit.sliding&&!document.hidden){
    accumulator+=dt
@@ -1006,15 +1077,15 @@ function loop(now){
  frameRate(now)
  if(duo.celebrating){keys={};pedals.clear();centerSlider()}
  if(mode===1&&!duo.celebrating){
-  accumulator+=dt
-  while(accumulator>=h){accumulator-=h;step(h);if(carState.fault){stopForService();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose()}
+  accumulator+=dt*crash.rate
+  while(accumulator>=h){accumulator-=h;step(h);if(crash.real&&carState.crash?.dead){stopWreck();requestAnimationFrame(loop);return}if(carState.fault){stopForService();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose()}
   gamepad.feedback(carState)
   cinema.sync()
   driveFrame(dt)
   if(duo.active){
    const [X,,Z,yaw]=lot||lane(z,x),c=wheelView(carState,realistic)
    duo.update([X,Z,yaw+angle,v,(c.wheelAngles[0]+c.wheelAngles[2])/2,c.slip,+!!c.drifting,+!!brakeLights(),+!!high,+!!c.reverse,
-    +!!(c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0,
+    crash.outgoing(c.crash)+Number(!!(c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3))),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0,
     [revs(c),c.gas,+!!c.setup.v8])
   }
   showTelemetry()

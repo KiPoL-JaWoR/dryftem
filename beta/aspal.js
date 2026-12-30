@@ -1,5 +1,7 @@
+import {arena,prop} from './obstacles.js'
+import {box,pole} from './impact.js'
 import {forest} from './src/visual/Forest.js'
-import {billboards} from './boards.js?v=6d6ababe0e'
+import {billboards} from './boards.js?v=fa634997e3'
 import * as T from './three.js'
 // Reference points read by eye from the venue diagram. Distances along the closed spline are in metres.
 const pts=[[740,560],[586,560],[388,554],[350,548],[308,520],[259,498],[220,506],[176,529],[125,534],[88,515],[74,479],[87,443],[119,432],[181,462],[264,432],[304,449],[348,484],[383,491],[430,443],[465,444],[530,490],[567,495],[604,470],[635,431],[684,411],[757,405],[871,405],[900,413],[906,446],[906,523],[897,552],[862,560]]
@@ -137,7 +139,7 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false){
  c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
 }
 export function circuit(material){
- const faces=[],pos=[],rgb=[],red=[.94,.115,.08],white=[.92,.94,.98],dark=[.088,.107,.144],gray=[.365,.401,.46]
+ const objects=[],faces=[],pos=[],rgb=[],red=[.94,.115,.08],white=[.92,.94,.98],dark=[.088,.107,.144],gray=[.365,.401,.46]
  function quad(a,b,c,d,col,layer=0){
  let pts=[a,b,c,d].map(p=>p.slice(0,3))
  for(let i of [0,1,2,0,2,3]){pos.push(...pts[i]);rgb.push(...col)}
@@ -145,6 +147,16 @@ export function circuit(material){
  }
  function block(s,u,y,w,h,l,col){
  let p=(a,b,c)=>at(s+a*l/2,u+b*w/2,y+c*h)
+ if(y===0&&h>1){
+  const [x,,z,a]=at(s,u)
+  if(w>2){
+   const points=[p(-1,-1,0),p(1,-1,0),p(1,1,0),p(-1,1,0)]
+   for(let j=0;j<4;j++){
+    const [X,,Z]=points[j],[U,,V]=points[(j+1)%4]
+    objects.push(box('hala',(X+U)/2,(Z+V)/2,Math.hypot(U-X,V-Z),.09,Math.atan2(V-Z,U-X)))
+   }
+  }else if(w>.2)objects.push(box('brama',x,z,w,l,a))
+ }
  for(let i of [-1,1]){
  quad(p(i,-1,0),p(i,1,0),p(i,1,1),p(i,-1,1),col,3)
  quad(p(-1,i,0),p(1,i,0),p(1,i,1),p(-1,i,1),col,3)
@@ -240,7 +252,7 @@ export function circuit(material){
  band(a,a+.19,.003,gray)
  
  if(i%40===0&&k===-1){
- block(i,-8,0,.14,7,.14,dark);block(i,-8,7,.45,.55,2,[.99,1,1])
+ if(!material){block(i,-8,0,.14,7,.14,dark);block(i,-8,7,.45,.55,2,[.99,1,1]);const [x,,z]=at(i,-8);objects.push(pole('latarnia',x,z,.08))}
  }
  }
  }
@@ -282,7 +294,7 @@ export function circuit(material){
   }
  }else for(let i=0;i<80;i++){
  let a=i*.39,h=6+Math.sin(7*i)*3,x=Math.cos(a)*(curve===photo?224:184),z=Math.sin(a)*(curve===photo?155:67)
- quad([x-4,0,z],[x+4,0,z],[x+1,h,z],[x-1,h,z],[.06,.12,.14],3)
+ trees.push([x,z]);quad([x-4,0,z],[x+4,0,z],[x+1,h,z],[x-1,h,z],[.06,.12,.14],3)
  }
  let mesh=null
  if(material){
@@ -373,7 +385,8 @@ export function circuit(material){
   return [(q+lapLength)%lapLength,u,fn===bypass]
  }
  const ads=billboards(mesh,curve===photo,at)
- return {mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
+ if(mesh)for(let i=0;i<lapLength;i+=40){const [x,,z,a]=at(i,-8);objects.push(prop(mesh,'latarnia',x,z,a))}
+ return {arena:arena(mesh,objects,trees,ads,curve===photo),mesh,surface,rejoin,shuffle:ads.shuffle,paint(ctx,cam,W,H){
  let yaw=-cam.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw),pitch=cam.rotation.x,cp=Math.cos(pitch),sp=Math.sin(pitch),F=H*.5/Math.tan(cam.fov*Math.PI/360)
  let sky=ctx.createLinearGradient(0,0,0,H*.51);sky.addColorStop(0,'#061327');sky.addColorStop(.7,'#405f87');sky.addColorStop(1,'#ffb48c')
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)

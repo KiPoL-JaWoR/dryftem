@@ -60,6 +60,7 @@ varying vec3 col,w;
 uniform float modern,clockNG;
 uniform vec3 sunDir,direct,fill,haze;
 uniform float texel,visibility;
+uniform float lampL,lampR;
 uniform float fx[18],beam,pass,concrete;
 uniform vec3 origin,front,patrolPos,beacon;
 uniform float wet,lightOn;
@@ -93,9 +94,9 @@ float shade(vec3 pos,float radius){
 }
 float cone(vec3 p){
  float s=dot(p,front);
- float x=abs(dot(p,vec3(-front.z,0.,front.x)));
+ float side=dot(p,vec3(-front.z,0.,front.x));float x=abs(side);
  float r=length(vec2(x-.65,p.y-.65+s*.028));
- return smoothstep(.5,2.,s)*(1.-smoothstep(.38,1.,r/(.69+s*.31)))*(1.-smoothstep(6.,43.+beam*55.,s));
+ return mix(lampL,lampR,smoothstep(-.5,.5,side))*smoothstep(.5,2.,s)*(1.-smoothstep(.38,1.,r/(.69+s*.31)))*(1.-smoothstep(6.,43.+beam*55.,s));
 }
 void main(){
  bool road=w.y<.012&&w.y>=-.009;
@@ -236,7 +237,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     mirror: null,
     shadowTex: null,
     size: new T.Vector2(),
-    beam: 0,
+    lampL:1,lampR:1,beam: 0,
     pass: 0,
     depthMap: null,
     frame: null,
@@ -324,6 +325,8 @@ export function winter(scene, camera, renderer, settings, hd) {
       U.concrete.value = +track
       U.origin.value.copy(car.position)
       U.front.value.set(Math.sin(yaw), 0, -Math.cos(yaw))
+      U.lampL.value=motion.crash?.lamps&1?0:1
+      U.lampR.value=motion.crash?.lamps&4?0:1
       U.beam.value = +high
       U.speed.value = v / 43
       U.turn.value = angle

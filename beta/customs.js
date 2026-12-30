@@ -1,3 +1,4 @@
+import {condition,repair,summary} from './impact.js'
 const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
  frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
@@ -98,6 +99,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
  </div>
  <div data-page="1"><section>
+ <button type="button" id="ccFix" style="grid-column:1/-1;background:#16443e;color:#a6fce0;height:auto;padding:8px"></button>
  <button type="button" id="ccTune">Tuning zaawansowany · zapisz zestaw ›</button>
  ${slider('frontGrip','Przyczepność przodu',80,150,1,'%')}
  <div role="group" aria-label="Ustawienia przyczepności przodu" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px">
@@ -130,6 +132,14 @@ export function install(dialog,id,name,base,build,apply,preview){
  <footer><button type="button" id="ccCancel">Anuluj</button><button type="button" id="ccReset">Seria</button><button type="submit">Zamontuj ✓</button></footer></form>`
  const f=dialog.querySelector('form')
  const display=preview(dialog,id)
+ const fix=f.querySelector('#ccFix')
+ function status(){
+  const damage=condition(id)
+  fix.textContent=damage?'Napraw samochód · '+summary(damage):'Samochód sprawny'
+  fix.disabled=!damage
+ }
+ fix.onclick=()=>{repair(id);display(s,'reset');status()}
+ status()
  const compare=f.querySelector('.ccCompare')
  const paint=f.elements.namedItem('paint')
  const swatches=f.querySelector('.swatches')

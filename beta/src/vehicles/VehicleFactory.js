@@ -1,3 +1,4 @@
+import {bodyDamage} from '../../wreck.js'
 import {seatOffset,wheelTurn} from '../../cabin.js'
 import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
@@ -503,15 +504,18 @@ export class VehicleFactory {
     }
     car.userData.update = (motion, brake, rough, enhanced=true, wet=0) => {
       style(motion.setup)
+      deform(motion.crash||null)
       car.userData.driver?.(motion)
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
-        wheel.position.y=.326+.034*(motion.jounce?.[i]||0)
+        const warped=motion.crash?.bent&(1<<i),puncture=motion.crash?.flat&(1<<i)
+        wheel.scale.y=puncture?.77:1
+        wheel.position.y=(puncture?.26:.326)+.034*(motion.jounce?.[i]||0)
         const tilt=(i<2?-1:1)*(motion.setup?.[i%2?'rearCamber':'camber']||0)*Math.PI/180
         if (detailed) {
           wheel.rotation.order='YXZ'
-          wheel.rotation.z=tilt
-          wheel.rotation.y = -motion.wheelAngles[i]
+          wheel.rotation.z=tilt+(warped?.045*Math.sin(motion.roll[i]*2):0)
+          wheel.rotation.y = -motion.wheelAngles[i]+(warped?(i<2?.13:-.13):0)
           wheel.children[0].rotation.x = -motion.roll[i]
         } else wheel.rotation.set(-motion.roll[i], -motion.wheelAngles[i], tilt, 'YZX')
       })
@@ -525,6 +529,7 @@ export class VehicleFactory {
     sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,lamps:onTrack?{red,white,reverse}:null})
     if (onTrack && sculpt) for (const wheel of wheels) batch(wheel.children[0])
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
+    const deform=bodyDamage(car,wheels,rear)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
   }
 }

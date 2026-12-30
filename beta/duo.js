@@ -241,7 +241,13 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   pose=[p.x,0,p.z,-vehicle.rotation.y]
   shown=vehicle.visible=true
   roll+=paused?0:speed*dt*3*(reverse?-1:1)
-  const motion={setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:partnerWheels(steering,wheel),brake,speed,slip,drifting:!!smoking&&!paused,lock:0,circle:0}
+  const bits=smoking>=2?Math.floor(smoking/2)-1:0
+  if(vehicle.userData.bits!==bits){
+   vehicle.userData.bits=bits
+   vehicle.userData.hit=bits?{parts:bits&15,lamps:(bits>>4)&15}:null
+  }
+  const motion={crash:vehicle.userData.hit,setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:partnerWheels(steering,wheel),brake,speed,slip,drifting:!!(smoking&1)&&!paused,lock:0,circle:0}
+  vehicle.userData.sample=motion
   vehicle.userData.update(motion,brake,true)
   vehicle.userData.lights(!!high)
   smoke??=effects(scene,g,camera,false)
@@ -275,5 +281,9 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   }
   g.restore()
  }
- return {padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
+ return {get partner(){return shown?vehicle:null},get contact(){
+  if(!room||!shown||!other||other[12]||other[10]<2||performance.now()-lastUpdate>450)return null
+  const speed=other[3]*(other[9]?-1:1),a=other[2]-other[5]
+  return {x:pose[0],z:pose[2],yaw:pose[3],vx:Math.sin(a)*speed,vz:-Math.cos(a)*speed,pulse:(Math.floor(other[10]/2)-1)>>8}
+ },padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
 }

@@ -246,7 +246,7 @@ export function soundFrame(c,dt,dry,pursuit){
  if(usingEight!==!!c.setup?.v8){usingEight=!!c.setup?.v8;source.setPeriodicWave(usingEight?eightWave:sixWave)}
  ramp(source.frequency,rpm/120,c.limiting?.011:.055)
  ramp(filter.frequency,460+rpm*.19+load*750)
- ramp(motor.gain,(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
+ ramp(motor.gain,(c.pipeBroken?1.55:1)*(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
  const strength=slide?Math.min(1,.27+Math.abs(c.slip)*.78+c.spin*.17):0
  const loose=!!c.sandMask,pace=Math.min(1,c.speed/23)
  ramp(skid.gain,loose?0:strength*(dry?.62:.16)*(talk?.16:1),loose?.009:slide?.04:.105)
@@ -356,4 +356,40 @@ export async function serviceSound(offset=-1){
   const buffer=await ac.decodeAudioData((await serviceBuffer).slice(0))
   const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);src.start(0,offset,4.98)
  }catch{}
+}
+
+// Short layered transients use the same local bus as the motor and replay recorder.
+let towClip
+export async function towVoice(index){
+ if(!voice)return
+ try{
+  startFX()
+  if(!ac)return
+  towClip??=fetch('./tow.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b))
+  const buffer=await towClip
+  if(index<0||!document.getElementById('tow').open)return
+  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);src.start(0,index*5,4.99)
+ }catch{towClip=null}
+}
+let noise
+export function crashSound(k,glass,scrape){
+ if(!ac||!fx||!master)return
+ if(!noise){
+  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
+  const data=noise.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ }
+ function burst(f,d,v,delay,tone=false){
+  const at=ac.currentTime+delay,source=tone?ac.createOscillator():ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain()
+  if(tone){source.frequency.value=f;source.frequency.exponentialRampToValueAtTime(f*.58,at+d)}
+  else source.buffer=noise
+  filter.type=tone?'lowpass':'bandpass';filter.frequency.value=f;filter.Q.value=1.6
+  gain.gain.setValueAtTime(v,at);gain.gain.exponentialRampToValueAtTime(.0001,at+d)
+  source.connect(filter).connect(gain).connect(master);source.start(at);source.stop(at+d)
+ }
+ const vol=Math.min(.68,.09+k*.009)
+ if(!scrape)burst(132,.44,vol*.66,0,true)
+ burst(scrape?2450:510,.35,vol,0)
+ burst(1140+Math.random()*600,.22,vol*.6,.045)
+ if(glass)for(let i=0;i<7;i++)burst(3400+Math.random()*4500,.23,.15,i*.046)
 }

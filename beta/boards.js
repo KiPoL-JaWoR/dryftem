@@ -93,5 +93,5 @@ export function billboards(mesh,original,at){
    }})
   }
  }
- return {shuffle,draw}
+ return {shuffle,draw,boards}
 }
