@@ -261,7 +261,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
    score+=Math.min(.1,dt)*100*mult
   }
  }
- function paint(){
+ function paint(clean=false){
   if(!room)return
   cup.paint()
   by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2 SERWER'):'1/2')
@@ -269,6 +269,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   if(!shown)return
   g.save()
   smoke.paint(pose,{brake:other[7],reverse:other[9]},null,'default',false,-1,0,remote.car,false,false)
+  if(clean){g.restore();return}
   q.set(pose[0],2.18,pose[2]).project(camera)
   if(q.z>-1&&q.z<1&&Math.abs(q.x)<1&&Math.abs(q.y)<1){
    const {width:w,height:h}=g.canvas,x=(q.x+1)*w/2,y=(1-q.y)*h/2

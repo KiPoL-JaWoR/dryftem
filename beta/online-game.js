@@ -5,7 +5,7 @@ import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=d3e925846e'
-import {online} from './duo.js?v=f078daf08f'
+import {online} from './duo.js?v=bb237077b3'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -124,7 +124,30 @@ for(const button of arrows.querySelectorAll('button')){
   if(activeArrow===button&&steeringPointer===e.pointerId)centerSlider()
  }
 }
+const hudButton=$('#toggleHud')
+let cleanView=false
+function setClean(on){
+ cleanView=on
+ document.body.classList.toggle('cleanView',on)
+ hudButton.setAttribute('aria-label',on?'Pokaż HUD (U)':'Ukryj HUD (U)')
+}
+function placeHud(){
+ if(!document.body.classList.contains('play'))return
+ const middle=innerWidth/2
+ let lift=0
+ for(const el of document.querySelectorAll('#pad button,#steering')){
+  const r=el.getBoundingClientRect()
+  if(r.width&&r.left<middle+45&&r.right>middle-45)lift=Math.max(lift,innerHeight-r.top+7)
+ }
+ hudButton.style.setProperty('--clearPad',lift+'px')
+}
+const padSize=new ResizeObserver(placeHud)
+document.querySelectorAll('#pad,#pad button,#steering').forEach(el=>padSize.observe(el))
+window.addEventListener('resize',()=>requestAnimationFrame(placeHud))
+hudButton.onclick=()=>{setClean(!cleanView);hudButton.blur()}
 function state(m){
+ if(m!==1)setClean(false)
+ else requestAnimationFrame(placeHud)
  if(m===1&&carState.setup?.wear)serviceSound()
  if(m!==1)gamepad.clear()
  if(!m)duo?.leave()
@@ -235,6 +258,11 @@ window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-9]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
+ if(mode===1&&e.code==='KeyU'&&!document.querySelector('dialog[open]')){
+  if(!e.repeat)setClean(!cleanView)
+  return
+ }
+ if(e.target===hudButton&&['Enter','Space'].includes(e.code))return
  if(!e.repeat&&e.code==='KeyV'&&realistic){vectors.checked=!vectors.checked;vectors.onchange()}
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
@@ -743,6 +771,7 @@ function overlay(X,Z,a){
   cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8?1:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
  }else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
+ if(cleanView)return
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
  if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
 }
@@ -771,7 +800,7 @@ function renderCircuit(){
  mapDraw($('#minimap'),(z%lapLength+lapLength)%lapLength,x,angle,lot,short)
  $('#clock').textContent=lot?(carState.off?'POBOCZE':lot[0]<0?'U ZIOMKA':'PLAC DRIFTU'):short?'KRÓTKA PĘTLA':untimed&&shortLaps?'PĘTLE  ·  '+shortLaps:untimed?'DO LINII STARTU':'OKR. '+(1+laps)+'  ·  '+timeText(lapTime)
  $('#pb').textContent=lot?turnSum+' × 360°  ·  '+Math.floor(lotDistance)+' m':short?'POWRÓT NA PROSTĄ':untimed?'POMIAR OD STARTU':lastLap&&lapTime<5?'OSTATNIE  '+timeText(lastLap):boosted||modified(carState.setup)?'TRENING':lapBest?'REKORD  '+timeText(lapBest):'DO METY  '+Math.ceil((laps+1)*lapLength-z)+' m'
-  if(duo.active)duo.paint()
+  if(duo.active)duo.paint(cleanView)
  }
 }
 function updateChunks(){
