@@ -15,6 +15,57 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  const blockers=['edition','summer','workshop','ziomekPhone','gallery','cinema'].map(by)
  const vip=new Audio(),panel=by('vipPanel'),button=by('vipOpen'),status=by('vipStatus'),volume=by('vipVolume')
  let vipOn=false,vipBus
+ const list=by('vipSong')
+ const titles=`0:00 Bedboysem
+2:42 Gra
+4:42 Głos z piwnicy
+6:08 Kminię
+8:36 Hator
+11:19 Jestem
+12:58 Podaj wiarę losu
+16:38 Wystarczy
+18:25 Wzdycham
+20:27 I wszystko jasne
+22:45 10tki bomb
+24:44 Bedboysem
+27:27 No to tak
+29:55 Maik Jordan
+32:13 Hokus pokus
+34:40 Big Price
+37:20 Męski rap
+40:45 Na wizji
+42:30 Muzyki szafa
+44:27 Rap Ultimate
+47:20 Człowiek czynu
+49:48 Boombox
+51:39 Widzę
+53:13 Nie z przypadku
+54:27 Nr 1
+56:17 Za wszystkie czyny
+58:16 Krokodyl Dundee
+59:26 To co chcę
+1:01:59 Beng
+1:06:00 Wanted
+1:08:39 Na wizji
+1:09:42 137 sekund
+1:11:49 Jak chcesz wiedzieć
+1:15:18 Bosnie
+1:17:26 Nie za chajs
+1:18:41 A ja
+1:19:41 Mówię to tak`.split('\n')
+ // Absolute seconds, part number and MP3 frame boundary for this version of the mix.
+ const cuts=[[0,0,0],[162,0,3887647],[282,0,6767804],[368,1,1751667],[516,1,5303902],[679,2,2135353],[778,2,4511451],[998,3,2711511],[1105,3,5279452],[1227,4,1127863],[1365,4,4439353],[1484,5,215666],[1647,5,4127764],[1795,6,599354],[1933,6,3911471],[2080,7,359863],[2240,7,4199863],[2445,8,2039432],[2550,8,4559726],[2667,9,287765],[2840,9,4439353],[2988,10,911569],[3099,10,3575432],[3193,10,5831785],[3267,11,527256],[3377,11,3167295],[3496,11,6023628],[3566,12,623177],[3719,12,4295157],[3960,13,2999275],[4119,13,6815452],[4182,14,1247608],[4309,14,4295157],[4518,15,2231276],[4646,15,5303276],[4721,16,23197],[4781,16,1463275]]
+ const stamp=t=>(t>=3600?Math.floor(t/3600)+':':'')+String(Math.floor(t/60)%60).padStart(t>=3600?2:1,'0')+':'+String(t%60).padStart(2,'0')
+ let current=0,base=0,skip=0,request
+ list.add(new Option('Lista utworów · '+titles.length,''))
+ titles.forEach((name,i)=>list.add(new Option(name,String(i))))
+ list.onchange=()=>{if(list.value!=='')choose(+list.value)}
+ by('vipPrev').onclick=()=>choose((current+titles.length-1)%titles.length)
+ by('vipNext').onclick=()=>choose((current+1)%titles.length)
+ function choose(i){
+  current=i
+  vip.pause();release();begin(i);startVip()
+ }
  function vipGain(){
   const v=volume.value/100*(duck?.12:1)
   if(vipBus)vipBus.gain.setTargetAtTime(v,ctx.currentTime,.04)
@@ -23,7 +74,8 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  function vipStatus(message){
   button.setAttribute('aria-pressed',String(vipOn))
   by('vipPlay').textContent=vipOn?'Wyłącz VIP':'▶ Włącz Radio VIP'
-  status.textContent=message||(vipOn?'VIP · ':'')+(vipOn?'Syberia · Workout Mix':'')
+  list.value=vipOn?String(current):''
+  status.textContent=message||(vipOn?'VIP · '+titles[current]:'')
  }
  function vipStop(){
   vipOn=false;vip.pause();vipStatus()
@@ -49,11 +101,14 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  const count=17,partSeconds=295
  let media,buffer,busy=false,index=0,fallback=false,objectURL,failed=false
  function release(){
+  request?.abort();vip.onloadedmetadata=null
   if(objectURL)URL.revokeObjectURL(objectURL)
   objectURL=null;media=buffer=null;busy=false
  }
- function nativePart(i){
+ function nativePart(i,offset=0){
   release();fallback=true;index=i
+  base=i*partSeconds
+  if(offset)vip.onloadedmetadata=()=>{vip.onloadedmetadata=null;vip.currentTime=offset}
   vip.src=urlFor(i)
  }
  async function pump(){
@@ -65,45 +120,54 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   const owner=media
   busy=true
   try{
-   const r=await fetch(urlFor(index))
+   request=new AbortController()
+   const r=await fetch(urlFor(index),{signal:request.signal,headers:skip?{Range:'bytes='+skip+'-'}:{}})
    if(!r.ok)throw Error('VIP')
    const data=await r.arrayBuffer()
    if(media!==owner)return
-   buffer.appendBuffer(data);index++
+   buffer.appendBuffer(skip&&r.status===200?data.slice(skip):data);skip=0;index++
   }catch{
    if(media===owner){failed=true;vipFail()}
   }finally{if(media===owner)busy=false}
  }
- function begin(){
-  failed=false
-  if(!window.MediaSource?.isTypeSupported('audio/mpeg')){nativePart(0);return}
+ function begin(i=0){
+  failed=fallback=false
+  ;[base,index,skip]=cuts[i]
+  const nativeStart=()=>nativePart(index,base-index*partSeconds)
+  if(!window.MediaSource?.isTypeSupported('audio/mpeg')){nativeStart();return}
   const owner=media=new MediaSource()
   owner.addEventListener('sourceopen',()=>{
    if(media!==owner||buffer)return
    try{
     buffer=owner.addSourceBuffer('audio/mpeg')
     buffer.onupdateend=pump
-    buffer.onerror=()=>{failed=true;vipFail()}
+    buffer.onerror=()=>{if(media===owner){failed=true;vipFail()}}
     pump()
-   }catch{nativePart(0);vipSync()}
+   }catch{nativeStart();vipSync()}
   },{once:true})
   vip.src=objectURL=URL.createObjectURL(owner)
  }
  vip.ontimeupdate=()=>{
   pump()
-  const t=Math.floor(vip.currentTime+(fallback?index*partSeconds:0))
-  if(vipOn)status.textContent='VIP · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' / 82:00'
+  if(!vipOn||vip.readyState<1||vip.seeking||vip.onloadedmetadata)return
+  const t=Math.floor(base+vip.currentTime)
+  const next=cuts.findIndex(c=>c[0]>t)
+  const at=next<0?cuts.length-1:next-1
+  if(at!==current){current=at;list.value=String(at)}
+  status.textContent=stamp(t)+' / 1:22:00 · '+titles[current].split(' ').slice(1).join(' ')
  }
  vip.onended=()=>{
   if(fallback&&index<count-1){nativePart(index+1);vipSync();return}
-  vipStop();release();vip.removeAttribute('src');vip.load();index=0;sync()
+  vipStop();release();vip.removeAttribute('src');vip.load();index=current=base=skip=0;sync()
  }
 
  vip.onerror=vipFail
  by('vipPlay').onclick=()=>{
   if(vipOn){vipStop();sync();return}
-  if(!vip.src)begin()
-  else if(failed||vip.error){failed=false;nativePart(fallback?index:Math.min(count-1,Math.floor(vip.currentTime/partSeconds)))}
+  if(!vip.src||failed||vip.error){release();begin(current)}
+  startVip();panel.close()
+ }
+ function startVip(){
   connect()
   if(ctx&&!vipBus){
    try{
@@ -111,7 +175,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
     vipBus=ctx.createGain();input.connect(vipBus).connect(ctx.destination);vip.volume=1
    }catch{}
   }
-  vipOn=true;vipStatus();sync();panel.close()
+  vipOn=true;vipStatus();sync()
  }
  vipStatus()
  const allowed=()=>!vipOn&&ready&&enabled&&!document.hidden&&(mode===0||mode===1||by('airPanel').open)&&!blockers.some(p=>p.open)
