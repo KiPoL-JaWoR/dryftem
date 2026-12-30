@@ -89,7 +89,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     beta = c.slip
   const u = v * cos(beta),
     w = -v * sin(beta)
-  c.gas = follow(c.gas, brake ? 0 : Number(throttle), throttle && !brake ? lag * 1.55 : dry && scale>.6 ? 21 : 14, h)
+  c.gas = follow(c.gas, brake ? 0 : Number(throttle), throttle && !brake ? lag * 1.55 : dry && scale>.6 ? 17.5 : 14, h)
   c.brake = follow(c.brake, Number(brake), 15, h)
   c.hydroPulse = hand && !c.lock && c.setup?.hydro ? .17 : max(0,(c.hydroPulse||0)-h)
   c.lock = hand ? 1 : 0
@@ -101,10 +101,10 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   // Fade out on low-grip surfaces, where the surface already limits breakaway.
   const compound = clip(0.82 + 0.26 * (hp / m - 0.24), 0.82, 0.92)
   const road=dry?clip((scale-.60)/.15,0,1):0
-  const coast=road*(1-c.gas)*(1-c.lock)*(1-c.brake)
+  const coast=.5*road*(1-c.gas)*(1-c.lock)*(1-c.brake)
   const sliding=coast*clip((abs(beta)-.025)*9,0,1)
-  const asphalt=s=>dry?s*(1+clip((s-.60)/.15,0,1)*(.15+.2*(1-s))):s
-  const rearGrip = grip * (1+.19*coast+.08*road*c.gas) * (1 - (1 - compound) * (1-coast) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
+  const asphalt=s=>dry?s*(1+clip((s-.60)/.15,0,1)*(.075+.1*(1-s))):s
+  const rearGrip = grip * (1+.19*coast+.04*road*c.gas) * (1 - (1 - compound) * (1-coast) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
   const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * asphalt(scale) * rearGrip * radius
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
