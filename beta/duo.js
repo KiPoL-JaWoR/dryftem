@@ -6,6 +6,17 @@ import {effects} from './effects.js'
 import {Vector3} from './three.js'
 const endpoint='https://dryftem-duo.captivatingbug32.chatgpt.site/duo'
 const by=id=>document.getElementById(id)
+function appearance(s){
+ return [s.paint,s.rim,s.sticker,s.height,s.rhd,s.pipe]
+}
+function applyAppearance(target,look){
+ if(!Array.isArray(look)||look.length!==6)return
+ const [paint,rim,sticker,height,rhd,pipe]=look
+ const color=v=>typeof v==='string'&&(!v||/^#[0-9a-f]{6}$/i.test(v))
+ if(!color(paint)||!color(rim)||!['','#DRYFTEM','ASPAL','BOKIEM!','CCG'].includes(sticker))return
+ if(!Number.isFinite(height)||height<-5||height>2||typeof rhd!=='boolean'||typeof pipe!=='boolean')return
+ Object.assign(target,{paint,rim,sticker,height,rhd,pipe})
+}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export function bonus(a,b,d){
  if(!a[6]||!b[6]||a[12]||b[12]||d>10||d<1.6||Math.abs(wrap(a[2]-b[2]))>.85)return 0
@@ -108,9 +119,10 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
     ch.onmessage=e=>{
      if(room!==r||pc!==r.pc||!remote||typeof e.data!=='string'||e.data.length>700)return
      try{
-      const [seq,p,engine]=JSON.parse(e.data)
+      const [seq,p,engine,look]=JSON.parse(e.data)
       if(!Number.isSafeInteger(seq)||seq<=r.received||!Array.isArray(p)||p.length!==13||!p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return
       if(Array.isArray(engine)&&engine.length===3&&engine.every(Number.isFinite))r.remoteEngine=engine
+      applyAppearance(remote,look)
       r.received=seq;other=p;lastUpdate=r.direct=performance.now();r.delay=.03
      }catch{}
     }
@@ -144,7 +156,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   const now=performance.now()
   if(now-(r.sent||0)<45)return
   r.sent=now
-  try{r.channel.send(JSON.stringify([++r.seq,latest,r.engine]))}catch{}
+  try{r.channel.send(JSON.stringify([++r.seq,latest,r.engine,r.look]))}catch{}
  }
  function leave(){
   if(!room)return
@@ -169,7 +181,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
    if(id!==epoch||!menu.open){request({...next,action:'leave'}).catch(()=>{});return}
    menu.close()
    cb.join()
-   start(guest,()=>{room=next})
+   start(guest,()=>{room=next;next.look=appearance(s)})
    lastOK=performance.now()
    next.timer=setTimeout(()=>sync(next),70)
   }catch(e){
@@ -186,6 +198,8 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   const sent=performance.now()
   try{
    if(latest&&!document.hidden){
+    // Keep a paused player visible on the direct channel as well as the room server.
+    if(latest[12])sendPose(r)
     const data=await request({action:'sync',dual:true,guest:r.guest,key:r.key,code:r.code,pose:latest,signal:r.signal,engine:r.engine,radio:cb.radio})
     if(room!==r)return
     lastOK=performance.now()
@@ -286,5 +300,23 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   if(!room||!shown||!other||other[12]||other[10]<2||performance.now()-lastUpdate>450)return null
   const speed=other[3]*(other[9]?-1:1),a=other[2]-other[5]
   return {x:pose[0],z:pose[2],yaw:pose[3],vx:Math.sin(a)*speed,vz:-Math.cos(a)*speed,pulse:(Math.floor(other[10]/2)-1)>>8}
- },padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},leave,update,paint,resume(){if(room)cb.resume(room.allow)},pause(){cb.pause();if(latest&&room){latest[12]=1;room.sent=0;sendPose(room)}hide()}}
+ },padTalk(on){if(room)cb.controller(on)},get celebrating(){return cup.celebrating},get active(){return !!room},
+ get code(){return room?.code},
+ leave,update,paint,
+ resume(){
+  if(!room)return
+  room.look=appearance(profile().setup)
+  cb.resume(room.allow)
+ },
+ pause(){
+  cb.pause()
+  if(latest&&room){
+   latest[12]=1
+   latest[6]=0
+   room.sent=0
+   sendPose(room)
+  }
+  hide()
+ }}
 }
+

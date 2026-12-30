@@ -5,7 +5,7 @@ import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=d3e925846e'
-import {online} from './duo.js?v=bb237077b3'
+import {online} from './duo.js?v=duelpit1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -185,7 +185,15 @@ function state(m){
  resetFrames();mode=m;soundState(m);cinema.driving(m===1);keys={};document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'))
  document.body.classList.toggle('play',m===1);$('#go').textContent=m===2?'WRÓĆ NA TRASĘ  ❯❯':'JAZDA  ❯❯'
  $('#info').textContent=m===2?'Pauza  /  '+Math.floor(points)+' pkt  ·  '+(z/1000).toFixed(2)+' km':trackMode?'Żeby kręcić bączki, na małej prędkości trzymaj gaz i skręt.':'Wejdź w zakręt na ręcznym i utrzymaj poślizg.'
- $('#backMenu').hidden=!m;record()
+ const online=!!duo?.active,pausedOnline=online&&m===2
+ document.body.classList.toggle('duelPause',pausedOnline)
+ $('#duelPit').hidden=!pausedOnline
+ if(pausedOnline)$('#duelRoom').textContent='DUAL · POKÓJ '+duo.code+' · Rywal może jechać dalej'
+ const menuButton=$('#backMenu')
+ menuButton.hidden=!m||pausedOnline
+ menuButton.textContent=online?'☰ MENU':'← MENU'
+ menuButton.title=online?'Pauza, tuning i opcje (R)':'Wróć do menu (R)'
+ record()
  if(!m)resetRound()
  $('#pursuit').hidden=m!==1||!chasing()
  $('#challenge').hidden=m!==1||chasing()||race.value==='free'
@@ -221,13 +229,19 @@ for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
  refreshPower();selectRoute(route)
 }
 function openCustoms(){
- if(mode!==0||$('#customs').open)return
+ const inRoom=duo?.active&&mode===2
+ if((mode!==0&&!inRoom)||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record()
 },(dialog,id)=>showroom(dialog,id,graphics))
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
  for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)
+ if(inRoom){
+  pick.disabled=true
+  pick.title='Podczas pojedynku tuning dotyczy aktualnego auta'
+  return
+ }
  pick.onchange=()=>{
   const id=Number(pick.value)
   if(dialog.querySelector('form').dataset.dirty&&!confirm('Zmienić auto i odrzucić niezapisane zmiany?')){
@@ -252,8 +266,19 @@ $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
 $('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
 $('#pause').onclick=()=>state(2)
-$('#backMenu').onclick=()=>{if(mode===1||mode===2)finishRank();record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)}
+function exitToMenu(){
+ if(!duo?.active&&(mode===1||mode===2))finishRank()
+ record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)
+}
+$('#backMenu').onclick=()=>{
+ if(!duo?.active)return exitToMenu()
+ if(mode===1)state(2)
+}
+$('#duelExit').onclick=()=>{if(duo.active&&mode===2)exitToMenu()}
+$('#duelTune').onclick=openCustoms
+$('#duelOptions').onclick=()=>$('#optionsBtn').click()
 window.onkeydown=e=>{
+ if(e.target.closest?.('#duelPit')&&['Space','Enter'].includes(e.code))return
  if($('#campaign').open||e.target.id==='rescue')return
  if($('#vipPanel').open)return
  if($('#pitStop').open||$('#tow').open)return
@@ -290,6 +315,11 @@ window.onkeydown=e=>{
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
  if(!e.repeat&&e.code==='KeyJ'&&!renderer.cpu&&mode===1){$('#compare').click();return}
+ if(!e.repeat&&e.code==='KeyT'&&duo.active&&!document.querySelector('dialog[open]')){
+  if(mode===1)state(2)
+  if(mode===2)openCustoms()
+  return
+ }
  if(!e.repeat&&e.code==='KeyG'){$('#optionsBtn').click();return}
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Enter'].includes(e.code))e.preventDefault()
  if(!e.repeat){
@@ -492,7 +522,8 @@ selectCar(activeCar,false);refreshPower()
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
 panel.onclose=()=>{
- if(!resume)return
+ if(!resume||mode!==2)return
+ resume=false
  const introPanel=$('#summer')
  if(introPanel.open)introPanel.addEventListener('close',()=>state(1),{once:true})
  else state(1)
@@ -1092,7 +1123,10 @@ function drawTake(ctx,p,place,frames,i){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pit.active)last=performance.now()})
 const crash=makeCrash(scene,renderer.cpu,(...args)=>gamepad.buzz(...args))
 const rescue=tow(()=>{
- $('#backMenu').click();last=performance.now();openCustoms()
+ if(duo.active){
+  straighten(true);crash.reset();state(2)
+ }else exitToMenu()
+ last=performance.now();openCustoms()
 })
 function stopWreck(){
  capturePose();render()
@@ -1158,8 +1192,14 @@ duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest
  x=guest?1.8:-1.8
  z=guest?0:4
  connect()
+ const [X,,Z,yaw]=lane(z,x)
+ duo.update([X,Z,yaw,0,0,0,0,0,0,0,0,0,0],0,0,[0,0,0])
  state(1)
-},()=>$('#backMenu').click(),!!renderer.cpu,cbDuck,nearbyCar,cupVoice)
+},()=>{
+ resume=false
+ for(const d of [panel,$('#customs')])if(d.open)d.close()
+ exitToMenu()
+},!!renderer.cpu,cbDuck,nearbyCar,cupVoice)
 window.addEventListener('pagehide',()=>duo.leave())
 workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
 function software(){
@@ -1309,4 +1349,5 @@ function drawFallbackCar(ctx,car,cam=camera,width=W,height=H,police=false,previe
  ctx.fillStyle=ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();ctx.fill();ctx.stroke()
  }
 }
+
 
