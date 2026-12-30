@@ -60,7 +60,7 @@ function transmission(c, h, u, hp, open, hand) {
 }
 
 // Combined slip: both components draw from one load-sensitive friction budget.
-function contact(t, vx, vy, load, mu, drive, brake, locked, h) {
+function contact(t, vx, vy, load, mu, drive, brake, locked, h, traction, sideGrip) {
   if (locked) t.omega = 0
   const denom = max(4, abs(vx))
   t.kappa = (radius * t.omega - vx) / denom
@@ -73,8 +73,8 @@ function contact(t, vx, vy, load, mu, drive, brake, locked, h) {
   // Peak at n=1, falling smoothly toward 79% in deep sliding.
   const curve = n < 1 ? 2 / (1 + n * n) : (0.79 + 0.21 * exp(-0.55 * (n - 1) ** 2)) / n
   const force = mu * load * clip(1.09 - (0.09 * load) / 3300, 0.82, 1.08) * curve
-  t.fx = sx * force
-  t.fy = sy * force
+  t.fx = sx * force * traction
+  t.fy = sy * force * sideGrip
   const free = t.omega + (h * (drive - radius * t.fx)) / J
   t.omega = locked ? 0 : sign(free) * max(0, abs(free) - (brake * h) / J)
 }
@@ -105,7 +105,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   const sliding=coast*clip((abs(beta)-.025)*9,0,1)
   const asphalt=s=>dry?s*(1+clip((s-.60)/.15,0,1)*(.075+.1*(1-s))):s
   const rearGrip = grip * (1+.19*coast+.04*road*c.gas) * (1 - (1 - compound) * (1-coast) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
-  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * asphalt(scale) * rearGrip * radius
+  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * asphalt(scale) * rearGrip * radius * (tune.traction ?? 1)
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
@@ -163,7 +163,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       // Partial pulls apply brake torque. Only full travel forces an instant lock.
       c.brake * (frontWheel ? 2050 : 1280) + (frontWheel ? 0 : pressure * 1450),
       pressure >= 1 && !frontWheel,
-      h,
+      h, frontWheel ? 1 : (tune.traction ?? 1), frontWheel ? 1 : (tune.sideGrip ?? 1),
     )
     if (frontWheel) t.fy *= frontLateralGrip(c.setup)*(1-.16*coast)
     const fx = t.fx * cs - t.fy * sn,

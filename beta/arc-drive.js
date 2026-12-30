@@ -1,6 +1,6 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=hb1'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=tyre1'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -92,19 +92,22 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  // Rear contact patch relaxation. Keep response fast near standstill.
  const rearAngle=-atan2(side-b*r,longitudinal)
  const slipR=c.rearAngle=mix(c.rearAngle??rearAngle,rearAngle,Math.max(32,v/.32),h)
- const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
+ // Recover longitudinal force lost to wheelspin, bounded by the same engine power.
+ const pull=1+((tune.traction??1)-1)*.68*limit(abs(beta)*4,0,1)
+ const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*pull*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
  const fxF=-.92*c.brake*front
  // Approximate the automatic gear from road speed in the single-track model.
  const ratio= v<14?12.1:v<23?8.35:v<34?6.03:4.63
  const drag=clutch?0:coast*min(1,v/5)*(12+.033*v*ratio/.326)*ratio*.91/.326
- const fxR=limit(drive-drag-.7*c.brake*rear-c.lock*rear,-rear,.94*rear)
+ const longitudinalLimit=rear*(tune.traction??1)
+ const fxR=limit(drive-drag-.7*c.brake*rear-c.lock*longitudinalLimit,-longitudinalLimit,.94*longitudinalLimit)
  // Combined braking/traction leaves only part of each tyre's grip for cornering.
  const capacity=(f,x)=>Math.sqrt(max(0,f*f-x*x))
  const tire=(alpha,f,stiff)=>f*tanh(stiff*alpha)*(1-.13*limit((abs(alpha)-.14)*2,0,1))
  const fyF=(1-.06*(c.frontBump||0))*(frontLateralGrip(s)*(1-.16*coast))*tire(slipF,capacity(front,fxF),12)*min(1,v/2)
  // Sustained wheelspin reduces rear side grip, especially on heavy cars.
  const spinning=assist&&strength&&!clutch?strength*c.gas*limit((abs(beta)-.045)*9,0,1)*limit((v-5)/4,0,1):0
- const fyR=(1-.06*(c.rearBump||0))*(1-spinning*(.22+.16*limit((5.5-tune.thrust/mass)/1.3,0,1)))*tire(slipR,capacity(rear,fxR),16-s.diffLock*.05)*(1-.93*c.lock)*(1-.12*(s.diffLock-40)/60*c.gas*min(1,abs(beta)*4))*(1-.55*kick)
+ const fyR=(1-.06*(c.rearBump||0))*(1-spinning*(.22+.16*limit((5.5-tune.thrust/mass)/1.3,0,1)))*tire(slipR,capacity(rear,fxR/(tune.traction??1))*(tune.sideGrip??1),16-s.diffLock*.05)*(1-.93*c.lock)*(1-.12*(s.diffLock-40)/60*c.gas*min(1,abs(beta)*4))*(1-.55*kick)
  const fx=fxF*cos(steer)-fyF*sin(steer)+fxR
  const frontSide=fyF*cos(steer)+fxF*sin(steer)
  const fy=frontSide+fyR
@@ -145,7 +148,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
    c.arc-=sign(c.arc)*2*Math.PI
   }
  }else c.arc=c.turns=0
- c.spin=mix(c.spin,kick+max(0,drive/rear-.85)+abs(beta)*c.gas+grip*.6,8,h)
+ c.spin=mix(c.spin,kick+max(0,drive/longitudinalLimit-.85)+abs(beta)*c.gas+grip*.6,8,h)
  updateWheels(c,h,L,a)
 }
 function updateWheels(c,h,L,a){

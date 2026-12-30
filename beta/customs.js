@@ -1,14 +1,22 @@
 import {condition,repair,summary} from './impact.js'
-const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
+// Rear longitudinal and lateral limits, relative to the stock tyre.
+const tyres=new Map([
+ ['',{name:'Seria',traction:1,side:1}],
+ ['river',{name:'Z rzeki',traction:.75,side:.83}],
+ ['fresh',{name:'Prawie nowe',traction:1.16,side:1.07}],
+ ['pro',{name:'Gałgany nalewatory pro',traction:1.36,side:1.14}]
+])
+const stock={rearTyre:'',turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
  frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
-const parts=['frontBar','steerDeg','diffLock','camber','rearCamber','counter','turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
+const parts=['rearTyre','frontBar','steerDeg','diffLock','camber','rearCamber','counter','turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
 const cache=new Map()
 const ranges={frontGrip:[80,150],spring:[-2,2],pressure:[1.5,4.5],height:[-5,2],frontBar:[1.5,3.5],steerDeg:[35,70],diffLock:[0,100],camber:[0,10],rearCamber:[0,10],counter:[0,100],handPower:[10,100]}
 function decode(data){
  const s={...stock}
  for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
  for(const [k,[min,max]] of Object.entries(ranges))if(!(s[k]>=min&&s[k]<=max))s[k]=stock[k]
+ if(!tyres.has(s.rearTyre))s.rearTyre=stock.rearTyre
  if(data?.steerDeg==null&&s.angle)s.steerDeg=53
  if(data?.diffLock==null&&s.lsd)s.diffLock=80
  s.angle=s.steerDeg>40;s.lsd=s.diffLock>=60
@@ -64,9 +72,10 @@ export function repaired(c){
 export function dynamics(c,s,base,build){
  if(!chassisTuned(s)&&!s.wear)return [base,build]
  const {mass}=spec(s,base,build)
+ const tyre=tyres.get(s.rearTyre)||tyres.get("")
  const power=(s.v8?1.26:1)*(s.turbo?1+.32*c.boost:1)*(c.water>115?.69:1)
  const grip=(1-(s.pressure-2.2)*.105-s.spring*.018)*(c.wear===1?.43:1-(c.wear||0)*.13-Math.max(0,(c.temp||0)-105)*.0015)
- return [{...base,mass,inertia:base.inertia*mass/base.mass*(1-s.spring*.037),grip:base.grip*grip*(1-.0017*(s.rearCamber||0)**2),
+ return [{...base,mass,traction:tyre.traction,sideGrip:tyre.side,inertia:base.inertia*mass/base.mass*(1-s.spring*.037),grip:base.grip*grip*(1-.0017*(s.rearCamber||0)**2),
   rack:base.rack*(1+(s.steerDeg-40)*.014),response:base.response*(s.v8?1.28:1),hp:base.hp*power,
   thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(1+(s.diffLock-40)*.0025)},
   {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
@@ -113,6 +122,9 @@ export function install(dialog,id,name,base,build,apply,preview){
  <div class="ccSlots"><select aria-label="Zestaw dla tego auta" id="ccSlot"><option value="1">Zestaw 1</option><option value="2">Zestaw 2</option><option value="3">Zestaw 3</option></select><button type="button" id="ccLoad">Wczytaj</button><button type="button" id="ccSave">Zapisz</button></div>
  <small id="ccInfo" role="status"></small>
  <section>
+ <label style="grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px">Opony tylne
+ <select name="rearTyre" style="width:100%;min-width:0;padding:8px;font-size:14px">${Array.from(tyres,([key,t])=>`<option value="${key}">${t.name}</option>`).join('')}</select>
+ <small id="rearTyreInfo" style="color:#76ffdc;line-height:1.4;white-space:normal"></small></label>
  ${slider('handPower','Siła ręcznego',10,100,5,'%')}
  ${slider('counter','Siła kontry',0,100,1,'%')}
  ${slider('steerDeg','Kąt skrętu',35,70,1,'°')}
@@ -155,6 +167,8 @@ export function install(dialog,id,name,base,build,apply,preview){
  }
  function describe(shown){
   const stats=spec(shown,base,build)
+  const tyre=tyres.get(shown.rearTyre)||tyres.get('')
+  f.querySelector('#rearTyreInfo').textContent=tyre.name+' · Trakcja '+Math.round(100*tyre.traction)+'% · Przyczepność boczna '+Math.round(100*tyre.side)+'%'
   f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg · Przód '+shown.frontGrip+'%'
   f.querySelector('p').textContent=modified(shown)?'TOP 100 · tuning · poza rekordami serii':'Ustawienia seryjne · TOP 100'
  }

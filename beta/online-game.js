@@ -257,7 +257,7 @@ function finishRank(){
  const s=settings(activeCar)
  const stats=spec(s,tunes[activeCar],(realistic?builds:tunes)[activeCar])
  endRun(boosted||(race.value==="drift"&&!pass.done)?0:points,{car:activeCar,...stats,assist,
-  frontGrip:s.frontGrip,spring:s.spring,pressure:s.pressure,height:s.height,frontBar:s.frontBar,steerDeg:s.steerDeg,diffLock:s.diffLock,camber:s.camber,rearCamber:s.rearCamber,counter:s.counter,handPower:s.handPower,wear:s.wear,turbo:s.turbo,v8:s.v8,hydro:s.hydro,light:s.light,pipe:s.pipe,rhd:s.rhd,lsd:s.lsd,angle:s.angle})
+  frontGrip:s.frontGrip,spring:s.spring,pressure:s.pressure,rearTyre:s.rearTyre,height:s.height,frontBar:s.frontBar,steerDeg:s.steerDeg,diffLock:s.diffLock,camber:s.camber,rearCamber:s.rearCamber,counter:s.counter,handPower:s.handPower,wear:s.wear,turbo:s.turbo,v8:s.v8,hydro:s.hydro,light:s.light,pipe:s.pipe,rhd:s.rhd,lsd:s.lsd,angle:s.angle})
 }
 function state(m){
  if(m!==1)judge.breakRun()
