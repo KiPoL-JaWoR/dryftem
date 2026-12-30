@@ -14,9 +14,9 @@ export function wheelView(car,pro){
  const moving=ramp(car.speed,3,6)
  const sideways=Math.max(crossing,ramp(slip,.045,.155))
  const donut=ramp(slip,.35,.64)*ramp(car.speed,1.5,3)
- const weight=Math.max(moving*sideways,donut)*(1-ramp(slip,1.63,2.25))
+ const weight=Math.max(moving*sideways,donut)*(1-ramp(slip,1.63,2.25))*((car.setup?.counter??100)/100)
  if(!weight)return car
- const lock=car.setup?.angle?(pro?1:.92):(pro?.84:.69)
+ const lock=(car.setup?.steerDeg??40)*Math.PI/180
  const target=Math.max(-lock,Math.min(lock,-car.slip))
  let view=views.get(car)
  if(!view){

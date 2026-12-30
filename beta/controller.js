@@ -1,4 +1,4 @@
-const defs={gas:['Gaz',7],brake:['Hamulec / wsteczny',6],hand:['Ręczny',1],clutch:['Sprzęgło · Pro',4],view:['Kamera',3],power:['Supermoc',0],reset:['Wyprostuj auto',2],talk:['CB · przytrzymaj',5],lights:['Światła',12],pause:['Pauza / wznów',9]}
+const defs={gas:['Gaz',7],brake:['Hamulec / wsteczny',6],hand:['Ręczny',1],clutch:['Sprzęgło',4],view:['Kamera',3],power:['Supermoc',0],reset:['Wyprostuj auto',2],talk:['CB · przytrzymaj',5],lights:['Światła',12],pause:['Pauza / wznów',9]}
 const names=['✕ / A','○ / B','□ / X','△ / Y','L1 / LB','R1 / RB','L2 / LT','R2 / RT','Share / View','Options / Menu','L3 / LS','R3 / RS','↑','↓','←','→']
 const defaults={dead:12,gain:100,curve:135,assist:100,buzz:70,hide:true,on:true}
 const ranges={dead:['Martwa strefa',0,40],gain:['Czułość skrętu',50,160],curve:['Krzywa skrętu',70,220],assist:['Siła automatycznej kontry',0,100],buzz:['Wibracje',0,100]}

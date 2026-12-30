@@ -1,17 +1,23 @@
 const stock={turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
- frontGrip:120,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
+ frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
-const parts=['turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
+const parts=['frontBar','steerDeg','diffLock','camber','rearCamber','counter','turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
 const cache=new Map()
+const ranges={frontGrip:[80,150],spring:[-2,2],pressure:[1.5,4.5],height:[-5,2],frontBar:[1.5,3.5],steerDeg:[35,70],diffLock:[0,100],camber:[0,10],rearCamber:[0,10],counter:[0,100]}
+function decode(data){
+ const s={...stock}
+ for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
+ for(const [k,[min,max]] of Object.entries(ranges))if(!(s[k]>=min&&s[k]<=max))s[k]=stock[k]
+ if(data?.steerDeg==null&&s.angle)s.steerDeg=53
+ if(data?.diffLock==null&&s.lsd)s.diffLock=80
+ s.angle=s.steerDeg>40;s.lsd=s.diffLock>=60
+ return s
+}
 export function settings(id){
  if(!cache.has(id)){
-  const s={...stock}
-  try{
-   const data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))
-   for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
-  }catch{}
-  for(const [k,min,max] of [['frontGrip',80,150],['spring',-2,2],['pressure',1.6,3],['height',-5,2]])
-   if(!(s[k]>=min&&s[k]<=max))s[k]=stock[k]
+  let data
+  try{data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))}catch{}
+  const s=decode(data)
   cache.set(id,s)
  }
  return cache.get(id)
@@ -58,9 +64,9 @@ export function dynamics(c,s,base,build){
  const {mass}=spec(s,base,build)
  const power=(s.v8?1.26:1)*(s.turbo?1+.32*c.boost:1)*(c.water>115?.69:1)
  const grip=(1-(s.pressure-2.2)*.105-s.spring*.018)*(c.wear===1?.43:1-(c.wear||0)*.13-Math.max(0,(c.temp||0)-105)*.0015)
- return [{...base,mass,inertia:base.inertia*mass/base.mass*(1-s.spring*.037),grip:base.grip*grip,
-  rack:base.rack*(s.angle?1.23:1),response:base.response*(s.v8?1.28:1),hp:base.hp*power,
-  thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(s.lsd?1.1:1)},
+ return [{...base,mass,inertia:base.inertia*mass/base.mass*(1-s.spring*.037),grip:base.grip*grip*(1-.0017*(s.rearCamber||0)**2),
+  rack:base.rack*(1+(s.steerDeg-40)*.014),response:base.response*(s.v8?1.28:1),hp:base.hp*power,
+  thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(1+(s.diffLock-40)*.0025)},
   {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
 }
 export function install(dialog,id,name,base,build,apply,preview){
@@ -82,7 +88,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  <div class="ccCaption"></div>
  </div>
  <div class="ccOptions"><h2>${name}</h2><strong></strong><p></p>
- <nav>${['Wygląd','Mechanika','Kabina','Efekty'].map((title,i)=>`<button type="button" data-panel="${i}">${title}</button>`).join('')}</nav>
+ <nav>${['Wygląd','Mechanika','Kabina','Efekty','Tuning'].map((title,i)=>`<button type="button" data-panel="${i}">${title}</button>`).join('')}</nav>
  <div class="ccScroll">
  <div data-page="0">
  <div class="swatches" aria-label="Kolory nadwozia"></div><section>
@@ -92,13 +98,28 @@ export function install(dialog,id,name,base,build,apply,preview){
  ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
  </div>
  <div data-page="1"><section>
+ <button type="button" id="ccTune">Tuning zaawansowany · zapisz zestaw ›</button>
  ${slider('frontGrip','Przyczepność przodu',80,150,1,'%')}
  <div role="group" aria-label="Ustawienia przyczepności przodu" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px">
  ${[[100,'Standard'],[110,'Sport'],[120,'Drift'],[130,'Pro Drift']].map(([value,label])=>`<button type="button" data-grip="${value}" style="padding:3px 0;height:auto;min-height:44px;font-size:12px">${label}<br>${value}%</button>`).join('')}
  </div>
  ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
- ${slider('pressure','Tył · ciśnienie',1.6,3,.1,'bar')}${slider('spring','Sztywność tyłu',-2,2,1,'')}${slider('height','Wysokość',-5,2,1,'cm')}
+ ${slider('height','Wysokość',-5,2,1,'cm')}
  </section></div>
+ <div data-page="4">
+ <div class="ccSlots"><select aria-label="Zestaw dla tego auta" id="ccSlot"><option value="1">Zestaw 1</option><option value="2">Zestaw 2</option><option value="3">Zestaw 3</option></select><button type="button" id="ccLoad">Wczytaj</button><button type="button" id="ccSave">Zapisz</button></div>
+ <small id="ccInfo" role="status"></small>
+ <section>
+ ${slider('counter','Siła kontry',0,100,1,'%')}
+ ${slider('steerDeg','Kąt skrętu',35,70,1,'°')}
+ ${slider('diffLock','Blokada dyfra',0,100,1,'%')}
+ ${slider('frontBar','Ciśnienie przodu',1.5,3.5,.1,'bar')}
+ ${slider('pressure','Ciśnienie tyłu',1.5,4.5,.1,'bar')}
+ ${slider('camber','Negatyw przodu',0,10,.5,'°')}
+ ${slider('rearCamber','Negatyw tyłu',0,10,.5,'°')}
+ ${slider('spring','Zawieszenie',0,100,1,'%')}
+ </section><small>Kontra działa z włączoną asystą. Na padzie siła zależy też od ustawień kontrolera. Aby kopnąć sprzęgło, przytrzymaj gaz, wciśnij sprzęgło i puść je po chwili.</small>
+ </div>
  <div data-page="2"><h3>Kabina · <span id="ccSide"></span></h3><section>
  ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
  <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
@@ -126,6 +147,7 @@ export function install(dialog,id,name,base,build,apply,preview){
   f.querySelector('p').textContent=modified(shown)?'Trening · poza TOP 20 i rekordami serii':'Ustawienia seryjne · TOP 20'
  }
  function compareMode(on){
+  f.querySelector('#ccSave').disabled=on
   compare.setAttribute('aria-pressed',String(on))
   compare.textContent=on?'Zapisane · wróć do projektu':'Porównaj'
   describe(on?settings(id):s)
@@ -135,11 +157,34 @@ export function install(dialog,id,name,base,build,apply,preview){
  compare.onclick=()=>compareMode(compare.getAttribute('aria-pressed')!=='true')
  const pages=f.querySelectorAll('[data-page]'),tabs=f.querySelectorAll('[data-panel]')
  function page(n){
-  pages.forEach((el,i)=>el.hidden=i!==n)
+  pages.forEach(el=>el.hidden=Number(el.dataset.page)!==n)
   tabs.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)))
   f.querySelector('.ccScroll').scrollTop=0
  }
  tabs.forEach((el,i)=>el.onclick=()=>page(i))
+ f.querySelector('#ccTune').onclick=()=>page(4)
+ const slot=f.querySelector('#ccSlot'),info=f.querySelector('#ccInfo'),load=f.querySelector('#ccLoad')
+ const slotKey=()=>'dryftem_tune_'+id+'_'+slot.value
+ function refresh(){
+  try{load.disabled=!localStorage.getItem(slotKey())}catch{load.disabled=true}
+  info.textContent=load.disabled?'Wolne miejsce · zapis obejmuje całe auto.':'Zajęte miejsce · Zapisz zastąpi ten zestaw.'
+ }
+ slot.onchange=refresh
+ refresh()
+ f.querySelector('#ccSave').onclick=()=>{
+  try{
+   localStorage.setItem(slotKey(),JSON.stringify(s));refresh()
+   info.textContent='Zapisano na tym urządzeniu. Wybierz Zamontuj, aby jechać.'
+  }catch{info.textContent='Brak miejsca na zapis.'}
+ }
+ load.onclick=()=>{
+  try{
+   const data=JSON.parse(localStorage.getItem(slotKey()))
+   if(!data)throw Error()
+   Object.assign(s,decode(data));f.dataset.dirty='1';fill()
+   info.textContent='Wczytano zestaw. Zatwierdź przyciskiem Zamontuj.'
+  }catch{info.textContent='Nie można odczytać zestawu.'}
+ }
  page(1)
  const presets=f.querySelectorAll('[data-grip]')
  for(const b of presets)b.onclick=()=>{
@@ -149,6 +194,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  }
  function update(field){
   if(field!=='reset')f.dataset.dirty='1'
+  f.querySelector('#ccSave').disabled=false
   compare.setAttribute('aria-pressed','false')
   compare.textContent='Porównaj'
   f.querySelector('[type=submit]').disabled=false
@@ -157,13 +203,19 @@ export function install(dialog,id,name,base,build,apply,preview){
   f.querySelector('#ccSide').textContent=s.rhd?'prawa strona':'lewa strona'
   describe(s)
   for(const b of presets)b.setAttribute('aria-pressed',String(Number(b.dataset.grip)===s.frontGrip))
-  for(const k of ['frontGrip','pressure','spring','height'])f.querySelector('#out'+k).textContent=k==='pressure'?s[k].toFixed(1):s[k]
+  for(const k in ranges)f.querySelector('#out'+k).textContent=k==='spring'?Math.round(50+25*s[k]):k==='pressure'||k==='frontBar'?s[k].toFixed(1):s[k]
  }
  function fill(){
-  for(const k in s){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=s[k];else el.value=s[k]}
+  for(const k in s){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=s[k];else el.value=k==='spring'?50+25*s[k]:s[k]}
   update("reset")
  }
- f.oninput=({target:e})=>{if(!e.name)return;s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;update(e.name)}
+ f.oninput=({target:e})=>{if(!e.name)return;s[e.name]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value
+  if(e.name==='spring')s.spring=(+e.value-50)/25
+  if(e.name==='angle')f.elements.steerDeg.value=s.steerDeg=s.angle?53:40
+  if(e.name==='steerDeg')f.elements.angle.checked=s.angle=s.steerDeg>40
+  if(e.name==='lsd')f.elements.diffLock.value=s.diffLock=s.lsd?80:40
+  if(e.name==='diffLock')f.elements.lsd.checked=s.lsd=s.diffLock>=60
+  update(e.name)}
  f.querySelector('#ccCancel').onclick=f.querySelector('header button').onclick=()=>dialog.close()
  f.querySelector('#ccReset').onclick=()=>{f.dataset.dirty='1';Object.assign(s,stock);fill();dialog.scrollTop=0}
  f.onsubmit=e=>{

@@ -1,6 +1,6 @@
-import {arcSteer,transfer} from './arc-assist.js?v=4e50392dc5'
+import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=a544215a00'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=7e7551081f'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -53,17 +53,20 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:9,h)
  c.brake=mix(c.brake,braking,12,h)
  c.lock=mix(c.lock,hand?1:0,hand?(s.hydro?65:23):10,h)
+ // Store engine energy only while the driver holds the clutch under power.
+ c.kick=max(0,(c.kick||0)-h)
+ if(clutch){c.wind=min(1,(c.wind||0)+h*throttle*5);c.kick=0}
+ else if(c.wind){if(throttle>.3&&!braking&&!hand)c.kick=.24*c.wind;c.wind=0}
+ const kick=c.kick/.24
  const mu=(dry?1.09:.51)*gripScale
- const loadF=limit(b/L-(.49+s.height/100)*c.ax/(g*L),.30,.73)
+ const loadF=limit(b/L-(.49+s.height/100)*(c.pitchAx??c.ax)/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
- const power=throttle>.65&&!braking&&!hand&&abs(input)>=(c.circle>.4?.72:.88)
- if(power&&sign(input)!==c.driveDir){c.hold=c.arc=c.turns=0;c.driveDir=sign(input)}
- c.hold=power?min(1.5,c.hold+h):0
- const tight=power&&c.hold>.52&&(v<10||(!assist&&abs(beta)>.83)||c.circle>.4)
+ const tight=donut(c,h,input,clutch?0:throttle,braking,hand)
+ if(tight)c.spinSide=c.driveDir
  c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
- const strength=c.padAssist??1
+ const strength=(c.padAssist??1)*(s.counter??100)/100
  const correction=assist?strength*limit((abs(beta)-.035)*5,0,1):0
  const steerRange=.105+.52/(1+(v/10)**2)
  const opposite=beta*input<0
@@ -74,26 +77,32 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  }
  if(assist)wheel+=strength*(arcSteer(c,wheel,input,a,false)-wheel)
  wheel+=(input*.57-wheel)*c.circle
- c.steering=mix(c.steering,limit(wheel,s.angle?-.92:-.69,s.angle?.92:.69),((opposite||!input?12:7.6)+correction*19)*tune.rack,h)
+ const rackLimit=s.steerDeg*Math.PI/180
+ c.steering=mix(c.steering,limit(wheel,-rackLimit,rackLimit),((opposite||!input?12:7.6)+correction*19)*tune.rack,h)
  if(assist&&c.circle<.2&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
+ c.steering=limit(c.steering,-rackLimit,rackLimit)
  r=c.yaw
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
- const slipF=steer-atan2(side+a*r,longitudinal),slipR=-atan2(side-b*r,longitudinal)
- const drive=c.gas*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*limit((abs(beta)-.65)*4,0,1):1)
+ const slipF=steer-atan2(side+a*r,longitudinal)
+ // Rear contact patch relaxation. Keep response fast near standstill.
+ const rearAngle=-atan2(side-b*r,longitudinal)
+ const slipR=c.rearAngle=mix(c.rearAngle??rearAngle,rearAngle,Math.max(32,v/.32),h)
+ const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
  const fxF=-.92*c.brake*front
  const fxR=limit(drive-.7*c.brake*rear-c.lock*rear,-rear,.94*rear)
  // Combined braking/traction leaves only part of each tyre's grip for cornering.
  const capacity=(f,x)=>Math.sqrt(max(0,f*f-x*x))
  const tire=(alpha,f,stiff)=>f*tanh(stiff*alpha)*(1-.13*limit((abs(alpha)-.14)*2,0,1))
- const fyF=frontLateralGrip(s)*tire(slipF,capacity(front,fxF),12)*min(1,v/2)
+ const fyF=(1-.06*(c.frontBump||0))*frontLateralGrip(s)*tire(slipF,capacity(front,fxF),12)*min(1,v/2)
  // Sustained wheelspin reduces rear side grip, especially on heavy cars.
- const spinning=assist?c.gas*limit((abs(beta)-.045)*9,0,1)*limit((v-5)/4,0,1):0
- const fyR=(1-spinning*(.22+.16*limit((5.5-tune.thrust/mass)/1.3,0,1)))*tire(slipR,capacity(rear,fxR),s.lsd?12:14)*(1-.93*c.lock)*(s.lsd?1-.1*c.gas*min(1,abs(beta)*4):1)
+ const spinning=assist&&strength&&!clutch?strength*c.gas*limit((abs(beta)-.045)*9,0,1)*limit((v-5)/4,0,1):0
+ const fyR=(1-.06*(c.rearBump||0))*(1-spinning*(.22+.16*limit((5.5-tune.thrust/mass)/1.3,0,1)))*tire(slipR,capacity(rear,fxR),16-s.diffLock*.05)*(1-.93*c.lock)*(1-.12*(s.diffLock-40)/60*c.gas*min(1,abs(beta)*4))*(1-.55*kick)
  const fx=fxF*cos(steer)-fyF*sin(steer)+fxR
  const frontSide=fyF*cos(steer)+fxF*sin(steer)
  const fy=frontSide+fyR
  const accel=(fx*cos(beta)-fy*sin(beta))/mass-.24-.003*v*v
  c.ax=mix(c.ax,fx/mass,8,h)
+ c.pitchAx=mix(c.pitchAx??0,c.ax,18+3*s.spring,h)
  const turn=(fy*cos(beta)+fx*sin(beta))/(mass*max(v,2.6))
  let yawAcc=(a*frontSide-b*fyR)/inertia-.32*r
  if(assist){
@@ -106,27 +115,29 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  beta=mix(beta+(r-turn)*h,-atan2(b*kinematic,max(v,1)),low*18,h)
  // Blend the saturated rear tyres into a tight power slide, keeping momentum
  // and heading continuous. Releasing the controls restores normal grip.
- const spinDir=c.driveDir, grip=c.circle
- const targetV=dry?4.25:3.3
+ const spinDir=c.spinSide||0, grip=c.circle
+ // At full lock balance wheel thrust against scrub, without setting a speed.
+ const scrub=(dry?.23:.3)*v*v
+ const spinAccel=limit(drive/mass-scrub,-5,4)
  const yawTarget=spinDir*tune.spin*(dry?2.23:1.88)
  const slideTarget=spinDir*(dry?.84:.93)
  const follow=1-exp(-h*5.5)
  r+=(c.yaw+(yawTarget-c.yaw)*follow-r)*grip
  beta+=(c.slip+(slideTarget-c.slip)*follow-beta)*grip
- c.speed=limit(v+accel*h*(1-grip)+(targetV-v)*grip*(1-exp(-h*3)),0,48)
+ c.speed=limit(v+accel*h*(1-grip)+spinAccel*h*grip,0,48)
  if(c.speed<.15){r=0;beta=0}
  c.yaw=limit(r,-3.6,3.6)
  c.slip=limit(beta,-1.62,1.62)
  c.heading+=c.yaw*h
  // Count signed world rotation before the road tangent changes.
- if(c.circle>.01||power&&v<10){
+ if(c.circle>.01||(abs(c.yaw)>.8&&abs(beta)>.22&&v<15)){
   c.arc+=c.yaw*h
   if(abs(c.arc)>=2*Math.PI){
    c.turns++
    c.arc-=sign(c.arc)*2*Math.PI
   }
  }else c.arc=c.turns=0
- c.spin=mix(c.spin,max(0,drive/rear-.85)+abs(beta)*c.gas+grip*.6,8,h)
+ c.spin=mix(c.spin,kick+max(0,drive/rear-.85)+abs(beta)*c.gas+grip*.6,8,h)
  updateWheels(c,h,L,a)
 }
 function updateWheels(c,h,L,a){
@@ -136,7 +147,7 @@ function updateWheels(c,h,L,a){
  for(let i=0;i<4;i++){
   const side=(i<2?-1:1)*.799,isFront=i%2===0
   const steerAngle=isFront?atan2(L*Math.tan(steer),L-side*Math.tan(steer)):0
-  c.wheelAngles[i]=steerAngle
+  c.wheelAngles[i]=limit(steerAngle,-c.setup.steerDeg*Math.PI/180,c.setup.steerDeg*Math.PI/180)
   const roadSpeed=(fwd-side*c.yaw)*cos(steerAngle)+(lateral+a*c.yaw)*sin(steerAngle)
   const speed=isFront?roadSpeed:(c.wheelV??((roadSpeed+9*c.spin)*(1-c.lock)))
   c.roll[i]=(c.roll[i]+speed*h/.326)%(2*Math.PI)

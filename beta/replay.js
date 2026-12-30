@@ -52,6 +52,49 @@ export function replay(draw,restore,audio){
  const portrait=$('portrait'),save=$('rpSave'),link=$('rpLink'),note=$('rpNote'),speed=$('rpRate')
  let frames=[],stations=[],time=0,start=0,end=0,cursor=0,playing=false,vertical=false,view='drone',job=null,dirty=true
  let clip=null,source=null,baseTime=0,baseCursor=0,rate=1,waiting=0
+ const diag=$('rpDiag'),box=$('rpData'),jump=$('rpJump'),read=$('rpRead')
+ let events=[]
+ function diagnose(p){
+  const prev=frames.at(-1)
+  if(!prev)return
+  const metres=Math.hypot(p.X-prev.X,p.Z-prev.Z)
+  p.error=Math.abs(metres-(p.speed+prev.speed)/120)
+  const base=frames[Math.max(0,frames.length-15)]
+  p.drop=(base.speed-p.speed)*3.6
+  p.jump=p.error>.20||Math.abs(turn(prev.yaw,p.yaw,1)-prev.yaw)>.14
+  p.event=p.resetCar?'Reset auta':p.jump?'Skok pozycji lub kąta':
+   prev.speed-p.speed>1.1||p.drop>=6?'Gwałtowne zwolnienie':''
+  p.mark=!!p.event&&(p.event!==prev.event)
+ }
+ diag.onclick=()=>{
+  box.hidden=!box.hidden
+  diag.setAttribute('aria-pressed',String(!box.hidden))
+  dirty=true
+ }
+ jump.onclick=()=>{
+  const next=events.find(p=>p.time>cursor+.008)||events[0]
+  if(next){run(false);position(next.time)}
+ }
+ function report(i){
+  const p=frames[i],ground=['asfalt','piasek','trawa','tarka']
+  const surface=k=>p.snow?'śnieg':ground[p.ground>>(k*2)&3]
+  let drive=0,road=0,controls=0,reason='',reset=false
+  for(let j=Math.max(1,i-14);j<=i;j++){
+   const q=frames[j]
+   drive+=q.driveLoss;road+=q.roadLoss;controls|=q.controls
+   reason=q.impact||reason;reset||=q.resetCar
+  }
+  const action=['gaz','hamulec','ręczny','sprzęgło'].filter((_,k)=>controls&(1<<k))
+  const state=reset?'Reset auta':p.event||'Jazda'
+  const where=p.lot?'poza osią toru':p.short?'łącznik':p.sim
+  const delta=n=>(-n*3.6).toFixed(1).replace('-0.0','0.0')
+  read.textContent=[
+   state+' · '+where+' · '+(p.time-start).toFixed(2)+' s · '+Math.round(p.speed*3.6)+' km/h',
+   'Przód L/P '+surface(0)+' / '+surface(2)+' · Tył L/P '+surface(1)+' / '+surface(3),
+   'Poślizg '+Math.round(p.slip*57.296)+'° · Sterowanie '+Math.round(p.turnInput*100)+'% · '+(action.join(' + ')||'bez pedałów')+(p.spinning?' · bączek':''),
+   'Δ km/h (do 0,25 s) · fizyka '+delta(drive)+' · tor '+delta(road)+(reason?' · '+reason:'')+(p.jump?' · odchyłka '+p.error.toFixed(2)+' m':'')
+  ].join('\n')
+ }
  function silence(){
   if(!source)return
   source.stop();source.disconnect();source=null
@@ -79,6 +122,7 @@ export function replay(draw,restore,audio){
  }
  function sample(p){
   p.time=time++/60
+  diagnose(p)
   frames.push(p)
   if(frames.length>1801)frames.shift()
   if(frames.length===2)$('rpOpen').hidden=$('rpFinish').hidden=false
@@ -95,6 +139,9 @@ export function replay(draw,restore,audio){
  }
  function open(){
   if(frames.length<2)return
+  events=frames.filter(p=>p.mark)
+  jump.disabled=!events.length
+  jump.textContent=events.length?'Zdarzenia ('+events.length+') ›':'Brak zdarzeń'
   stations=tripods(frames)
   start=frames[0].time;end=frames.at(-1).time
   seek.max=end-start
@@ -127,6 +174,7 @@ export function replay(draw,restore,audio){
  portrait.onclick=()=>format(!vertical)
  function paint(){
   const i=Math.max(0,Math.min(frames.length-2,Math.floor((cursor-start)*60)))
+  if(!box.hidden)report(Math.min(frames.length-1,Math.round((cursor-start)*60)))
   const p=interpolate(frames[i],frames[i+1],cursor)
   draw(ctx,p,cam=>cameraShot(cam,p,stations,view,vertical),frames,i)
   const w=canvas.width,h=canvas.height
@@ -144,6 +192,7 @@ export function replay(draw,restore,audio){
  }
  function lock(on){
   for(const b of [portrait,play,speed,seek])b.disabled=on
+  jump.disabled=on||!events.length
   save.textContent=on?'■ Zakończ':'Nagraj 9:16'
  }
  function stop(discard=false){

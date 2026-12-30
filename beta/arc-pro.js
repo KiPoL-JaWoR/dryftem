@@ -1,4 +1,4 @@
-import {arcSteer,transfer} from './arc-assist.js?v=4e50392dc5'
+import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 // SI units. Body axes forward/right, positive yaw right. Mesh order FL, RL, FR, RR.
 const { abs, sign, min, max, sin, cos, tan, atan2, exp, hypot, PI } = Math
 const clip = (x, l, h) => max(l, min(h, x))
@@ -55,7 +55,7 @@ function transmission(c, h, u, hp, open, hand) {
   c.clutch = bite
   c.shaft = torque * 0.91 * ratio
   // 1.5-way plate LSD, weaker ramp on coast. Transfer equal and opposite torque.
-  const lock = (48 + abs(c.shaft) * (c.shaft >= 0 ? 0.36 : 0.15)) * (c.setup?.lsd ? 1.8 : 1)
+  const lock = (48 + abs(c.shaft) * (c.shaft >= 0 ? 0.36 : 0.15)) * ((c.setup?.diffLock??40)/40)
   c.lsd = clip(((R.omega - L.omega) * J) / (2 * h), -lock, lock)
 }
 
@@ -64,7 +64,8 @@ function contact(t, vx, vy, load, mu, drive, brake, locked, h) {
   if (locked) t.omega = 0
   const denom = max(4, abs(vx))
   t.kappa = (radius * t.omega - vx) / denom
-  t.alpha = atan2(vy, denom)
+  const angle = atan2(vy, denom)
+  t.alpha = follow(t.alpha, angle, max(48,denom/.23), h)
   const sx = 9 * t.kappa,
     sy = -10 * t.alpha,
     n = hypot(sx, sy)
@@ -104,8 +105,8 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
-  const tight = abs(input) > 0.87 && v < 10 && throttle > .65
-  const strength=c.padAssist??1
+  const tight = donut(c,h,input,open?0:throttle,brake,hand)
+  const strength=(c.padAssist??1)*(c.setup?.counter??100)/100
   const help = assist && !tight ? strength*clip((abs(beta) - 0.035) * 7, 0, 1) : 0
   const range = 0.135 + 0.68 / (1 + (v / 11) ** 2)
   const request = input * rack * (range + (input * beta < 0 ? min(0.65, abs(beta)) : 0))
@@ -117,11 +118,15 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   const sat = clip(c.align * 0.0011, -0.38, 0.38) * (1 - 0.8 * abs(input))
   let target = request + (counter - request) * help + sat * (1 - help)
   if(assist&&!tight&&!open)target+=strength*(arcSteer(c,target,input,a,true)-target)
-  c.steering = follow(c.steering, clip(target, c.setup?.angle ? -1 : -.84, c.setup?.angle ? 1 : .84), 10 * rack + help * 15, h)
+  const rackLimit=(c.setup?.steerDeg??40)*PI/180
+  c.steering = follow(c.steering, clip(target,-rackLimit,rackLimit), 10 * rack + help * 15, h)
   if(assist&&!tight&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
+  c.steering=clip(c.steering,-rackLimit,rackLimit)
   const tangent = tan(c.steering)
   const cg = height + (c.setup?.height || 0)/100
-  const frontLoad = m * clip(9.81 * front - (cg * c.ax) / L, 1.8, 8.1)
+  c.pitchAx = follow(c.pitchAx||0,c.ax,22+3*(c.setup?.spring||0),h)
+  c.rollAy = follow(c.rollAy||0,c.ay,24+4*(c.setup?.spring||0),h)
+  const frontLoad = m * clip(9.81 * front - (cg * c.pitchAx) / L, 1.8, 8.1)
   let Fx = 0,
     Fy = 0,
     moment = 0,
@@ -133,15 +138,15 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     const x = frontWheel ? a : -b,
       y = 0.5 * track * side
     const axle = frontWheel ? frontLoad : m * 9.81 - frontLoad
-    const transfer = ((m * c.ay * cg) / track) * (frontWheel ? 0.54 : 0.46)
+    const transfer = ((m * c.rollAy * cg) / track) * (frontWheel ? 0.54 : 0.46)
     const load = axle * 0.5 - side * clip(transfer, -axle * 0.49, axle * 0.49)
-    const d = frontWheel ? atan2(L * tangent, L - 0.68 * y * tangent) : 0
+    const d = frontWheel ? clip(atan2(L * tangent, L - 0.68 * y * tangent),-rackLimit,rackLimit) : 0
     c.wheelAngles[i] = d
     const cs = cos(d),
       sn = sin(d),
       U = u - r * y,
       V = w + r * x
-    const mu = (dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
+    const mu = (1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * (c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
     // Sport valve also momentarily unloads the rear contact patch on engagement.
     const drive = frontWheel ? 0 : c.shaft * 0.5 - side * c.lsd
     contact(
@@ -182,7 +187,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   c.heading += c.yaw * h
   const rotating = abs(c.yaw) > 0.8 && abs(c.slip) > 0.22 && v < 15
   c.circle = follow(c.circle, rotating ? 1 : 0, 5, h)
-  if (rotating || c.circle > 0.18) {
+  if (rotating || c.spinningInPlace || c.circle > 0.18) {
     c.arc += c.yaw * h
     if (abs(c.arc) >= 2 * PI) {
       c.turns++
@@ -190,7 +195,10 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     }
   } else c.arc = c.turns = 0
 }
-export const frontLateralGrip = setup => (setup?.frontGrip ?? 120) / 100
+export const frontLateralGrip = setup => {
+ const tilt=setup?.camber||0
+ return (setup?.frontGrip ?? 120)/100*(1-((setup?.frontBar??2.2)-2.2)*.10)*(1+.018*tilt-.0027*tilt*tilt)
+}
 export function simulate(c, h, input, gas, brake, hand, assist, dry, scale, tune, build, clutch) {
   if (!c.tyres) initialise(c)
   const steps = max(1, Math.ceil(h * 960))

@@ -1,12 +1,12 @@
 import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
-import {controller} from './controller.js?v=c152df29d0'
-import {wheelView} from './countersteer.js?v=8632402585'
+import {controller} from './controller.js?v=1be61399a1'
+import {wheelView} from './countersteer.js?v=d3e925846e'
 import {online} from './duo.js?v=c3bfed823f'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
-import {replay} from './replay.js?v=89fd640fc1'
+import {replay} from './replay.js?v=b92106d7b5'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
@@ -46,7 +46,7 @@ aid.onclick=()=>{
 showAid()
 function straighten(keepWear=false){
  const {wear,temp,water,rearTemp,rearWear,bias}=carState
- carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water,rearTemp,rearWear,bias}:{})});v=angle=vel=steer=chain=accumulator=0
+ carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water,rearTemp,rearWear,bias}:{})});carState.resetCar=true;v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
  if(duo?.active||(mode&&boosted)||modified(settings(activeCar))){$('#best').textContent='Trening · poza TOP 20';return}
@@ -540,13 +540,22 @@ function moveLot(distance,bearing){
  z=base+s;x=u;short=branch;lot=null
 }
 const tyreOrder=[1,3,0,2] // rear left/right then front left/right → mesh order
-function sampleGround(car){
+function sampleGround(car,dt){
  const [X,,Z,a]=lot||lane(z,x),yaw=a+car.heading
  const cs=cos(yaw),sn=sin(yaw),sky=realistic?weather():null
  let mask=0,count=0,grass=0
+ car.ground=0
+ car.jounce??=[0,0,0,0]
+ car.damper??=[0,0,0,0]
+ const freq=23+4*car.setup.spring
  for(let i=0;i<4;i++){
   const side=i%2?.8:-.8,back=i<2?1.37:-1.27
-  const kind=stage.surface(X+side*cs-back*sn,Z+side*sn+back*cs)
+  const terrain=stage.surface(X+side*cs-back*sn,Z+side*sn+back*cs,true)
+  const kind=terrain===3?0:terrain,w=tyreOrder[i]
+  car.ground|=terrain<<(2*w)
+  const target=terrain===3?.8+.2*sin(1.7*X+2.1*Z):0
+  car.damper[w]+=dt*(freq*freq*(target-car.jounce[w])-1.36*freq*car.damper[w])
+  car.jounce[w]=clamp(car.jounce[w]+dt*car.damper[w],-.12,1.1)
   if(realistic){
    car.surfaceGrip??=new Float64Array(4)
    car.surfaceGrip[tyreOrder[i]]=sky==='snow'?.25:kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
@@ -556,6 +565,8 @@ function sampleGround(car){
    mask|=1<<i;count++
   }
  }
+ car.frontBump=(car.jounce[0]+car.jounce[2])*.5
+ car.rearBump=(car.jounce[1]+car.jounce[3])*.5
  car.sandMask=mask;car.sand=count/4;car.grass=grass/4
 }
 let short=false,base=0,shift=0,shortLaps=0,checkpoint=false
@@ -804,11 +815,15 @@ function step(dt){
  const loose=car.sand||0,turf=car.grass||0
  const grip=({rain:.75,snow:.57,fog:.94})[surface]||1
  const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
- const clutch=realistic&&!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
+ const clutch=!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
  car.padAssist=gp.strength
+ car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
+ car.turnInput=input
  integrate(car,dt,input,gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip,activeCar,realistic,clutch)
+ car.driveLoss=priorSpeed===0?0:abs(priorSpeed)-car.speed
+ const afterDrive=car.speed
  if(car.fault){
   if(car.fault==='engine'){car.gas=car.speed=car.rpm=0}
   else{
@@ -860,7 +875,7 @@ function step(dt){
  const cameraError=delta(car.heading-car.slip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.circle)**3
  if(trackMode){
-  sampleGround(car)
+  sampleGround(car,dt)
   car.speed*=exp(-dt*.105*car.sand)
  }
  const edge=3.88,off=trackMode?car.sand>0:abs(x)>edge
@@ -878,6 +893,9 @@ function step(dt){
    }
   }
  }
+ car.accRoad=(car.accRoad||0)+afterDrive-car.speed
+ car.accDrive=(car.accDrive||0)+car.driveLoss
+ car.impact=car.fault?'awaria':!trackMode&&off?'krawędź':trackMode&&car.sand?'pobocze':''
  angle=car.heading;steer=car.steering/(realistic?.84:.69);v=car.speed
  const slip=abs(car.slip)
  car.drifting=!car.reverse&&(trackMode||!off)&&slip>.16&&slip<1.09&&(lot!==null||abs(travel)<.85)&&v>6&&abs(car.yaw)<2.45
@@ -898,7 +916,7 @@ function showTelemetry(){
  $('#needle').style.left=(50+clamp(car.slip*43,-49,49))+'%'
  $('#slip').style.color=abs(car.slip)>1.09?'#ff6047':car.drifting?'#ffbd50':'white'
  $('#score').textContent=Math.floor(points);$('#km').textContent=((max(0,z+shift)+lotDistance)/1000).toFixed(2)+' km'
- if(realistic)$('#clutch').classList.toggle('on',!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft')))
+ $('#clutch').classList.toggle('on',!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft')))
  $('#reverse').hidden=!car.reverse
  $('#speed').textContent=Math.round(v*3.6)
 }
@@ -906,9 +924,13 @@ let parity=0,shotSize='',takeBrake=null
 const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio)
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
- cinema.sample({X,Z,bearing,z,x,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
+ cinema.sample({X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+  controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
+  sim:realistic?'Pro':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
+  driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
   roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
   smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})
+ carState.accRoad=carState.accDrive=0;carState.resetCar=false
 }
 function drawTake(ctx,p,place,frames,i){
  const {width:w,height:h}=ctx.canvas,world=$('#world')

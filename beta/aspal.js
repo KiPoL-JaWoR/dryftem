@@ -219,7 +219,7 @@ export function circuit(material){
    const [x,,z]=bypass((a+b)/2,k*5.7)
    if(lanes.some(([fn,,X,,Z])=>fn===at&&(x-X)**2+(z-Z)**2<38))continue
    strip(k*5.33,k*5.5,.004,white,1)
-   strip(k*5.55,k*6,.006,i%2?red:white,1)
+   strip(k*5.55,k*6,.006,i%2?red:white,1);faces.at(-1).curb=true
   }
  }
  }
@@ -235,7 +235,7 @@ export function circuit(material){
    if(lanes.some(([fn,,X,,Z])=>fn===bypass&&(x-X)**2+(z-Z)**2<46))continue
   }
  }
- band(k*5.33,k*5.5,.004,white);band(k*5.55,k*6,.006,i%4?red:white)
+ band(k*5.33,k*5.5,.004,white);band(k*5.55,k*6,.006,i%4?red:white);faces.at(-1).curb=true
  let a=k*.8+1.6*Math.sin(i*.039)
  band(a,a+.19,.003,gray)
  
@@ -322,14 +322,14 @@ export function circuit(material){
     grid.get(k).push(entry)
    }
  }
- for(const f of faces)if(f.layer===0||f.layer===-2)index(f.pts,f)
+ for(const f of faces)if(f.layer===0||f.layer===-2||f.curb)index(f.pts,f)
  for(const fn of curve===photo?[at,bypass]:[at]){
   for(let i=fn===at?0:first;i<(fn===at?lapLength:forkEnd);i+=1){
    const point=fn(i)
    index([point],{fn,i,point},6)
   }
  }
- function surface(x,z){
+ function surface(x,z,withCurb=false){
   const list=grid.get(cell(x,z))
   let kind=2 // grass, sand or pavement
   if(!list)return kind
@@ -342,7 +342,11 @@ export function circuit(material){
     if(cross>.00001)pos=true
     if(cross<-.00001)neg=true
    }
-   if(pos!==neg){if(f.layer===0)return 0;kind=1}
+   if(pos!==neg){
+    if(f.curb){if(withCurb)return 3;continue}
+    if(f.layer===0){if(!withCurb)return 0;kind=0}
+    else if(kind===2)kind=1
+   }
   }
   return kind
  }

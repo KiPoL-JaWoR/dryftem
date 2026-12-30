@@ -506,10 +506,14 @@ export class VehicleFactory {
       car.userData.driver?.(motion)
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
+        wheel.position.y=.326+.034*(motion.jounce?.[i]||0)
+        const tilt=(i<2?-1:1)*(motion.setup?.[i%2?'rearCamber':'camber']||0)*Math.PI/180
         if (detailed) {
+          wheel.rotation.order='YXZ'
+          wheel.rotation.z=tilt
           wheel.rotation.y = -motion.wheelAngles[i]
           wheel.children[0].rotation.x = -motion.roll[i]
-        } else wheel.rotation.set(-motion.roll[i], -motion.wheelAngles[i], 0, 'YXZ')
+        } else wheel.rotation.set(-motion.roll[i], -motion.wheelAngles[i], tilt, 'YZX')
       })
       red.emissiveIntensity = brake ? 3 : 0.4
       reverse.emissiveIntensity = motion.reverse ? 1.5 : 0

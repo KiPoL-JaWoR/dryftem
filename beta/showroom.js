@@ -76,7 +76,7 @@ export function rig(model){
  function update(s,cut,testSteer){
   // The vehicle caches the last configuration by identity. Never mutate the saved one.
   motion.setup={...s}
-  motion.wheelAngles[0]=motion.wheelAngles[2]=motion.steering=testSteer?(s.angle?.92:.69):0
+  motion.wheelAngles[0]=motion.wheelAngles[2]=motion.steering=testSteer?s.steerDeg*Math.PI/180:0
   root.userData.update(motion,false,true)
   parts.visible=cut;parts.position.y=s.height/100
   for(const o of panels)o.visible=!cut
@@ -87,7 +87,7 @@ export function rig(model){
   for(const coil of coils)coil.scale.y=1+.17*s.spring
   for(const wheel of wheels){
    wheel.userData.showWheel=!cut
-   if(wheel.position.z>0)wheel.scale.x=1+(2.2-s.pressure)*.07
+   wheel.scale.x=1+(2.2-(wheel.position.z>0?s.pressure:s.frontBar))*.07
   }
  }
  return {root,update,parts,wheels,interior}
@@ -205,13 +205,15 @@ export function showroom(dialog,id,graphics){
  function request(){if(!frame)frame=requestAnimationFrame(draw)}
  function update(s,field){
   state=s
-  if(['lsd','hydro','light','rhd'].includes(field))view('cut')
+  if(['lsd','diffLock','hydro','light','rhd'].includes(field))view('cut')
   if(['turbo','v8'].includes(field)&&!cut)view('engine')
   if(field==='paint'&&cut)view('all')
   if(['sticker','pipe'].includes(field)&&focus!=='back')view('back')
   if(['rim','height'].includes(field)&&focus!=='side')view('side')
-  if(['spring','pressure'].includes(field)&&(!cut||focus==='engine'))view('cut')
-  if(field==='angle'){view('side');testSteer=true}
+  if(['spring'].includes(field)&&(!cut||focus==='engine'))view('cut')
+  if(['pressure','frontBar'].includes(field))view(field==='pressure'?'back':'front')
+  if(field==='camber'||field==='rearCamber')view(field==='camber'?'front':'back')
+  if(field==='angle'||field==='steerDeg'){view('side');testSteer=true}
   if(field==='reset')view('all')
   car.update(s,cut,testSteer)
   const installed=[s.v8?'V8':id===5?'R4':'R6',(s.turbo||models[id].turbo)&&'Turbo',s.lsd&&'Szpera',s.hydro&&'Hydro',s.angle&&'Skręt +',s.light&&'Bez kanapy',s.pipe&&'XL',s.rhd?'RHD':'LHD'].filter(Boolean)

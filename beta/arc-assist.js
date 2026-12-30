@@ -30,3 +30,19 @@ export function transfer(c,wheel,h,input){
  }
  return wheel+(-b-wheel)*t*t*(3-2*t)
 }
+
+// Arm at a slow launch or after a deliberate low-speed handbrake entry.
+// A long drift crossing 10 m/s must never be treated as a fresh launch.
+export function donut(c,h,input,gas,brake,hand){
+ const side=Math.sign(input),lock=Math.abs(input),v=c.speed
+ if(v<2.2 || (hand&&v<6.5&&lock>.8))c.armedForSpin=.85
+ else c.armedForSpin=Math.max(0,(c.armedForSpin||0)-h)
+ if(!side||side!==c.driveDir){
+  c.hold=0;c.spinningInPlace=false;c.driveDir=side
+ }
+ const intent=gas>.65&&!brake&&!hand&&lock>=(c.spinningInPlace?.72:.88)
+ c.hold=intent?Math.min(1,c.hold+h):0
+ if(!intent||v>9)c.spinningInPlace=false
+ else if(c.armedForSpin&&v<6.5&&c.hold>.22)c.spinningInPlace=true
+ return c.spinningInPlace
+}
