@@ -274,6 +274,8 @@ export function winter(scene, camera, renderer, settings, hd) {
     sunVP: new T.Matrix4(),
     norm: normals(),
     grit: null,
+    uCabin: null,
+    uCabinOn: 0,
     modern: +settings.next,
     clockNG: 0,
     invFocal: new T.Vector2(),
@@ -347,8 +349,18 @@ export function winter(scene, camera, renderer, settings, hd) {
     apply(U.norm.value)
     car.traverse((o) => apply(o.material?.map))
   }
-  let storm=false, warm=null
+  let storm=false, warm=null, sky='day', cabin=null, asked=false, seated=false
+  // Modelled cockpit: fetched the first time somebody sits in the car.
+  function seat(inside, view, state) {
+    if (!inside || !view || !settings.next) { cabin?.update({ inside: false, t: state.t }); return false }
+    if (!asked) {
+      asked = true
+      import('./src/aspal/AspalCabin.js').then(({ AspalCabin }) => { cabin = new AspalCabin({ scene, renderer, settings, U, lighting }) }).catch((e) => console.error('Kabina 3D', e))
+    }
+    return !!cabin?.update({ ...state, ...view, camera, car, inside, name: sky, storm, night: sky === 'night', frame: postFx.frame })
+  }
   return {
+    get cabin() { return seated },
     get car() { return car },
     extras: [spray, rain],
     material,
@@ -357,6 +369,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     postFx,
     look(weather, unit, dark) {
       storm=weather==='hurricane'
+      sky=storm?'rain':weather
       dark=dark||weather!=='night'
       lighting.applyTimeOfDay(storm?'rain':weather)
       env.apply(scene, storm?'rain':weather, settings, U)
@@ -384,7 +397,7 @@ export function winter(scene, camera, renderer, settings, hd) {
       postFx.setSize(w, h)
       sampling()
     },
-    draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion) {
+    draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion, view = null) {
       car.position.set(X, 0, -z)
       car.rotation.y = -yaw
       car.userData.update(motion, brake, fx[2], settings.next && !!fx[0], U.wet.value)
@@ -435,6 +448,8 @@ export function winter(scene, camera, renderer, settings, hd) {
         warm = !!scene.environment
         postFx.compile(scene, camera)
       }
+      seated = track && seat(inside, view, { motion, v, high, t })
+      postFx.cabin = seated ? cabin : null
       postFx.render(scene, camera, car, inside, snow, spray, showSnow, showSpray)
     },
   }

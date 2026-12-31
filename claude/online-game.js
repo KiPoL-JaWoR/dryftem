@@ -1140,7 +1140,7 @@ function overlay(X,Z,a){
  const air=windy?()=>hurricane(g,W,H,runtime):null
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  if(newSudety()&&sudety.cabin){g.clearRect(0,0,W,H);air?.()}
+  if(newSudety()&&sudety.cabin||trackMode&&winterFX?.cabin){g.clearRect(0,0,W,H);air?.()}
   else cockpit(g,W,H,wheelView(carState,realistic),cabinStyle(),$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
  }else {g.clearRect(0,0,W,H);air?.()}
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8],newSudety())
@@ -1168,7 +1168,7 @@ function renderCircuit(){
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
  cabinLoads()
- if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic))
+ if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic),{spec:cabinSpec(),rpm:revs(carState),turn:wheelTurn(wheelView(carState,realistic)),calm:calmView.checked||!mode,x})
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
  if(mode===1){

@@ -1,7 +1,8 @@
 import * as T from '../../three.js'
 const postShader = `
 varying vec2 uv0;
-uniform sampler2D frame,depthMap;
+uniform sampler2D frame,depthMap,uCabin;
+uniform float uCabinOn;
 uniform vec2 size;
 uniform float fx[18],modern,speed,turn,aoSamples,blurSamples,bloomGain;
 float depthAt(vec2 uv){float q=texture2DLodEXT(depthMap,uv,0.).r;return .06/(1.-q*(1.-.06/280.));}
@@ -89,6 +90,7 @@ void main(){
  for(int i=1;i<=6;i++){if(float(i)>blurSamples)break;accum+=texture2DLodEXT(frame,uv-flow*float(i)/blurSamples,0.).rgb;}
  color=mix(color,accum/blurSamples,.76);
  }
+ if(uCabinOn>.5){vec4 k=texture2DLodEXT(uCabin,uv0,0.);color=color*(1.-k.a)+k.rgb;}
  if(fx[11]>.5){
  color=(color-.18)*1.04+.18;
  color*=vec3(.98,1.025,1.064);
@@ -199,6 +201,8 @@ export class PostFXPipeline {
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)
     scene.matrixWorldAutoUpdate = true
+    U.uCabinOn.value = this.cabin ? 1 : 0
+    U.uCabin.value = this.cabin ? this.cabin.render(renderer) : null
     renderer.setRenderTarget(null)
     renderer.render(post, screen)
   }
