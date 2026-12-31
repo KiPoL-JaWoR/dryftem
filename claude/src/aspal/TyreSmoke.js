@@ -51,7 +51,7 @@ void main(){
  float r=dot(q,q);if(r>1.)discard;
  vec2 p=q*(1.5+.5*wide)+seed*9.;
  p+=vec2(n(p*.8+age*1.7),n(p*.8+9.-age*1.3))*.9;
- if(kind>3.5){gl_FragColor=vec4(vec3(.2,.165,.125)*(.6+.8*seed.x*seed.x)*(uAir*.7+uSun*.3),alpha*smoothstep(1.,.6,r));return;}
+ if(kind>3.5){gl_FragColor=vec4(vec3(.2,.165,.125)*(1.+.4*sin(seed.x*3.))*(uAir*.7+uSun*.3),alpha*smoothstep(1.,.6,r));return;}
  float d=curl(p),body=pow(1.-r,1.1);
  // Old smoke is eaten away from the edges, so puffs merge into one cloud.
  float a=alpha*body*smoothstep(.2+.22*age,.74+.12*age,d+.34*body);

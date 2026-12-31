@@ -1,4 +1,5 @@
 import * as T from '../../three.js'
+import { Lens } from '../visual/Lens.js'
 import { fieldGLSL } from './SudetyLighting.js'
 
 // Frame of SUDETY: opaque world (multisampled) -> volumetric fog at reduced
@@ -206,13 +207,23 @@ export class SudetyPostFX {
     renderer.setRenderTarget(this.lit)
     renderer.render(this.air, camera)
     renderer.autoClear = auto
+    // Replays look through a lens; its shutter replaces the speed blur.
+    let lit = this.lit
+    const speed = U.uSpeed.value
+    if (camera.userData.lens) {
+      this.lens ||= new Lens(renderer, this.type)
+      const { width, height } = lit
+      lit = { width, height, texture: this.lens.render(lit.texture, this.world.depthTexture, camera, width, height, U.uBlur.value > 0) }
+      this.shared.uLit.value = lit.texture
+      U.uSpeed.value = 0
+    } else if (this.lens) { this.lens.dispose(); this.lens = null }
     U.uCabinOn.value = cockpit ? 1 : 0
     if (cockpit) cockpit.render(renderer, this.cabin)
     else if (this.cabinUsed) { renderer.setRenderTarget(this.cabin); renderer.setClearColor(0, 0); renderer.clear() }
     this.cabinUsed = !!cockpit
     U.uBloomGain.value = bloomGain
     if (bloomGain && this.levels.length > 1) {
-      let from = this.lit
+      let from = lit
       U.uFirst.value = 1
       for (const level of this.levels) {
         U.uFrom.value = from.texture
@@ -230,6 +241,8 @@ export class SudetyPostFX {
       renderer.autoClear = auto
     }
     this.draw('out', null)
+    this.shared.uLit.value = this.lit.texture
+    U.uSpeed.value = speed
   }
   free() {
     this.key = ''

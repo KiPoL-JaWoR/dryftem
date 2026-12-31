@@ -26,6 +26,7 @@ Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista d
 | 6. Team 01, Team 02 i radiowozy | Nadwozia E46 bez przedniego zderzaka: rama z giętych rur, intercooler z rurami, chłodnica, lampy z obręczami i wlotem powietrza, naklejki ułożone na blachach. Radiowóz w pościgu i radiowóz gracza: nowe nadwozie, belka LED, pas odblaskowy, anteny. Rozbite lampy i wyrwana rama trzymają się pogniecionego nadwozia |
 | 7. Efekty 3D | Iskry, płomienie z wydechu i ich blask na asfalcie; zderzak, lusterka, szkło, plastik i opony po uderzeniu; para z chłodnicy i kałuża płynu; dym, mgła wodna i śnieg spod kół patrolu i drugiego gracza; kamyki spod kół zasłaniane przez auto; dym 3D w powtórkach, także po przewinięciu. Rozbite lampy nie świecą |
 | 8. Menu i HUD | Jeden styl menu, HUD-u, okien i wyniku (`src/ui/ui.css`); auta w pasku na dole i karta wybranego auta; prędkościomierz z obrotami; szeroka skala poślizgu z polem 36–52°, najwyżej punktowanym przez jury; okno startu w dwóch kolumnach; osobne rozmiary dla 1440p, tabletu i telefonu |
+| 9. Kamery i powtórki | Kamera za autem ma bezwładność: zostaje przy ruszaniu, dojeżdża przy hamowaniu, lekko odchyla się w zakręcie i poszerza kąt z prędkością (`src/visual/ChaseCam.js`). Powtórka: pięć nowych ujęć, reżyser zmieniający ujęcia co kilka sekund, głębia ostrości i rozmycie ruchu tła (`src/replay/Shots.js`, `src/visual/Lens.js`), gładsze krawędzie od HIGH |
 
 Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. Nowe nadwozia są w obu trybach.
 
@@ -73,6 +74,16 @@ Menu i HUD z etapu 8:
 | Menu | ![Menu przed](docs/remaster/menu-przed.jpg) | ![Menu po](docs/remaster/menu-po.jpg) |
 | HUD | ![HUD przed](docs/remaster/hud-przed.jpg) | ![HUD po](docs/remaster/hud-po.jpg) |
 
+Powtórka z etapu 9 (ta sama chwila tego samego przejazdu):
+
+| Przed | Po |
+| --- | --- |
+| ![Powtórka przed](docs/remaster/powtorka-przed.jpg) | ![Powtórka po](docs/remaster/powtorka-po.jpg) |
+
+| Nisko za autem | Na nadwoziu | Sudety, obok auta |
+| --- | --- | --- |
+| ![Nisko](docs/remaster/powtorka-nisko.jpg) | ![Na nadwoziu](docs/remaster/powtorka-nadwozie.jpg) | ![Sudety](docs/remaster/powtorka-sudety.jpg) |
+
 ## 4. Pomiary
 
 RTX 4070 Ti SUPER, Ryzen 7 5800X3D, okno 1920×1080. Wartości to czas **GPU / CPU jednej klatki w ms**, a nie FPS.
@@ -114,6 +125,14 @@ Etap 7, czas GPU klatki na RTX 4070 Ti SUPER (ASPAL, dzień, E36 Compact, okno 1
 
 Pierwsze uderzenie nie kompiluje żadnego programu graficznego (ASPAL i Sudety).
 
+Etap 9, klatka powtórki na RTX 4070 Ti SUPER, GPU / procesor w ms:
+
+| Scena | Bez efektu filmowego | Z efektem filmowym |
+| --- | --- | --- |
+| ASPAL HIGH (1920×1080) | 0,81 / 1,6 | 2,24 / 1,9 |
+| ASPAL CINEMATIC (2560×1440) | 1,68 / 2,7 | 4,98 / 3,1 |
+| Sudety CINEMATIC (2560×1440) | 3,47 / 2,1 | 7,02 / 2,4 |
+
 ## 5. Testy
 
 Sprawdzone, bez błędów JavaScriptu i shaderów:
@@ -146,6 +165,10 @@ Etap 8: menu i jazda w oknach 1920×1080, 2560×1440, 1280×720, 1024×768, 844�
 
 Etap 8, nie sprawdzono: prawdziwy iPad i iPhone (układ dotykowy tylko w emulacji), pauza w prawdziwym pokoju online, zawody DUAL, CB radio, Safari i Firefox. Garaż 3D, powtórki, fabuła i telefon Ziomka mają dawny wygląd.
 
+Etap 9: wszystkie ujęcia na ASPALU, wybrane nocą i w Sudetach, format 9:16, Auto-montaż, pościg, przewijanie (ta sama chwila daje identyczny obraz), profile LOW, HIGH i CINEMATIC, układ przycisków w 844×390 i 390×844. Ten sam przejazd w starej i nowej wersji kończy się w tym samym miejscu, z tą samą liczbą punktów; tak samo z włączonym i wyłączonym spokojnym obrazem, który wyłącza bezwładność kamery. Poprawiono też błąd z etapu 7: kamyki spod kół na trawie świeciły na biało.
+
+Etap 9, nie sprawdzono: FPS na żywo (tylko czas klatki), nagrywanie filmu, drugie auto w kadrze powtórki, prawdziwa jazda online, iPad i iPhone, powtórka w trybie KLASYCZNA.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
@@ -153,8 +176,7 @@ Etap 8, nie sprawdzono: prawdziwy iPad i iPhone (układ dotykowy tylko w emulacj
 3. Światło iskier i płomieni na nadwoziach, ślady rozlanego płynu za autem.
 4. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
 5. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
-6. Kamery i powtórki: bezwładność, głębia ostrości, koło, dron.
-7. Nowy styl także w garażu 3D, powtórkach i fabule.
-8. Postacie 3D i animacje w garażu.
-9. Płynne przejścia pory dnia i pogody.
-10. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
+6. Nowy styl także w garażu 3D, powtórkach i fabule.
+7. Postacie 3D i animacje w garażu.
+8. Płynne przejścia pory dnia i pogody.
+9. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.

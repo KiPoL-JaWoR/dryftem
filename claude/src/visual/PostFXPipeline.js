@@ -1,4 +1,5 @@
 import * as T from '../../three.js'
+import { Lens } from './Lens.js'
 const postShader = `
 varying vec2 uv0;
 uniform sampler2D frame,depthMap,uCabin;
@@ -208,8 +209,17 @@ export class PostFXPipeline {
     U.uSmoke.value = this.smoke?.mesh.visible ? 1 : 0
     U.uCabinOn.value = this.cabin ? 1 : 0
     U.uCabin.value = this.cabin ? this.cabin.render(renderer) : null
+    // Replays look through a lens; its shutter replaces the speed blur below.
+    const speed = U.speed.value
+    if (camera.userData.lens && renderer.capabilities.isWebGL2) {
+      this.lens ||= new Lens(renderer, frame.texture.type)
+      U.frame.value = this.lens.render(frame.texture, frame.depthTexture, camera, frame.width, frame.height, fx[10])
+      U.speed.value = 0
+    } else if (this.lens) { this.lens.dispose(); this.lens = null }
     renderer.setRenderTarget(null)
     renderer.render(post, screen)
+    U.frame.value = frame.texture
+    U.speed.value = speed
   }
   // Link every program up front, including those of objects still hidden
   // (patrol car, wreckage), instead of on their first frame during a run.

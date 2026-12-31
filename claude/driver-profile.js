@@ -115,7 +115,7 @@ async function play(){
  switcher.textContent=active?'Profil · '+active.nick+' · Wyloguj':'Gość · Zaloguj się'
  gate.close()
  try{
-  await import('./online-game.js?v=u1')
+  await import('./online-game.js?v=c1')
   for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=report1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   if(!gate.open)gate.showModal()
