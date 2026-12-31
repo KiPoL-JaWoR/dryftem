@@ -15,7 +15,8 @@ import {online} from './duo.js?v=e1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
-import {replay} from './replay.js?v=467a4a72ce'
+import {replay} from './replay.js?v=c1'
+import {ChaseCam} from './src/visual/ChaseCam.js'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset,turnHead,wheelTurn} from './cabin.js'
@@ -835,6 +836,15 @@ function followView(car,change,dt){
  const cameraError=delta(car.heading-car.viewSlip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.viewCircle)**3
 }
+const chase=new ChaseCam()
+// Outside view only: the weight of the camera. The still picture option turns it off.
+function chaseWeight(heading,spin){
+ const fov=W<H?90:68
+ if(inside||mode!==1||intro>=0||calmView.checked)return chase.rest(camera,fov)
+ const own=newSudety()
+ if(own&&chase.kicked)chase.rest(camera,fov)
+ chase.apply(camera,{t,v,yawRate:carState.yaw,heading,spin,fov,lens:!own})
+}
 function frameSpin(worldYaw,spin){
  const c=carState
  if(inside||spin<.001)return
@@ -1180,6 +1190,7 @@ function renderCircuit(){
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
+ chaseWeight(heading,spin)
  drawEffects(X,Z,yaw+angle)
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
@@ -1232,6 +1243,7 @@ function render(){
  camera.position.set(X-4.1,1.42,-z+4.05);camera.lookAt(X-1.42,1.02,-z-1.21)
  }
  }
+ chaseWeight(Math.atan(slope(z))+carState.cam+gp.look*2.7,spin)
  if(!newSudety())for(let i=0;i<flakes.length;i+=3){
  let d=(rnd(i)*60+3600000-z%60)%60-30
  flakes[i]=X+((rnd(i+1)*54+t*.42)%54)-27
@@ -1429,7 +1441,7 @@ function showTelemetry(){
  $('#speed').textContent=Math.round(v*3.6)
 }
 let parity=0,shotSize='',takeBrake=null
-const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio)
+const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio,()=>!renderer.cpu&&graphics.state.profile!=='LOW')
 function otherFrame(){
  const obj=duo.partner||(chasing()&&unit.car.visible?unit.car:null)
  if(!obj||!obj.userData.sample)return null
@@ -1449,7 +1461,9 @@ function capturePose(){
 function drawTake(ctx,p,place,frames,i){
  const {width:w,height:h}=ctx.canvas,world=$('#world')
  if(shotSize!==w){
-  renderer.setSize(w,h,false);winterFX?.resize(w,h);sudety?.resize();shotSize=w
+  // Draw the take larger and scale it down: smooth edges in the film too.
+  const k=renderer.cpu?1:{HIGH:1.5,ULTRA:2,EXTREME:2,CINEMATIC:2}[graphics.state.profile]||1
+  renderer.setSize(w*k,h*k,false);winterFX?.resize(w*k,h*k);sudety?.resize();shotSize=w
  }
  place(camera)
  const saved=[W,H,z,x,lot,angle,inside,carState,unit.car.visible]
@@ -1482,6 +1496,7 @@ function drawTake(ctx,p,place,frames,i){
   if(obj)[obj.position.x,obj.position.z,obj.rotation.y,obj.visible]=restoreCar
   ;[W,H,z,x,lot,angle,inside,carState,unit.car.visible]=saved
   takeBrake=null
+  camera.userData.lens=null
  }
  // Reconstruct the tyre smoke from the timeline, including after a seek.
  const v3=new T.Vector3()
