@@ -9,9 +9,11 @@ float cN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float carDirt=0.;
 `
 // Shared by every car on the scene.
-export const weather = { uCarWet: { value: 0 }, uCarDust: { value: 0.55 } }
+export const weather = { uCarWet: { value: 0 }, uCarDust: { value: 0.32 } }
 export function carFinish(m) {
   if (m.userData.finish) return
+  // The clear coat gives the sharp reflection, the pigment below stays soft.
+  m.roughness = Math.max(m.roughness, 0.4)
   const finish = (m.userData.finish = (s) => {
     Object.assign(s.uniforms, weather)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCarP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCarP=position;')

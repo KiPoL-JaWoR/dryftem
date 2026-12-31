@@ -1,7 +1,8 @@
 import {driftZones,flagPoint} from './zones.js?v=j1'
 import {arena,prop} from './obstacles.js'
 import {box,pole} from './impact.js'
-import {forest} from './src/visual/Forest.js'
+import {greenery} from './src/aspal/Greenery.js'
+import {paddock} from './src/aspal/Paddock.js'
 import {billboards} from './boards.js?v=fa634997e3'
 import * as T from './three.js'
 // Reference points read by eye from the venue diagram. Distances along the closed spline are in metres.
@@ -162,10 +163,11 @@ export function mapDraw(canvas,s,offset=0,heading=0,free=null,short=false,sprint
  c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,7);c.lineTo(-10,11);c.closePath();c.fillStyle='#ff4929';c.fill();c.strokeStyle='white';c.lineWidth=4;c.stroke();c.restore()
 }
 export function circuit(material){
- const objects=[],faces=[],pos=[],rgb=[],red=[.94,.115,.08],white=[.92,.94,.98],dark=[.088,.107,.144],gray=[.365,.401,.46]
- function quad(a,b,c,d,col,layer=0){
+ const objects=[],faces=[],pos=[],rgb=[],way=[],red=[.94,.115,.08],white=[.92,.94,.98],dark=[.088,.107,.144],gray=[.365,.401,.46]
+ // lane: offset and distance along the road at each corner, for the road shader
+ function quad(a,b,c,d,col,layer=0,lane=null){
  let pts=[a,b,c,d].map(p=>p.slice(0,3))
- for(let i of [0,1,2,0,2,3]){pos.push(...pts[i]);rgb.push(...col)}
+ for(let i of [0,1,2,0,2,3]){pos.push(...pts[i]);rgb.push(...col);way.push(...(lane?lane[i]:[99,0]))}
  faces.push({pts,col,layer,x:(a[0]+c[0])/2,z:(a[2]+c[2])/2})
  }
  function block(s,u,y,w,h,l,col){
@@ -213,11 +215,12 @@ export function circuit(material){
   for(let j=1;j<10;j++)panel(x,j*.43,-87.91,5.8,.038,dark)
   panel(x+.15,3.06,-87.9,5.5,.58,[.15,.23,.28])
  }
+ function lane(s,a,b,l){return [[a,s],[b,s],[b,s+l],[a,s+l]]}
  for(const x of [-76,-46])quad([x,0,-88],[x,0,-98],[x,7,-98],[x,7,-88],dark,3)
  panel(-76,0,-98,30,7,dark);slab(-76,-98,30,10,7,dark,3)
  if(curve===photo)slab(89,-71,104,96,-.02,dirt,-2)
  for(let i=0;i<lapLength;i+=2)
-  quad(at(i,-11,-.016),at(i,11,-.016),at(i+2,11,-.016),at(i+2,-11,-.016),dirt,-2)
+  quad(at(i,-11,-.016),at(i,11,-.016),at(i+2,11,-.016),at(i+2,-11,-.016),dirt,-2,lane(i,-11,11,2))
 
  if(curve===photo){
  // Subdivide the slab so the software camera can clip nearby tiles.
@@ -247,8 +250,8 @@ export function circuit(material){
  const n=Math.ceil(length/1.5)
  for(let i=0;i<n;i++){
   const a=first+i*length/n,b=first+(i+1)*length/n
-  function strip(u,v,h,col,layer){quad(bypass(a,u,h),bypass(a,v,h),bypass(b,v,h),bypass(b,u,h),col,layer)}
-  quad(bypass(a,-11,-.017),bypass(a,11,-.017),bypass(b,11,-.017),bypass(b,-11,-.017),dirt,-2)
+  function strip(u,v,h,col,layer){quad(bypass(a,u,h),bypass(a,v,h),bypass(b,v,h),bypass(b,u,h),col,layer,lane(a,u,v,b-a))}
+  quad(bypass(a,-11,-.017),bypass(a,11,-.017),bypass(b,11,-.017),bypass(b,-11,-.017),dirt,-2,lane(a,-11,11,b-a))
   strip(-6,6,-.004,i%4?[.512,.537,.57]:[.49,.514,.55],0)
   for(const k of [-1,1]){
    const [x,,z]=bypass((a+b)/2,k*5.7)
@@ -259,9 +262,9 @@ export function circuit(material){
  }
  }
  for(let i=0;i<lapLength;i+=2){
- function band(a,b,y,col,layer=1){quad(at(i,a,y),at(i,b,y),at(i+2,b,y),at(i+2,a,y),col,layer)}
+ function band(a,b,y,col,layer=1){quad(at(i,a,y),at(i,b,y),at(i+2,b,y),at(i+2,a,y),col,layer,lane(i,a,b,2))}
  band(-6,6,0,i%6? [.512,.537,.57]:[.49,.514,.55],0)
- if(!(i%6))quad(at(i,-6,.002),at(i,6,.002),at(i+.048,6,.002),at(i+.048,-6,.002),gray,1)
+ if(!(i%6))quad(at(i,-6,.002),at(i,6,.002),at(i+.048,6,.002),at(i+.048,-6,.002),gray,1,lane(i,-6,6,.048))
  for(let k of [-1,1]){
  if(curve===photo&&k===1){
   if(approach(i+1))continue
@@ -304,7 +307,7 @@ export function circuit(material){
    objects.push(box('barierka',x,z,.24,3.04,yaw))
   }
  }
- const base=pos.length/3,trees=[],grass=[]
+ const base=pos.length/3,trees=[]
  // Keep the lightweight silhouettes for the software renderer.
  if(material){
   const tree=(x,z,h,seed)=>{
@@ -316,7 +319,7 @@ export function circuit(material){
     const light=.68+.21*level+.19*Math.sin(seed*57)
     for(let j=0;j<6;j++){
      pos.push(...ring(j),...ring(j+1),...tip)
-     for(let v=0;v<3;v++)rgb.push(.043*light,.129*light,.099*light)
+     for(let v=0;v<3;v++){rgb.push(.043*light,.129*light,.099*light);way.push(99,0)}
     }
    }
   }
@@ -373,6 +376,7 @@ export function circuit(material){
   pins.push({index,start,end:faces.length,x,z,dx:nz*zone.side,dz:-nx*zone.side,hit:-10})
  }
  const stripes=new T.BufferGeometry()
+ way.splice(paintStart*2)
  stripes.setAttribute('position',new T.Float32BufferAttribute(pos.splice(paintStart*3),3))
  stripes.setAttribute('color',new T.Float32BufferAttribute(rgb.splice(paintStart*3),3))
  function tapFlag(id,now){pins[id].hit=now}
@@ -398,31 +402,10 @@ export function circuit(material){
  let mesh=null
  if(material){
  let geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setAttribute('lane',new T.Float32BufferAttribute(way,2))
  mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.renderOrder=1 // after the car: hidden ground is not shaded
- const marks=new T.Mesh(stripes,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}))
+ const marks=new T.Mesh(stripes,new T.MeshBasicMaterial({vertexColors:true,color:0xb8b8b8,side:T.DoubleSide,toneMapped:false}))
  marks.frustumCulled=false;mesh.add(marks)
- for(let i=0;i<lapLength;i+=.57){
-  for(const side of [-1,1]){
-   const [x,,z]=at(i,side*(7.6+1.6*Math.sin(i*42)**2))
-   if(lanes.some(([, ,X,,Z])=>(x-X)**2+(z-Z)**2<51))continue
-   if(yard.some(([a,b,w,d])=>x>a-1&&x<a+w+1&&z>b-1&&z<b+d+1))continue
-   grass.push([x,z,.24+.31*Math.sin(i*8)**2,i])
-  }
- }
- forest(mesh,base,trees,false,grass)
- const board=document.createElement('canvas');board.width=1024;board.height=96
- const ctx=board.getContext('2d')
- ctx.fillStyle='#101419';ctx.fillRect(0,0,1024,96)
- ctx.fillStyle='white';ctx.font='italic 900 51px sans-serif'
- ctx.fillText('CLASSIC CUSTOMS',115,65)
- ctx.fillStyle='#ffae35';ctx.fillText('GARAGE  /  ZIOMEK',615,65,390)
- const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace
- const logo=new Image()
- logo.onload=()=>{ctx.drawImage(logo,8,2,92,92);map.needsUpdate=true}
- logo.src='../beta/ccg.png'
- const sign=new T.Mesh(new T.PlaneGeometry(19,1.78),new T.MeshBasicMaterial({map}))
- sign.position.set(-61,5.5,-87.83);mesh.add(sign)
  }
  // Bucket the actual paved triangles, including the apron, both links and the bypass.
  const grid=new Map(),cell=(x,z)=>Math.floor(x/8)+1024*Math.floor(z/8)
@@ -484,6 +467,20 @@ export function circuit(material){
   if(Math.abs(u)>5.7||Math.hypot(p[0]-x,p[2]-z)>.015)return
   if(fn===bypass&&(q<first||q>forkEnd))return
   return [(q+lapLength)%lapLength,u,fn===bypass]
+ }
+ if(mesh){
+  // Growth thins out away from the road; paved ground stays clear.
+  const verge=[]
+  for(let i=0;i<lapLength;i+=.5)for(const side of [-1,1]){
+   for(const [u,spread] of [[8.6,3],[10.5,4],[13,7],[18,10],[26,14]]){
+    if(u>12&&i%1)continue
+    const [x,,z]=at(i,side*u);for(let k=0;k<(u<12?2:3);k++)verge.push([x,z,spread])
+   }
+  }
+  greenery(mesh,base,trees,surface,verge)
+  const site=paddock(mesh,at,curve===photo,startLine),plants=mesh.userData.refreshForest
+  mesh.userData.refreshForest=()=>{plants();site.refresh()}
+  site.refresh()
  }
  const ads=billboards(mesh,curve===photo,at)
  if(mesh)for(let i=0;i<lapLength;i+=40){const [x,,z,a]=at(i,-8);objects.push(prop(mesh,'latarnia',x,z,a))}
