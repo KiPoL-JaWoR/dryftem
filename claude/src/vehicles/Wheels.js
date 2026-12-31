@@ -4,7 +4,7 @@ import { Sculptor, mix, clamp, smooth } from './Sculpt.js'
 // Wheels in the hub's own axes: the axle runs along x, the outer face is +x on
 // the right and -x on the left. Contact radius .327 and width stay as in the game.
 const { abs, sin, cos, PI, max, min } = Math
-let wall, tyreSkin
+let wall
 
 // Sidewall lettering, one texture for every tyre in the game.
 function lettering() {
@@ -34,12 +34,25 @@ function lettering() {
   return wall
 }
 // Tread blocks and scuffed shoulders are drawn by the shader from hub position.
+// Each wheel has its own state, all of them share one program.
 function rubberSkin() {
-  if (tyreSkin) return tyreSkin
-  const m = (tyreSkin = new T.MeshStandardMaterial({ color: 0x17181a, roughness: 0.88 }))
+  const m = new T.MeshStandardMaterial({ color: 0x17181a, roughness: 0.88 })
+  // Way to the ground seen from the turning hub and how flat the tyre is; wear, heat.
+  const U = (m.tyre = { uDown: { value: new T.Vector3(-1, 0, 0) }, uWorn: { value: new T.Vector2() } })
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTy=position;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTy;').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+    Object.assign(s.uniforms, U)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTy;uniform vec3 uDown;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vTy=position;
+if(uDown.z>0.){
+ // An empty tyre lies on the road and spills over the rim, the rim stays round.
+ float h=dot(position.yz,uDown.xy),r=length(position.yz);
+ transformed.yz-=uDown.xy*max(0.,h-.26);
+ transformed.x*=1.+.42*smoothstep(.12,.27,h)*smoothstep(.22,.27,r)*(1.-.45*smoothstep(.3,.327,r));
+}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vTy;uniform vec3 uDown;uniform vec2 uWorn;
+float tH(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float tN(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(tH(i),tH(i+vec2(1,0)),u.x),mix(tH(i+vec2(0,1)),tH(i+1.),u.x),u.y);}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 {
  float r=length(vTy.yz),a=atan(vTy.y,vTy.z)*11.4592,x=vTy.x,crown=smoothstep(.312,.322,r);
  // Swept grooves, wider towards the shoulder, siped blocks between.
@@ -47,13 +60,32 @@ function rubberSkin() {
  float cut=1.-smoothstep(.05,.05+w+.03,min(k,1.-k));
  float side=smoothstep(.018,.03,abs(x));
  float sipe=1.-smoothstep(.02,.02+w,abs(fract(a*2.+.5+abs(x)*20.)-.5));
- diffuseColor.rgb*=mix(1.,1.-.8*cut*side-.3*sipe*side,crown*(1.-smoothstep(.25,.9,w)));
+ float bald=smoothstep(.1,.8,uWorn.x);
+ diffuseColor.rgb*=mix(1.,1.-(.8*cut*side+.3*sipe*side)*(1.-bald),crown*(1.-smoothstep(.25,.9,w)));
  float dust=.5+.5*sin(atan(vTy.y,vTy.z)*7.+x*40.);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.102,.092),smoothstep(.29,.322,r)*(.3+.22*dust));
  roughnessFactor=mix(.72,.95,crown);
+ if(uWorn.x+uWorn.y+uDown.z>0.){
+  float turn=atan(vTy.y,vTy.z),far=1.-smoothstep(.25,.9,w);
+  // Scrubbed tread: fine grain across, rolled-up crumbs at the shoulders.
+  float grain=tN(vec2(turn*46.,x*30.)),crumb=tN(vec2(turn*64.,x*170.));
+  float used=crown*smoothstep(.02,.35,uWorn.x);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.047,.047)*(.65+.7*mix(.5,grain,far)),used*.8);
+  diffuseColor.rgb*=1.-used*.55*smoothstep(.6,.8,crumb)*smoothstep(.05,.085,abs(x))*far;
+  // Near the end the canvas shows through on the inner shoulder.
+  float cord=crown*smoothstep(.8,.97,uWorn.x)*smoothstep(.42,.62,tN(vec2(turn*3.,x*14.)+7.));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.185,.16)*(.6+.4*step(.5,fract(x*260.))),cord*.75*far);
+  // Hot rubber turns sticky: darker, with a dull shine.
+  float hot=crown*uWorn.y;
+  diffuseColor.rgb*=1.-.45*hot;
+  roughnessFactor=mix(roughnessFactor,.42+.2*grain,hot*(1.-cord));
+  // Gashes of a burst carcass.
+  float gash=uDown.z*smoothstep(.66,.72,tN(vec2(turn*7.,r*34.+x*9.)))*smoothstep(.25,.28,r);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004),gash*.9);
+ }
 }`)
   }
-  m.customProgramCacheKey = () => 'tyre1'
+  m.customProgramCacheKey = () => 'tyre2'
   return m
 }
 
@@ -68,8 +100,8 @@ const STYLES = {
   sport: { n: 7, w: [0.04, 0.026], dish: 0.05, lip: 0.022 },
 }
 
-export function dressWheels({ model, wheels, discs }, spec, { chrome, gap }) {
-  const style = STYLES[spec.rim] || STYLES.twin, face = lettering(), rubber = rubberSkin()
+export function dressWheels({ model, wheels, discs, tyres }, spec, { chrome, gap }) {
+  const style = STYLES[spec.rim] || STYLES.twin, face = lettering()
   // Each axle has its own discs: they do not heat up alike.
   const irons = [0, 1].map((i) => {
     const m = new T.MeshStandardMaterial({ color: 0x8d9195, metalness: 0.85, roughness: 0.34 })
@@ -80,6 +112,8 @@ export function dressWheels({ model, wheels, discs }, spec, { chrome, gap }) {
   const hat = new T.MeshStandardMaterial({ color: 0x3c3835, metalness: 0.5, roughness: 0.7 })
   const inner = new T.MeshStandardMaterial({ color: 0x2b2d30, metalness: 0.6, roughness: 0.6 })
   for (const wheel of wheels) {
+    const rubber = rubberSkin()
+    if (tyres) tyres[wheels.indexOf(wheel)] = rubber.tyre
     const side = Math.sign(wheel.position.x), rearAxle = wheel.position.z > 0
     wheel.position.x = side * (spec.W - 0.128)
     const hub = wheel.children[0], caliper = wheel.children[1]
