@@ -8,6 +8,8 @@ import { SudetyWeather } from './SudetyWeather.js'
 import { SudetyParticles, SudetyTracks } from './SudetyParticles.js'
 import { SudetyVehicles } from './SudetyVehicles.js'
 import { SudetyPostFX } from './SudetyPostFX.js'
+import { SudetyCockpit } from './SudetyCockpit.js'
+import { SudetyCamera } from './SudetyCamera.js'
 
 // SUDETY - night pass. Owns everything drawn on this route and nothing else:
 // enter() takes over the shared scene, leave() returns it as it was, and
@@ -44,6 +46,9 @@ export class SudetyWorld {
     this.particles = new SudetyParticles(this.light, this.post.shared, this.tiles)
     this.tracks = new SudetyTracks(this.light, this.tiles)
     this.vehicles = new SudetyVehicles(this.light)
+    this.cockpit = new SudetyCockpit(this.light, this.post.shared)
+    this.head = new SudetyCamera()
+    this.frame = 0
     this.post.air.add(this.particles.mesh, this.weather.mesh)
     this.group = new T.Group()
     this.group.add(this.light.sky, this.forest.group, this.tracks.mesh)
@@ -91,6 +96,7 @@ export class SudetyWorld {
     this.tracks.reset()
     this.resize()
     this.last = null
+    this.head.reset()
   }
 
   leave() {
@@ -106,6 +112,7 @@ export class SudetyWorld {
     renderer.toneMappingExposure = saved.exposure
     this.camera.fov = saved.fov
     this.camera.updateProjectionMatrix()
+    this.cabin = false
     // Frame buffers and shadow maps are the bulk of the memory.
     this.post.free()
     this.light.resize(0, 1)
@@ -170,7 +177,7 @@ export class SudetyWorld {
   // Ground height under the car, zero anywhere on the road.
   height(z, x) { return ground(z, x) }
 
-  draw({ X, z, x, yaw, inside, v, slip, t, high, brake, motion, car, others, unit, golf, weather, still }) {
+  draw({ X, z, x, yaw, inside, v, slip, t, high, brake, motion, car, others, unit, golf, weather, still, spec, rpm = 0, turn = 0, calm }) {
     const { light, camera, scene, renderer, post, q } = this, U = light.U, fx = this.settings.fx
     this.look(weather)
     const dt = this.last == null ? 0 : Math.min(0.05, Math.max(0, t - this.last))
@@ -179,6 +186,13 @@ export class SudetyWorld {
     const y = Math.abs(x) > 4.5 ? this.height(z, x) * 0.8 : 0
     this.lift += (y - this.lift) * (still ? 1 : 1 - Math.exp(-dt * 9))
     camera.position.y += this.lift
+    // The driver's head answers to the forces, outside it is only a hint.
+    const sway = this.head.update(dt, { car: motion, v, x, rpm, inside, calm: calm || still, t }), part = inside ? 1 : 0.35
+    camera.rotation.x += sway.pitch * part
+    camera.rotation.z += sway.roll * part
+    if (inside) camera.rotation.y -= sway.look
+    camera.position.y += sway.y * part
+    if (Math.abs(camera.fov - this.saved.fov - sway.fov) > 0.02) { camera.fov = this.saved.fov + sway.fov; camera.updateProjectionMatrix() }
     // Never let the chase camera sink into a bank.
     const cs = -camera.position.z, floor = this.height(cs, camera.position.x - this.center(cs)) + 0.35
     if (!inside && camera.position.y < floor) camera.position.y = floor
@@ -242,7 +256,13 @@ export class SudetyWorld {
     post.U.uSpeed.value = v / 43
     post.U.uTurn.value = slip
     post.U.uNight.value = this.sky.exposure > 1 ? 1 : 0
-    const cockpit = inside && this.cockpit?.ready ? this.cockpit : null
+    this.cabin = inside && !!spec && this.cockpit.prepare(spec, renderer, post.cabin)
+    const cockpit = this.cabin ? this.cockpit : null
+    if (cockpit) {
+      const night = this.sky.exposure > 1
+      cockpit.update(dt, { car: motion, speed: v, rpm, gear: motion.reverse ? 'R' : v < 0.1 ? 'N' : motion.gear || Math.min(5, 1 + Math.floor(v / 9)), high, t, turn, sway, camera, pose, sky: this.sky, name: this.skyName, night })
+      if (q.mirror && this.frame++ % 2 === 0) cockpit.reflect(renderer, scene, pose, q.mirror)
+    }
     const bloom = q.bloom ? 0.11 * (this.settings.state.bloomIntensity || 0.6) : 0
     post.render(scene, camera, cockpit, bloom)
   }

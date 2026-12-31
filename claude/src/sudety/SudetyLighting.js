@@ -11,12 +11,12 @@ export const skies = {
   // Late winter night on the pass. The default weather of the route.
   default: { lamps: 1, key: [0x9fb8e8, 0.05, 0.55], zenith: [0.011, 0.0155, 0.025], horizon: [0.037, 0.046, 0.064], ground: [0.044, 0.053, 0.07], fog: [0.025, 0.032, 0.046], density: 0.0145, snow: 1, wind: 3.4, exposure: 1.45, stars: 0, moon: 0, mist: 1 },
   night: { lamps: 1, key: [0xa9c2ff, 0.3, 0.42], zenith: [0.006, 0.011, 0.028], horizon: [0.024, 0.036, 0.066], ground: [0.032, 0.041, 0.062], fog: [0.02, 0.03, 0.052], density: 0.0052, snow: 0.12, wind: 1.2, exposure: 1.4, stars: 1, moon: 1, mist: 0.7 },
-  snow: { lamps: 1, key: [0xdfe8f5, 0.5, 0.8], zenith: [0.3, 0.35, 0.42], horizon: [0.46, 0.51, 0.57], ground: [0.42, 0.45, 0.5], fog: [0.43, 0.48, 0.54], density: 0.0125, snow: 0.9, wind: 2.8, exposure: 0.92, stars: 0, moon: 0, mist: 0.5 },
+  snow: { lamps: 1, beam: 0.36, key: [0xdfe8f5, 0.5, 0.8], zenith: [0.3, 0.35, 0.42], horizon: [0.46, 0.51, 0.57], ground: [0.42, 0.45, 0.5], fog: [0.43, 0.48, 0.54], density: 0.0125, snow: 0.9, wind: 2.8, exposure: 0.92, stars: 0, moon: 0, mist: 0.5 },
   day: { lamps: 0, key: [0xffefd9, 3.4, 0.5], zenith: [0.13, 0.27, 0.56], horizon: [0.5, 0.62, 0.76], ground: [0.46, 0.5, 0.57], fog: [0.47, 0.58, 0.72], density: 0.0031, snow: 0, wind: 1, exposure: 0.86, stars: 0, moon: 0, mist: 0.15 },
-  sunset: { lamps: 1, key: [0xff9550, 2.3, 0.15], zenith: [0.07, 0.11, 0.24], horizon: [0.62, 0.33, 0.2], ground: [0.2, 0.19, 0.25], fog: [0.36, 0.22, 0.19], density: 0.0048, snow: 0.05, wind: 1, exposure: 0.96, stars: 0, moon: 0, mist: 0.4 },
-  rain: { lamps: 1, key: [0xb9c6d8, 0.12, 0.8], zenith: [0.045, 0.055, 0.07], horizon: [0.085, 0.1, 0.12], ground: [0.06, 0.068, 0.08], fog: [0.07, 0.083, 0.1], density: 0.011, snow: 0, rain: 1, wind: 2, exposure: 1.06, stars: 0, moon: 0, mist: 0.8 },
-  fog: { lamps: 1, key: [0xd6dee8, 0.2, 0.8], zenith: [0.16, 0.18, 0.2], horizon: [0.24, 0.265, 0.29], ground: [0.2, 0.22, 0.24], fog: [0.22, 0.245, 0.27], density: 0.034, snow: 0.05, wind: 0.6, exposure: 1, stars: 0, moon: 0, mist: 1 },
-  hurricane: { lamps: 1, key: [0xaebccb, 0.15, 0.7], zenith: [0.05, 0.06, 0.072], horizon: [0.12, 0.135, 0.15], ground: [0.09, 0.1, 0.115], fog: [0.1, 0.115, 0.13], density: 0.018, snow: 0.75, wind: 15, exposure: 1.05, stars: 0, moon: 0, mist: 0.9 },
+  sunset: { lamps: 1, beam: 0.6, key: [0xff9550, 2.3, 0.15], zenith: [0.07, 0.11, 0.24], horizon: [0.62, 0.33, 0.2], ground: [0.2, 0.19, 0.25], fog: [0.36, 0.22, 0.19], density: 0.0048, snow: 0.05, wind: 1, exposure: 0.96, stars: 0, moon: 0, mist: 0.4 },
+  rain: { lamps: 1, beam: 0.85, key: [0xb9c6d8, 0.12, 0.8], zenith: [0.045, 0.055, 0.07], horizon: [0.085, 0.1, 0.12], ground: [0.06, 0.068, 0.08], fog: [0.07, 0.083, 0.1], density: 0.011, snow: 0, rain: 1, wind: 2, exposure: 1.06, stars: 0, moon: 0, mist: 0.8 },
+  fog: { lamps: 1, beam: 0.55, key: [0xd6dee8, 0.2, 0.8], zenith: [0.16, 0.18, 0.2], horizon: [0.24, 0.265, 0.29], ground: [0.2, 0.22, 0.24], fog: [0.22, 0.245, 0.27], density: 0.034, snow: 0.05, wind: 0.6, exposure: 1, stars: 0, moon: 0, mist: 1 },
+  hurricane: { lamps: 1, beam: 0.8, key: [0xaebccb, 0.15, 0.7], zenith: [0.05, 0.06, 0.072], horizon: [0.12, 0.135, 0.15], ground: [0.09, 0.1, 0.115], fog: [0.1, 0.115, 0.13], density: 0.018, snow: 0.75, wind: 15, exposure: 1.05, stars: 0, moon: 0, mist: 0.9 },
 }
 
 export const noiseGLSL = `
@@ -273,7 +273,7 @@ void main(){
     const broken = motion.crash?.lamps || 0
     U.uLampOn.value.set(s.lamps && !(broken & 1) ? 1 : 0, s.lamps && !(broken & 4) ? 1 : 0)
     U.uHigh.value = high ? 1 : 0
-    U.uLampC.value.set(1, 0.74, 0.45).multiplyScalar(2500)
+    U.uLampC.value.set(1, 0.74, 0.45).multiplyScalar(2500 * (s.beam ?? 1))
     const rear = golf ? 2.1 : 2.25
     U.uTailP.value.set(x - fx * rear, y + 0.62, z - fz * rear)
     U.uTailD.value.set(-fx, -0.12, -fz)

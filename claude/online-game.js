@@ -16,7 +16,7 @@ import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=467a4a72ce'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
-import {createCabin,seatOffset,turnHead} from './cabin.js'
+import {createCabin,seatOffset,turnHead,wheelTurn} from './cabin.js'
 import {starterId,repaired,settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=easy1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
@@ -356,7 +356,7 @@ function openSetup(){
 }
 let realistic=false
 try{const preset=localStorage.beta_dryftemPhysics;realistic=preset==='pro';easy=preset==='easy'}catch{}
-const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG'),driftLook=$('#driftLook')
+const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG'),driftLook=$('#driftLook'),calmView=$('#calmView')
 function refreshPower(){
  showAid()
  document.body.classList.toggle('pro',realistic)
@@ -954,8 +954,8 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [vectors,loads,cabinG,driftLook,introBox,$('#sirenOn')]){
- try{const saved=localStorage['beta_'+box.id];box.checked=box===cabinG?saved==='on':saved!=='off'}catch{}
+for(const box of [vectors,loads,cabinG,driftLook,calmView,introBox,$('#sirenOn')]){
+ try{const saved=localStorage['beta_'+box.id];box.checked=box===calmView&&!saved?matchMedia('(prefers-reduced-motion:reduce)').matches:box===cabinG||box===calmView?saved==='on':saved!=='off'}catch{}
  box.onchange=()=>{try{localStorage['beta_'+box.id]=box.checked?'on':'off'}catch{}}
 }
 function describe(){
@@ -1129,13 +1129,19 @@ function driverView(X,Z,heading,bob=0){
  const offset=seatOffset(carState)
  camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
 }
+const cabinStyle=()=>activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar
+function cabinSpec(){
+ return {id:cabinStyle(),pilot:$('#pilot').value,pro:realistic,side:carState.setup?.rhd?-1:1,v8:!!carState.setup?.v8,art:cockpit,
+  paint:carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')}
+}
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
  const windy=weather()==='hurricane'&&mode===1
  const air=windy?()=>hurricane(g,W,H,runtime):null
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
+  if(newSudety()&&sudety.cabin){g.clearRect(0,0,W,H);air?.()}
+  else cockpit(g,W,H,wheelView(carState,realistic),cabinStyle(),$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
  }else {g.clearRect(0,0,W,H);air?.()}
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8],newSudety())
  if(cleanView)return
@@ -1208,7 +1214,7 @@ function render(){
  camera.position.set(X-4.1,1.42,-z+4.05);camera.lookAt(X-1.42,1.02,-z-1.21)
  }
  }
- for(let i=0;i<flakes.length;i+=3){
+ if(!newSudety())for(let i=0;i<flakes.length;i+=3){
  let d=(rnd(i)*60+3600000-z%60)%60-30
  flakes[i]=X+((rnd(i+1)*54+t*.42)%54)-27
  flakes[i+1]=12-((rnd(i+2)*14+t*2.35)%14)
@@ -1220,7 +1226,7 @@ function render(){
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
 
  cabinLoads()
- if(newSudety())drawSudety({X,z,yaw:Math.atan(slope(z))+angle,inside:inside&&intro<0,v,slip:carState.slip,t,high,brake:brakeLights(),motion:wheelView(carState,realistic),weather:weather()})
+ if(newSudety())drawSudety({X,z,yaw:Math.atan(slope(z))+angle,inside:inside&&intro<0,v,slip:carState.slip,t,high,brake:brakeLights(),motion:wheelView(carState,realistic),weather:weather(),spec:cabinSpec(),rpm:revs(carState),turn:wheelTurn(wheelView(carState,realistic)),calm:calmView.checked||!mode})
  else if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
  else renderer.render(scene,camera)
  overlay(X,-z,Math.atan(slope(z))+angle)
