@@ -988,7 +988,7 @@ function resetRound(){
  short=checkpoint=false;base=shortLaps=trail.length=0
  z=startLine;shift=-z
  lot=null;untimed=false;lotDistance=0
- traffic.reset();unit.reset();vfx.reset();intro=-1;runtime=turnSum=0
+ traffic.reset();unit.reset(chasing()&&!renderer.cpu);vfx.reset();intro=-1;runtime=turnSum=0
  $('#finish').hidden=$('#opening').hidden=true
  document.body.classList.remove('intro')
  $('#pursuit').hidden=$('#challenge').hidden=true

@@ -284,8 +284,38 @@ const golf4 = {
   extra: ({ S, K, mats }) => S.strip(mats.paint, 50, (t, off) => { const k = mix(-1, 1, t), q = K(3 - abs(k) * 0.9, 0.985, off); return [q[0] * sign(k || 1), q[1] + 0.008, q[2] + 0.02] }, 0.1, { lift: 0.002, dome: 0.014 }),
 }
 
+// ── #DRYFTEM Official Team: the coupe stripped for drifting ──
+const teamFront = {
+  holes: e46Front.holes,
+  build({ S, B, model, mats: M }) {
+    const [lamp, turn] = this.holes, on = at(B), own = (color, e) => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: e, roughness: 0.25 })
+    // Rings stay on as daytime running lights; the corner lenses are smoked.
+    const ring = model.team === 1 ? own(0xeaf4ff, 1.5) : own(0xff9a12, 1.3), yellow = own(0xffa21c, 0.45), smoked = own(0x33190c, 0.05)
+    well(S, B, lamp, 0.075, M.trim, M.under)
+    // Inner unit burns, the outer one makes way for an air duct.
+    reflector(S, B, 0.375, 0.722, 0.058, 0.068, M, { ringed: M.gloss })
+    for (const k of [1, -1]) {
+      const p = flipX(B(0.375, 0.722, -0.01), k), d = flipX(facing(B, 0.375, 0.722), k)
+      S.place(ring, new T.TorusGeometry(0.05, 0.0062, 10, 48), p, d)
+      if (model.team === 2) S.place(yellow, new T.SphereGeometry(0.043, 24, 8, 0, PI * 2, 0, PI / 2).scale(1, 0.3, 1).rotateX(PI / 2), flipX(B(0.375, 0.722, -0.02), k), d)
+      const q = flipX(B(0.578, 0.722, -0.004), k), e = flipX(facing(B, 0.578, 0.722), k)
+      S.place(M.gloss, new T.RingGeometry(0.052, 0.074, 40), q, e)
+      S.place(M.trim, new T.LatheGeometry([[0.052, 0], [0.047, -0.02], [0.044, -0.07]].map((a) => new T.Vector2(...a)), 36).rotateX(PI / 2), q, e)
+      for (let i = -3; i <= 3; i++) S.place(M.bowl, new T.BoxGeometry(2 * Math.sqrt(0.046 ** 2 - (i * 0.0125) ** 2), 0.0022, 0.003).translate(0, i * 0.0125, -0.03), q, e)
+    }
+    S.both(M.lens, 24, 8, (u, v) => B(mix(lamp[0], 0.488, u), mix(lamp[2], lamp[3], v), 0.0015))
+    S.both(M.gloss, 14, 6, (u, v) => B(mix(0.488, 0.5, u), mix(lamp[2], lamp[3], v), 0))
+    frame(S, B, M.gap, ...lamp, 0.006)
+    jewelled(S, B, smoked, turn[0], turn[1], turn[2], turn[3], { ribs: 14, lift: 0.004 })
+    frame(S, B, M.gap, ...turn, 0.005)
+    kidney(S, B, M, 0.13, 0.715, 0.106, 0.112, { slats: 10, shape: 4, rim: model.team === 1 ? M.gloss : M.chrome })
+    S.strip(M.gap, 60, (t, off) => on(mix(-0.9, 0.9, t), 0.912, off), 0.006)
+  },
+}
+const team46 = { ...coupe46, cut: 0.53, strips: [], intakes: [], lampFront: teamFront, plate: 0.4, rim: 'multi' }
+
 export function specFor(model) {
-  if (model.team || model.police && model.id === 'police') return null
+  if (model.team) return team46
   if (model.golf) return golf4
   if (model.wagon) return touring36
   if (model.turbo) return compact46

@@ -448,6 +448,7 @@ export class VehicleFactory {
       glows.push(sp.material)
       car.add(sp)
     }
+    let beacons
     if (model.police) {
       const blue = lamp(0x0062d4),
         r = lamp(0xff1226),
@@ -464,6 +465,7 @@ export class VehicleFactory {
       }
       box(0, 0.39, -2.16, 1.64, 0.18, 0.04, blue)
       decal(0.4, -2.19, 0.9, 0.16, 'POLICJA', '#0062d4', 'white').rotation.y = Math.PI
+      beacons = { r, b }
       car.userData.flash = (red, on) => {
         r.emissiveIntensity = red && on ? 3 : 0
         b.emissiveIntensity = !red && on ? 3 : 0
@@ -532,10 +534,12 @@ export class VehicleFactory {
       paint.envMapIntensity=enhanced?1.34+.18*wet:1.18
       if(paint.isMeshPhysicalMaterial)paint.clearcoatRoughness=enhanced?.058:.085
     }
-    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,lamps:onTrack?{red,white,reverse}:null})
+    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
+    // Lenses rest dark until somebody switches the bar on.
+    if(sculpt)car.userData.flash?.(true,false)
     if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
-    const deform=bodyDamage(car,wheels,rear)
+    const deform=bodyDamage(car,wheels,rear,!!sculpt)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
   }
 }

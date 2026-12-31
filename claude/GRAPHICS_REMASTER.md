@@ -1,6 +1,6 @@
 # #DRYFTEM – remaster graficzny
 
-Gałąź `claude/remaster`, katalog `claude/`. Stan na 31.12.2026.
+Gałęzie `claude/remaster` (etapy 1–5) i `claude/team-policja` (etap 6), katalog `claude/`. Stan na 31.12.2026.
 Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista dalszych prac jest na końcu.
 
 ## 1. Audyt: co było wcześniej
@@ -23,10 +23,11 @@ Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista d
 | 3. ASPAL | Asfalt z łatami, pęknięciami i śladami gumy, pobocza, roślinność, garaże z widzami, brama, nowe niebo dla każdej pogody |
 | 4. Kabiny 3D na ASPALU | Osobne wnętrza aut, żywe zegary, lusterka z widokiem do tyłu (od HIGH), krople i wycieraczki |
 | 5. Dym, pył i mgła wodna | Chmury 3D oświetlone słońcem, reflektorami i lampami STOP, reagujące na poślizg, prędkość i wiatr |
+| 6. Team 01, Team 02 i radiowozy | Nadwozia E46 bez przedniego zderzaka: rama z giętych rur, intercooler z rurami, chłodnica, lampy z obręczami i wlotem powietrza, naklejki ułożone na blachach. Radiowóz w pościgu i radiowóz gracza: nowe nadwozie, belka LED, pas odblaskowy, anteny. Rozbite lampy i wyrwana rama trzymają się pogniecionego nadwozia |
 
 Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. Nowe nadwozia są w obu trybach.
 
-**Nie zmieniono:** fizyki, tuningu, punktacji, multiplayera, dźwięku, kariery, sterowania, zapisów, przebiegu tras ani kolizji. W `online-game.js` zmieniły się trzy wywołania rysujące obraz.
+**Nie zmieniono:** fizyki, tuningu, punktacji, multiplayera, dźwięku, kariery, sterowania, zapisów, przebiegu tras ani kolizji. W `online-game.js` zmieniły się trzy wywołania rysujące obraz, a w etapie 6 jedno, które przy starcie pościgu wczytuje pełny model radiowozu. Ruch patrolu jest bez zmian.
 
 ## 3. Przed i po
 
@@ -43,6 +44,17 @@ Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. 
 | ![](docs/remaster/sudety-noc.jpg) | |
 
 Zdjęcia dymu pochodzą sprzed ostatniej korekty: w grze jest on nieco rzadszy i nie zasłania auta gracza.
+
+**Team 01 – przed i po**
+
+![Team 01 przed](docs/remaster/team-przed.jpg)
+![Team 01 po](docs/remaster/team-po.jpg)
+
+**Team 02 w garażu, radiowóz nocą i w Sudetach**
+
+![Team 02](docs/remaster/team-garaz.jpg)
+![Radiowóz nocą](docs/remaster/radiowoz-noc.jpg)
+![Radiowóz w Sudetach](docs/remaster/radiowoz-sudety.jpg)
 
 ## 4. Pomiary
 
@@ -65,6 +77,16 @@ Sudety, noc ze śniegiem (z zewnątrz | kabina): LOW 0,38 / 1,3 | 0,44 / 0,9; HI
 
 Na tym komputerze wszystkie zmierzone klatki mieszczą się w 8,3 ms (120 Hz). **Celów dla 1440p, iPada Pro M1 i iPhone'a 15 Pro Max nie sprawdzono.**
 
+Etap 6, ASPAL w dzień, Team 02, okno 1920×1080, GPU / procesor w ms:
+
+| Profil | Jazda swobodna | Pościg, patrol w kadrze |
+| --- | --- | --- |
+| LOW | 0,32 / 1,4 | 0,34 / 1,8 |
+| HIGH | 0,88 / 1,8 | 1,34 / 2,4 |
+| ULTRA | 1,54 / 2,6 | 1,74 / 3,2 |
+
+Pierwszy start pościgu tworzy model radiowozu przez ok. 0,2 s (raz na wczytanie strony).
+
 ## 5. Testy
 
 Sprawdzone, bez błędów JavaScriptu i shaderów:
@@ -76,26 +98,28 @@ Sprawdzone, bez błędów JavaScriptu i shaderów:
 - przełączanie GRAFIKA 2.0 ⇄ KLASYCZNA na ASPALU, zewnątrz i w kabinie;
 - pion 375×812 i poziom 844×390 (emulacja na komputerze, nie telefon);
 - garaż: Compact Ziomka i E46 Mańka z turbo V8;
-- otwarcie Powtórki PRO i jej obraz.
+- otwarcie Powtórki PRO i jej obraz;
+- etap 6: Team 01 i 02 na ASPALU w dzień, Team 01 w pościgu nocą, Team 02 w Sudetach, w kabinie i w garażu; pościg w LOW, HIGH i ULTRA oraz w Sudetach; radiowóz gracza w dzień; rozbite i naprawione auto.
 
-**Nie sprawdzono:** prawdziwego iPada i iPhone'a, jazdy online z drugim graczem, całej kariery, pościgu, rozwałki opon, wyglądu mocno uszkodzonych aut, wszystkich stylów tuningu, zapisu filmu z powtórki, huraganu, klasycznych Sudetów, garażu pozostałych aut.
+**Nie sprawdzono:** prawdziwego iPada i iPhone'a, jazdy online z drugim graczem, całej kariery, pełnego pościgu do końca czasu, rozwałki opon, wyglądu uszkodzeń na każdym aucie, wszystkich stylów tuningu, zapisu filmu z powtórki, huraganu, klasycznych Sudetów, garażu pozostałych aut.
 
 Znane ograniczenia:
 
 - przy pierwszym wejściu do kabiny przez chwilę widać starą kabinę 2D, zanim wczyta się model 3D;
 - w LOW i MEDIUM lusterka w kabinie na ASPALU pokazują tylko kolor nieba;
-- dym 3D ma tylko auto gracza.
+- dym 3D ma tylko auto gracza;
+- małe lusterko pościgu rysuje procesor, dlatego patrol ma w nim prosty model;
+- para i podniesiona maska po stłuczce to nadal stary, kanciasty efekt.
 
 ## 6. Następne zadania, w kolejności
 
-1. Nowe nadwozia Team 01 i Team 02 oraz wyposażenie radiowozu (radiowóz w pościgu ma jeszcze starą bryłę).
-2. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
-3. Regresja z listy „Nie sprawdzono".
-4. Dym 3D rywali i graczy online; płomienie, iskry i odłamki w 3D.
-5. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
-6. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
-7. Kamery i powtórki: bezwładność, głębia ostrości, koło, dron.
-8. Menu, HUD, wybór auta i ekran wyników.
-9. Postacie 3D i animacje w garażu.
-10. Płynne przejścia pory dnia i pogody.
-11. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
+1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
+2. Regresja z listy „Nie sprawdzono".
+3. Dym 3D rywali i graczy online; płomienie, iskry, odłamki i para po stłuczce w 3D.
+4. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
+5. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
+6. Kamery i powtórki: bezwładność, głębia ostrości, koło, dron.
+7. Menu, HUD, wybór auta i ekran wyników.
+8. Postacie 3D i animacje w garażu.
+9. Płynne przejścia pory dnia i pogody.
+10. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.

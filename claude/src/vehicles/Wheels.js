@@ -64,6 +64,7 @@ const STYLES = {
   star: { n: 5, w: [0.062, 0.05], dish: 0.026, lip: 0.016 },
   double: { n: 5, split: 0.13, w: [0.031, 0.026], dish: 0.04, lip: 0.012 },
   blade: { n: 9, w: [0.028, 0.034], dish: 0.022, lip: 0.012 },
+  multi: { n: 12, w: [0.021, 0.0155], dish: 0.036, lip: 0.03 },
   sport: { n: 7, w: [0.04, 0.026], dish: 0.05, lip: 0.022 },
 }
 
