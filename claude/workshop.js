@@ -2,6 +2,8 @@ import {rewardedPilot,openArena,closeArena,paintArena} from './smash.js'
 import {models} from './coupe.js'
 import * as T from './three.js'
 import {garage} from './coupe.js'
+import {Yard} from './src/cartoon/Yard.js'
+import {Voice} from './src/cartoon/Motion.js'
 const $=s=>document.querySelector(s)
 const order=['ZSM','MZS','ZMS','SMZ','ZSM','MZS','SZM'].map(row=>row+'U')
 const starts={U:[.02,6.1,12.05,18.13,24.16,30.15,36.15],Z:[.25,6.21,12.16,18.18,24.28,30.45,36.5],
@@ -16,6 +18,8 @@ let audio,buffers,beat,beacon,siren,radio,radioGain,song=-1,turn=0,scene=0,bag=[
 const assets=['../beta/parked.webp','../beta/ccg.png','../beta/exhaust.webp'].map(url=>{let img=new Image();img.src=url;return img})
 const [cars,logo,exhaust]=assets
 const ready=img=>img.complete&&img.naturalWidth>0
+// The drawn scene. Dialogue, order and sound stay here; it only shows them.
+const yard=new Yard({logo,exhaust});let voice
 let cameraAuto=true,shot='',shotTime=0
 function level(){
  const t=audio.currentTime
@@ -49,7 +53,7 @@ function speakWarp(){
  warpStart=audio.currentTime
  const clip=source=audio.createBufferSource()
  clip.buffer=buffers.warp
- clip.connect(audio.destination)
+ clip.connect(audio.destination);voice.hear(clip)
  clip.onended=()=>{
   if(clip!==source)return
   source=null;next();until=audio.currentTime+1.4
@@ -89,7 +93,7 @@ function flyby(g,back,t,elapsed,start,duration,returning){
  const ease=x=>x*x*(3-2*x)
  const u=(elapsed-start)/duration
  const pan=ease(clamp((elapsed-start+.48)/.58))*ease(clamp((start+duration+.48-elapsed)/.58))
- const y=pan*438
+ const y=pan*438;looking=pan>.02
  const {box,grad}=tools(g)
  g.save()
  box(0,0,1440,y+1,grad(0,y+1,'#020617','#091535'))
@@ -102,12 +106,14 @@ function flyby(g,back,t,elapsed,start,duration,returning){
  g.restore()
  if(u>=0&&u<=1)flyer(g,u,returning)
 }
+let looking=false
 function warpShot(g,back,t){
+ looking=false
  const a=warpTime()
  if(a>=1.8&&a<6.35)return flyby(g,back,t,a,2.28,3.59,false)
  if(a>=23.45&&a<27.75)return flyby(g,back,t,a,23.93,3.34,true)
  if(cameraAuto&&(a<1.8||(a>=6.35&&a<11.1)||(a>=16.55&&a<23.45)||a>=27.75)){
-  cutaway(g,t,'U')
+  yard.close(g,t,{...state('U'),tv:true})
  }else paint(g,back,t)
 }
 
@@ -133,7 +139,7 @@ function speak(){
  shot=turn===1?'':who
 
  let clip=source=audio.createBufferSource()
- clip.buffer=fresh?buffers.newCast[who]:extraLine?buffers.bank:buffers[who];clip.connect(audio.destination)
+ clip.buffer=fresh?buffers.newCast[who]:extraLine?buffers.bank:buffers[who];clip.connect(audio.destination);voice.hear(clip)
  clip.onended=()=>{
   if(clip!==source)return
   source=null;who='';level()
@@ -152,6 +158,7 @@ function speak(){
 }
 function initAudio(){
  audio=new (window.AudioContext||window.webkitAudioContext)()
+ voice=new Voice(audio)
  radio=new Audio();radio.playsInline=true;radio.onended=songNext
  radioGain=audio.createGain();audio.createMediaElementSource(radio).connect(radioGain).connect(audio.destination)
  beacon=audio.createOscillator();beacon.type='triangle'
@@ -301,17 +308,18 @@ export function workshop(drawCar){
  function tick(now){
   if(!active)return
   frame=requestAnimationFrame(tick)
-  if($('#report').open||phone.open||now-last<33)return
-  last=now
+  // As smooth as the device allows: 60 pictures a second, 30 when drawing takes long.
+  if($('#report').open||phone.open||now-last<(yard.heavy?31:15))return
+  yard.pace(now-last);last=now
   if(!arena.hidden){paintArena(now);return}
   if(buffers&&!source&&audio.currentTime>=until)speak()
-  if(!back)back=background(drawCar)
+  yard.fit(canvas)
   if(scene===WARP&&source)warpShot(g,back,now/1000)
-  else paint(g,back,now/1000)
+  else{looking=false;paint(g,back,now/1000)}
  }
  function exit(){
   closeArena();active=false;closePhone();cancelAnimationFrame(frame);cancel()
-  radio?.pause();audio?.suspend()
+  radio?.pause();audio?.suspend();yard.release()
   if(panel.open)panel.close()
  }
  $('#hang').onclick=()=>{
@@ -323,10 +331,9 @@ export function workshop(drawCar){
   if(buffers)queueOpening()
   flyer??=makeFlyer(drawCar)
   level();songNext()
-  if(!back)back=background(drawCar)
   frame=requestAnimationFrame(tick)
  }
- for(const img of assets)img.addEventListener('load',()=>{back=null})
+ for(const img of assets)img.addEventListener('load',()=>{back=null;yard.refresh()})
  $('#cameraMode').onclick=e=>{cameraAuto=!cameraAuto;e.currentTarget.setAttribute('aria-pressed',String(cameraAuto))}
  $('#yardExit').onclick=exit
  $('#toMenu').onclick=()=>{
@@ -527,68 +534,15 @@ const cast={
  M:[918,654,'M','#9c3444','#4d2a27',-1],
  U:[786,600,'U','#593888','#1b2a34',-1]
 }
-function actor(g,t,k,x,y,scale,dir){
- const [,,name,shirt,cap]=cast[k]
- g.save();g.translate(x,y);g.scale(scale,scale);group(g,t,0,0,name,shirt,cap,dir);g.restore()
-}
-function cutaway(g,t,k){
- const {box,glow,word,line,grad,oval}=tools(g)
- const left=k==='Z'||k==='S',focus=left?430:1010,opposite=left?1060:380
- const dir=left?1:-1
+// What the picture needs to know at this moment.
+function state(focus){
  const listener=scene===WARP?'Z':order[scene][Math.max(0,turn-2)]
- box(0,0,1440,810,grad(0,810,'#132336','#050c17'))
- for(let i=0;i<1440;i+=54)box(i,0,3,565,'#0004')
- box(0,540,1440,270,grad(540,265,'#394460','#080e1d'))
- for(let x of [60,1380]){box(x,30,28,525,'#da5434');box(x+6,30,7,525,'#ffb96a')}
- box(194,64,1052,8,'#ffe7c0');glow(720,75,690,210,'#ffc47155')
- const boardX=left?710:110
- box(boardX,102,620,128,ink);sign(g,boardX+14,115,592,100)
- if(k==='U'||scene===3){
-  box(boardX,238,620,242,'#050a14')
-  if(ready(exhaust))g.drawImage(exhaust,boardX+7,245,606,224)
-  box(boardX,476,620,16,'#7899ba')
- }else{
-  oval(opposite,544,411,58,'#060915')
-  park(g,left?5:4,opposite,537,167)
- }
- glow(opposite,506,580,256,k==='M'?'#ff3e1a30':'#227aff33')
- actor(g,t,listener,opposite,738,1.79,-dir)
- actor(g,t,k,focus,868,3.55,dir)
- oval(720,809,404,120,'#432625')
- oval(720,790,404,117,'#b37042')
- for(let x of [646,694,802]){
-  box(x,639,31,84,'#49241a');box(x+8,605,15,37,'#67381d');box(x+5,605,21,6,'#cf9852')
-  box(x,662,31,34,'#f3b443');box(x+3,645,5,14,'#ffc8886b')
- }
+ return {who,turn:scene===WARP?Math.floor(warpTime()/5.6):turn,scene,shot:focus,listener,age:scene===WARP?(warpTime()%5.6):performance.now()/1000-shotTime,tv:scene===3,visit:scene===VISIT,
+  now:audio.currentTime,entered:entrance,mute:scene===WARP&&warpTime()>2.12&&warpTime()<3.93,sky:looking,fresh:turn===0,voice:who?voice.read(audio.currentTime):null}
 }
 function paint(g,back,t){
- if(cameraAuto&&shot&&t-shotTime<5.55&&ready(cars)){
-  cutaway(g,t,shot);return
- }
-
- g.drawImage(back,0,0)
- const {box,glow,oval}=tools(g)
- let left=t%.88<.44,flash=t%.22<.15
- if(flash){
-  let x=left?1189:1225,c=left?'#006aff':'#ff162c'
-  glow(x,377,242,179,c+'72');glow(x,377,73,35,c)
-  glow(x,535,238,93,c+'6a');glow(x,596,45,190,c+'3b')
-  box(x-9,374,19,6,'#efffff')
- }
- if(scene===VISIT){
-  const walk=Math.min(1,Math.max(0,(audio.currentTime-entrance)/2.25))
-  group(g,t,-60+420*walk,650+Math.sin(walk*Math.PI*10)*3,'W','#213855','#bbbcc1',1)
- }
- for(const k of 'SUZMA'){
-  const [x,y,id,shirt,cap,dir]=cast[k]
-  group(g,t,x,y,id,shirt,cap,scene===VISIT&&who==='W'?-1:dir)
- }
- oval(711,662,91,16,'#02081a88')
- box(649,582,123,72,'#152137')
- for(let i=0;i<4;i++){box(646,583+i*18,129,15,'#060e1b');box(653,584+i*18,106,3,'#303a47')}
- oval(710,583,76,15,'#a26548');oval(710,579,76,13,'#dc965b')
- for(let x of [675,690,732]){box(x,550,10,28,'#613a17');box(x+3,541,5,16,'#613a17');box(x,557,10,10,'#e6bd60')}
- box(748,569,16,7,'#162336');box(759,570,11,3,'#c6cfdc')
+ if(cameraAuto&&shot&&t-shotTime<5.55)yard.close(g,t,state(shot))
+ else yard.wide(g,t,state(''))
 }
 
 export const serviceArt={tools,background,mechanic(g,t,walk,talking){
