@@ -6,7 +6,7 @@ import {pole,condition} from './impact.js'
 import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
-import {wheelView} from './countersteer.js?v=d3e925846e'
+import {wheelView} from './countersteer.js?v=easy1'
 import {online} from './duo.js?v=j1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
@@ -16,7 +16,7 @@ import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
 import {starterId,repaired,settings,install,spec,modified} from './customs.js'
-import {beginRun,endRun} from './records.js?v=master1'
+import {beginRun,endRun} from './records.js?v=easy1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
@@ -181,12 +181,13 @@ function returnCareer(){
 }
 $('#careerOpen').onclick=()=>{if(mode===0&&!duo?.active)season.open()}
  let carState=chassis(),assist=true,laps=0,accumulator=0
+let easy=false
 const aid=$('#assist')
 try{assist=localStorage.beta_dryftemAssist!=='off'}catch{}
 function showAid(){
  aid.setAttribute('aria-pressed',String(assist))
  aid.textContent='ASYSTA '+(assist?'WŁ.':'WYŁ.')
- aid.title=assist?'H · Wyłącz automatyczną kontrę i stabilizację':'H · Włącz automatyczną kontrę i stabilizację'
+ aid.title=easy?(assist?'H · Wyłącz stabilizację poślizgu':'H · Włącz stabilizację poślizgu'):assist?'H · Wyłącz automatyczną kontrę i stabilizację':'H · Włącz automatyczną kontrę i stabilizację'
 }
 aid.onclick=()=>{
  assist=!assist;showAid()
@@ -324,7 +325,7 @@ function state(m){
  $('#masterRestart').hidden=m!==1||!(ranked||tyres)
  $('#masterRestart').textContent=tyres?'↻ USTAW OPONY':'↻ RESTART'
  $('#masterRestart').setAttribute('aria-label',tyres?'Ustaw opony i auto od nowa':'Restart przejazdu od zera')
- if(m===1&&mode!==2&&ranked&&!season.active)beginRun(route,'drift',realistic,modified(settings(activeCar)))
+ if(m===1&&mode!==2&&ranked&&!season.active)beginRun(route,'drift',realistic,modified(settings(activeCar)),easy)
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
@@ -352,9 +353,10 @@ function openSetup(){
  describe();showSkills();setup.showModal()
 }
 let realistic=false
-try{realistic=localStorage.beta_dryftemPhysics==='pro'}catch{}
+try{const preset=localStorage.beta_dryftemPhysics;realistic=preset==='pro';easy=preset==='easy'}catch{}
 const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG')
 function refreshPower(){
+ showAid()
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const s=settings(activeCar),stats=spec(s,tunes[activeCar],tune)
@@ -362,17 +364,18 @@ function refreshPower(){
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
  $('#warpPower').hidden=!golf
- $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+stats.hp+' KM · '+tune.feel
- $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
+ $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+stats.hp+' KM · '+(easy?'Trzymaj skręt i dawkuj gaz':tune.feel)
+ $('#easyDrive').setAttribute('aria-pressed',String(easy))
+ $('#classicDrive').setAttribute('aria-pressed',String(!realistic&&!easy))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
   button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':(models[id].team?(id===7?"Fiolet":"Czerń"):models[id].owner)+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
-for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
- realistic=button.id==='proDrive'
- try{localStorage.beta_dryftemPhysics=realistic?'pro':'classic'}catch{}
+for(const button of [$('#easyDrive'),$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
+ realistic=button.id==='proDrive';easy=button.id==='easyDrive'
+ try{localStorage.beta_dryftemPhysics=realistic?'pro':easy?'easy':'classic'}catch{}
  refreshPower();selectRoute(route)
 }
 function openCustoms(){
@@ -617,7 +620,7 @@ function selectRoute(id,reset=true){
   }
   stage=stages.get(id)
   if(stage.mesh)stage.mesh.visible=true
-  lapKey=(original?'aspal920Lap':'aspalLap')+(realistic?'Pro':'')
+  lapKey=(original?'aspal920Lap':'aspalLap')+(realistic?'Pro':easy?'Easy':'')
   lapBest=0
   try{lapBest=Number(localStorage['beta_'+lapKey])||0}catch{}
   $('#preview div').textContent=lapLength+' M  /  BETON  /  12 M'
@@ -1210,6 +1213,7 @@ function step(dt){
  car.replayGrip=groundGrip
  car.padAssist=gp.strength
  car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
+ car.easy=easy
  car.turnInput=input
  integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip*(broken?.flat?.58:1),activeCar,realistic,clutch)
  crash.mechanics(car,dt,damageId())
@@ -1359,7 +1363,7 @@ function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
  cinema.sample({otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
-  sim:realistic?'Pro':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
+  sim:realistic?'Pro':easy?'Łatwa':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
   roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
   smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})

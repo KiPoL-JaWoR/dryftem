@@ -16,7 +16,7 @@ async function api(data){
 }
 const tracks={original:'ASPAL oryginalny',aspal:'ASPAL klasyczny',lot:'ASPAL · start na placu',sudety:'Sudety'}
 const modes={free:'Swobodny drift',donuts:'Król bączków',drift:'Mistrz driftu',police:'Pościg policyjny',night:'Nocny łobuz'}
-const setups={classic:'Klasyczna',pro:'PRO','classic-tuned':'Klasyczna · tuning','pro-tuned':'PRO · tuning'}
+const setups={easy:'Łatwa','easy-tuned':'Łatwa · tuning',classic:'Klasyczna',pro:'PRO','classic-tuned':'Klasyczna · tuning','pro-tuned':'PRO · tuning'}
 const retryKey='dryftem_pending_rank_v1'
 function saved(){
  try{
@@ -28,9 +28,9 @@ function saved(){
 function forget(run){
  try{if(saved()?.run===run)localStorage.removeItem(retryKey)}catch{}
 }
-export function beginRun(track,mode,pro,tuned){
+export function beginRun(track,mode,pro,tuned,easy=false){
  if(mode!=="drift"||active)return
- const details={track,mode,setup:(pro?'pro':'classic')+(tuned?'-tuned':'')}
+ const details={track,mode,setup:(pro?'pro':easy?'easy':'classic')+(tuned?'-tuned':'')}
  const current=active={details}
  current.session=(async()=>{
   for(let i=0;i<4;i++){
