@@ -21,7 +21,7 @@ Nowa oprawa trasy SUDETY w wersji `claude/`. Po lewej stan przed, po prawej po:
 | `SudetyWeather` | płatki śniegu i deszcz na GPU |
 | `SudetyParticles` | pył śnieżny, para z wydechu, dym, ślady opon |
 | `SudetyVehicles` | śnieg i brud na karoserii, szkło, lampy |
-| `SudetyCockpit` | kokpit 3D E36, zegary, wycieraczki, lusterka, szron |
+| `SudetyCockpit` | kokpity 3D E36, E46 i Golfa IV, zegary, wycieraczki, lusterka, szron |
 | `SudetyCamera` | bezwładność głowy; opcja „Spokojna kamera w Sudetach” |
 | `SudetyPostFX` | mgła wolumetryczna, AO, bloom, ACES, korekcja barw |
 
@@ -33,6 +33,14 @@ Nowa oprawa trasy SUDETY w wersji `claude/`. Po lewej stan przed, po prawej po:
 - [x] Etap 4: kokpit 3D BMW E36
 - [x] Etap 5: karoserie, cząsteczki, kamera
 - [x] Etap 6: pomiary i testy regresji
+
+## Kokpity
+
+![E46 Mańka i Golf IV](kokpity.jpg)
+
+Trzy odmiany opisuje tabela `KINDS` w `SudetyCockpit.js`: E36 (Compact, Touring, Kameleon), E46 (oba Coupé, Compact T, Team 01 i 02) oraz Golf IV. Szyby, słupki, wycieraczki i lusterka są wspólne, a deska, zegary, konsola, kierownica, listwy i maska osobne. To własne interpretacje, nie dokładne kopie wnętrz.
+
+Kabina E46, okno 1920×1080, 25 klatek na wynik, GPU / CPU w ms: LOW 0,46 / 0,7; HIGH 0,74 / 1,0; CINEMATIC 1,92 / 1,0.
 
 ## Pomiary
 
@@ -61,6 +69,5 @@ Bieg na żywo w przeglądarce (HIGH, 8 s, 961 klatek): mediana 8,3 ms, 99% klate
 
 - iPad Pro M1 i iPhone 15 Pro Max: brak pomiarów na urządzeniach. Domyślnie dostają profil LOW.
 - Gra w duecie z drugim graczem na nowej trasie, kariera i fabuła od początku do końca.
-- E46 i Golf mają dotychczasowy kokpit 2D; kokpit 3D jest wspólny dla nadwozi E36.
 - Wskaźnik paliwa i temperatury są poglądowe, bo gra nie ma takich danych.
 - Tekstury są generowane, więc nie użyto kompresji KTX2.
