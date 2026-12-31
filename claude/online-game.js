@@ -16,7 +16,7 @@ import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=467a4a72ce'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
-import {createCabin,seatOffset,turnHead} from './cabin.js'
+import {createCabin,seatOffset,turnHead,wheelTurn} from './cabin.js'
 import {starterId,repaired,settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=easy1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
@@ -356,7 +356,7 @@ function openSetup(){
 }
 let realistic=false
 try{const preset=localStorage.beta_dryftemPhysics;realistic=preset==='pro';easy=preset==='easy'}catch{}
-const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG'),driftLook=$('#driftLook')
+const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG'),driftLook=$('#driftLook'),calmView=$('#calmView')
 function refreshPower(){
  showAid()
  document.body.classList.toggle('pro',realistic)
@@ -540,7 +540,7 @@ document.querySelectorAll('#pad [data-k]').forEach(b=>{
 })
 window.oncontextmenu=e=>e.preventDefault()
 function updateLights(){
- const button=$('#lights'),night=weather()==='night'
+ const button=$('#lights'),night=weather()==='night'||newSudety()&&weather()!=='day'
  if(!night)high=false
  button.hidden=button.disabled=!night
  button.classList.toggle('on',high)
@@ -614,6 +614,26 @@ function frameRate(now){
 resetFrames()
 const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics,hdBox.checked),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
+// SUDETY 2.0 lives in its own modules, loaded when that route is first chosen
+// and disposed when another one is, so it costs the other tracks nothing.
+let sudety=null,sudetyJob=0
+const newSudety=()=>!!sudety?.ready&&!trackMode&&graphics.next
+function sudetyRoute(){
+ if(trackMode){sudetyJob++;sudety?.dispose();sudety=null;return}
+ if(sudety||renderer.cpu||!graphics.next)return
+ const job=++sudetyJob
+ import('./src/sudety/SudetyWorld.js').then(async({SudetyWorld})=>{
+  if(job!==sudetyJob)return
+  const world=sudety=new SudetyWorld({scene,camera,renderer,settings:graphics,center,hidden:()=>[snow,vfx.strips,...winterFX.extras]})
+  await world.warm(winterFX.car)
+  if(job===sudetyJob){world.ready=true;updateLights()}else world.dispose()
+ }).catch(e=>{console.error('SUDETY 2.0',e);if(job===sudetyJob)sudety=null})
+}
+function drawSudety(pose){
+ sudety.enter()
+ sudety.sync([...chunks].map(([n,m])=>[n,m.userData]))
+ sudety.draw({car:winterFX.car,unit,others:[unit.car,duo.partner].filter(Boolean),golf:!!models[activeCar].golf,x,...pose})
+}
 function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
  route=id
@@ -637,6 +657,7 @@ function selectRoute(id,reset=true){
   mapDraw($('#routeMap'),startLine)
  }
  for(let m of chunks.values())m.visible=!trackMode
+ sudetyRoute()
  showLocation()
  for(const key of routeIds){
   $('#'+key).classList.toggle('on',key===id)
@@ -712,7 +733,7 @@ panel.onclose=()=>{
  else state(1)
 }
 if(renderer.cpu){$('#profiles').style.display='none'}else{
- $('#compare').onclick=()=>{graphics.set('next',!graphics.next);changeGraphics(false)}
+ $('#compare').onclick=()=>{graphics.set('next',!graphics.next);changeGraphics(false);sudetyRoute();updateLights()}
  $('#adaptive').onchange=e=>{graphics.set('auto',e.target.checked);changeGraphics()}
  labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);changeGraphics()};$('#options').append(l)})
  document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);graphics.set('next',true);changeGraphics()})
@@ -763,7 +784,7 @@ function chunk(n){
  pos.push(...oldPos);rgb.push(...oldRgb)
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- let mesh=new T.Mesh(geo,material);mesh.renderOrder=1;forest(mesh,base,trees,true);mesh.userData.obstacles=poles.concat(trees.map(([x,z])=>pole("drzewo",x,z,.16)));scene.add(mesh);chunks.set(n,mesh)
+ let mesh=new T.Mesh(geo,material);mesh.renderOrder=1;forest(mesh,base,trees,true);mesh.userData.posts=poles;mesh.userData.trees=trees;mesh.userData.obstacles=poles.concat(trees.map(([x,z])=>pole("drzewo",x,z,.16)));scene.add(mesh);chunks.set(n,mesh)
 }
 let flakes=new Float32Array(4200),snowGeo=new T.BufferGeometry()
 snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
@@ -776,7 +797,7 @@ function resize(){
  W=c.width=Math.round(innerWidth*r);H=c.height=Math.round(innerHeight*r)
  const scale=renderer.cpu?1:graphics.state.resolutionScale*adaptiveScale
  const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale))
- renderer.setSize(w,h,false);winterFX?.resize(w,h);camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
+ renderer.setSize(w,h,false);winterFX?.resize(w,h);sudety?.resize();camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
 window.onresize=()=>{if(!$("#cinema").open)resize()};resize()
@@ -933,8 +954,8 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [vectors,loads,cabinG,driftLook,introBox,$('#sirenOn')]){
- try{const saved=localStorage['beta_'+box.id];box.checked=box===cabinG?saved==='on':saved!=='off'}catch{}
+for(const box of [vectors,loads,cabinG,driftLook,calmView,introBox,$('#sirenOn')]){
+ try{const saved=localStorage['beta_'+box.id];box.checked=box===calmView&&!saved?matchMedia('(prefers-reduced-motion:reduce)').matches:box===cabinG||box===calmView?saved==='on':saved!=='off'}catch{}
  box.onchange=()=>{try{localStorage['beta_'+box.id]=box.checked?'on':'off'}catch{}}
 }
 function describe(){
@@ -1056,9 +1077,10 @@ function drawEffects(X,Z,a){
  const opening=intro>=0
  if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
  if(opening)film(camera,X,Z,a,intro,W<H)
- const lit=weather()==='night'&&(!opening||intro>.8)
+ const lit=(weather()==='night'||newSudety()&&weather()!=='day')&&(!opening||intro>.8)
  if(fallbackCar)fallbackCar.userData.lights(lit)
  unit.car.userData.lights(lit)
+ if(newSudety())return
  if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),unit,opening&&intro<.8)
 }
 // Body-frame force vectors, shown in a small top-down inset.
@@ -1107,15 +1129,21 @@ function driverView(X,Z,heading,bob=0){
  const offset=seatOffset(carState)
  camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
 }
+const cabinStyle=()=>activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar
+function cabinSpec(){
+ return {id:cabinStyle(),pilot:$('#pilot').value,pro:realistic,side:carState.setup?.rhd?-1:1,v8:!!carState.setup?.v8,art:cockpit,
+  paint:carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')}
+}
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
  const windy=weather()==='hurricane'&&mode===1
  const air=windy?()=>hurricane(g,W,H,runtime):null
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
+  if(newSudety()&&sudety.cabin){g.clearRect(0,0,W,H);air?.()}
+  else cockpit(g,W,H,wheelView(carState,realistic),cabinStyle(),$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
  }else {g.clearRect(0,0,W,H);air?.()}
- vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
+ vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8],newSudety())
  if(cleanView)return
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
  if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)
@@ -1163,12 +1191,15 @@ function updateChunks(){
  let n=Math.floor(z/40)
  for(let j=n-5;j<n+6;j++)if(!renderer.cpu&&!chunks.has(j))chunk(j)
  for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.traverse(o=>o.geometry?.dispose());chunks.delete(j)}
+ const old=!trackMode&&!newSudety()
+ for(const m of chunks.values())m.visible=old
 }
 function render(){
  const spin=carState.viewCircle||0
  carState.crash=crash.enabled()?condition(damageId()):null
  const p=lot||road(z,x)
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
+ if(sudety?.active&&!newSudety())sudety.leave()
  if(trackMode)return renderCircuit()
  updateChunks()
  let X=center(z)+x,dir=Math.atan(slope(z))+angle-headYaw()
@@ -1183,7 +1214,7 @@ function render(){
  camera.position.set(X-4.1,1.42,-z+4.05);camera.lookAt(X-1.42,1.02,-z-1.21)
  }
  }
- for(let i=0;i<flakes.length;i+=3){
+ if(!newSudety())for(let i=0;i<flakes.length;i+=3){
  let d=(rnd(i)*60+3600000-z%60)%60-30
  flakes[i]=X+((rnd(i+1)*54+t*.42)%54)-27
  flakes[i+1]=12-((rnd(i+2)*14+t*2.35)%14)
@@ -1195,7 +1226,8 @@ function render(){
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
 
  cabinLoads()
- if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
+ if(newSudety())drawSudety({X,z,yaw:Math.atan(slope(z))+angle,inside:inside&&intro<0,v,slip:carState.slip,t,high,brake:brakeLights(),motion:wheelView(carState,realistic),weather:weather(),spec:cabinSpec(),rpm:revs(carState),turn:wheelTurn(wheelView(carState,realistic)),calm:calmView.checked||!mode})
+ else if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
  else renderer.render(scene,camera)
  overlay(X,-z,Math.atan(slope(z))+angle)
 }
@@ -1395,7 +1427,7 @@ function capturePose(){
 function drawTake(ctx,p,place,frames,i){
  const {width:w,height:h}=ctx.canvas,world=$('#world')
  if(shotSize!==w){
-  renderer.setSize(w,h,false);winterFX?.resize(w,h);shotSize=w
+  renderer.setSize(w,h,false);winterFX?.resize(w,h);sudety?.resize();shotSize=w
  }
  place(camera)
  const saved=[W,H,z,x,lot,angle,inside,carState,unit.car.visible]
@@ -1413,8 +1445,11 @@ function drawTake(ctx,p,place,frames,i){
   if(fallbackCar)fallbackCar.userData.lights(skyType==='night')
   if(winterFX){
    if(!trackMode)updateChunks()
+   if(newSudety())drawSudety({X:p.X,z:-p.Z,x:p.X-center(-p.Z),yaw:p.yaw,inside:false,v:p.speed,slip:p.slip,t:p.time,high:p.high,brake:p.stop,motion:carState,weather:skyType,still:true})
+   else{
    winterFX.look(skyType==='default'?(trackMode?'day':'snow'):skyType,unit,false)
    winterFX.draw(p.X,-p.Z,p.yaw,false,p.speed,p.steering,p.slip,p.time,p.high,p.stop,snow,trackMode,carState)
+   }
   }else renderer.render(scene,camera)
   ctx.fillStyle='#21395a';ctx.fillRect(0,0,w,h);ctx.drawImage(world,0,0,w,h)
   if(skyType==='hurricane')hurricane(ctx,w,h,p.airTime)
@@ -1428,7 +1463,7 @@ function drawTake(ctx,p,place,frames,i){
  for(let n=i-4;n>=0&&n>i-85;n-=4){
   const q=frames[n],age=p.time-q.time
   if(q.segment!==p.segment)break
-  if(!q.smoke||p.closeUp)continue
+  if(!q.smoke||p.closeUp||newSudety())continue
   for(const side of [-.8,.8]){
    v3.set(q.X+side*cos(q.yaw)-1.4*sin(q.yaw)+age*.7,.29+age*.64,q.Z+side*sin(q.yaw)+1.4*cos(q.yaw)).project(camera)
    if(v3.z<0||v3.z>=1||abs(v3.x)>2||abs(v3.y)>2)continue
