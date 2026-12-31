@@ -61,7 +61,7 @@ uniform float modern,clockNG;
 uniform vec3 sunDir,direct,fill,haze;
 uniform float texel,visibility;
 uniform float lampL,lampR;
-uniform float fx[18],beam,pass,concrete;
+uniform float fx[18],beam,concrete;
 uniform vec3 origin,front,patrolPos,beacon;
 uniform float wet,lightOn;
 uniform mat4 sunVP;
@@ -82,14 +82,14 @@ float shade(vec3 pos,float radius){
   for(int j=0;j<8;j++){
    float a=float(j)*2.39996;
    vec2 offset=vec2(cos(a),sin(a))*radius*2.6;
-   float z=texture2D(shadowTex,d.xy+offset).r;
+   float z=texture2DLodEXT(shadowTex,d.xy+offset,0.).r;
    if(z<d.z-bias*1.45){sum+=z;blockers+=1.;}
   }
   if(blockers>0.)radius*=clamp((d.z-sum/blockers)*159.*.032/(64.*radius),.75,3.8);
   bias=max(.0014,1.35*radius*64./(159.*max(.2,sunDir.y)));
  }
  float s=0.;
- for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(d.z-bias,texture2D(shadowTex,d.xy+vec2(float(i),float(j))*radius).r);
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(d.z-bias,texture2DLodEXT(shadowTex,d.xy+vec2(float(i),float(j))*radius,0.).r);
  return mix(s/9.,1.,smoothstep(.41,.49,max(abs(d.x-.5),abs(d.y-.5))));
 }
 float cone(vec3 p){
@@ -102,19 +102,28 @@ void main(){
  bool road=w.y<.012&&w.y>=-.009;
  bool asphalt=road&&concrete>.5&&col.r>.30&&col.r<.60;
  float night=1.-smoothstep(.10,.19,fill.g);
- if(pass>.5&&w.y<.012)discard;
+ // Compiled into the reflection pass only: a discard here would switch off
+ // early depth rejection for the whole main pass.
+#ifdef MIRROR
+ if(w.y<.012)discard;
+#endif
  vec3 ray=w-cameraPosition,P=w-origin;
  float d=length(ray);ray/=max(.001,d);
  vec3 N=normalize(cross(dFdx(w),dFdy(w)));
  if(dot(N,ray)>0.)N=-N;
+ vec4 aggregate=texture2D(norm,w.xz*.28);
+ vec3 color=haze;
+ // Past the visibility limit the haze covers the surface completely.
+ if(d<visibility){
  float patches=noise(w.xz*.78)+.37*noise(w.xz*4.2);
  float ice=road?smoothstep(.33,1.,patches)*.68+.21:0.;
  float snow=(1.-concrete)*smoothstep(.25,.72,col.b);
- vec4 aggregate=texture2D(norm,w.xz*.28);
  vec3 nm=aggregate.xyz*2.-1.;
  N=normalize(N+fx[1]*vec3(nm.x,0.,nm.y)*(asphalt?(.095-.065*wet):snow*(.41-.25*ice)));
  vec3 sun=sunDir;
- float shadow=fx[5]>.5?shade(w,texel*1.25):1.;
+ // Only sunlit faces, the road highlight and snow scattering read the shadow.
+ float shadow=1.;
+ if(fx[5]>.5&&(road||dot(N,sun)>0.||(fx[7]>.5&&snow>.1)))shadow=shade(w,texel*1.25);
  float light=cone(P)*lightOn;
  float grain=(patches-.7)*.23+(aggregate.a-.5)*.18;
  vec3 base=col*(1.+grain*fx[0]*snow);
@@ -126,10 +135,12 @@ void main(){
    if(modern>.5){
     float closeUp=1.-smoothstep(8.,40.,d);
     if(fx[0]>.5){
+     if(closeUp>0.){
      float chips=noise(w.xz*36.);
      float seam=abs(noise(w.xz*1.35+noise(w.xz*9.)*.14)-.48);
      float crack=(1.-smoothstep(.002,.021,seam))*smoothstep(.54,.77,wear);
      base*=1.+closeUp*((chips-.5)*.24-.41*crack);
+     }
      base*=mix(vec3(.94,.96,1.),vec3(1.05,1.,.92),wear);
     }
     if(fx[17]*wet>.5){
@@ -157,7 +168,7 @@ void main(){
   base*=1.+(grit-.5)*.14+(stain-.5)*.22-.19*exp(-w.y*2.);
  }
  float diff=max(0.,dot(N,sun));
- vec3 color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76)*mix(.19,1.35,night)*(1.+wet*.55));
+ color=base*(fill+direct*diff*shadow+light*vec3(.98,.91,.76)*mix(.19,1.35,night)*(1.+wet*.55));
  if(fx[7]>.5&&snow>.1){
  float spread=fx[5]>.5?shade(w+N*.085,.0045):1.;
  float trans=pow(max(0.,dot(ray,sun)),4.)*(1.-diff);
@@ -175,11 +186,13 @@ void main(){
  color+=beacon*exp(-length(policeDelta)*.39)*(.45+.42*ice);
  color+=beacon*.36*exp(-length(P.xz)*.38-length(origin.xz-patrolPos.xz)*.09);
  color+=vec3(.65,.81,1.)*pow(max(0.,dot(reflect(ray,N),sun)),12.+gloss*115.)*gloss*shadow;
- if(pass<.5&&fx[6]>.5){
+#ifndef MIRROR
+ if(fx[6]>.5){
  vec2 uv=gl_FragCoord.xy/size;uv.y=1.-uv.y;
- vec3 refl=texture2D(mirror,clamp(uv+N.xz*.044,.001,.999)).rgb;
+ vec3 refl=texture2DLodEXT(mirror,clamp(uv+N.xz*.044,.001,.999),0.).rgb;
  color=mix(color,refl,gloss*(.14+.52*pow(1.-abs(ray.y),3.)));
  }
+#endif
  float back=-dot(P,front),side=abs(dot(P,vec3(-front.z,0.,front.x)));
  color+=lightOn*vec3(.83,.041,.009)*exp(-abs(back-2.2)*(1.42-.75*wet)-abs(side-.63)*3.1)*(.35+.65*max(wet,night));
  color*=1.-.73*(1.-smoothstep(.71,1.29,side))*(1.-smoothstep(1.7,2.52,abs(back)));
@@ -187,15 +200,18 @@ void main(){
  if(concrete>.5&&col.r>.98&&w.y>6.9)color+=vec3(3.,2.46,1.65)*night;
  if(col.r>1.)color=vec3(1.,.35,.052)*(1.+light);
  color=mix(color,haze,smoothstep(visibility*.1,visibility,d));
- if(modern*fx[9]*fx[5]>.5&&pass<.5&&night<.5){
+ }
+#ifndef MIRROR
+ if(modern*fx[9]*fx[5]>.5&&night<.5){
   float reach=min(38.,d),lit=0.;
   for(int i=0;i<6;i++){
    vec3 q=cameraPosition+ray*reach*(float(i)+.5)/6.;
    vec3 sc=(sunVP*vec4(q,1.)).xyz*.5+.5;
-   if(all(lessThan(abs(sc.xy-.5),vec2(.495))))lit+=step(sc.z-.002,texture2D(shadowTex,sc.xy).r);
+   if(all(lessThan(abs(sc.xy-.5),vec2(.495))))lit+=step(sc.z-.002,texture2DLodEXT(shadowTex,sc.xy,0.).r);
   }
-  color+=direct*lit*reach*.00081*(.15+pow(max(dot(ray,sun),0.),5.));
+  color+=direct*lit*reach*.00081*(.15+pow(max(dot(ray,sunDir),0.),5.));
  }
+#endif
  if(fx[9]>.5&&lightOn>.5){
  float fog=0.,reach=min(d,54.);
  for(int i=0;i<8;i++)fog+=cone(cameraPosition-origin+ray*reach*(float(i)+.5)/8.);
@@ -238,24 +254,25 @@ export function winter(scene, camera, renderer, settings, hd) {
     shadowTex: null,
     size: new T.Vector2(),
     lampL:1,lampR:1,beam: 0,
-    pass: 0,
     depthMap: null,
     frame: null,
     speed: 0,
     turn: 0,
   }
   for (let k in U) U[k] = { value: U[k] }
-  const material = new T.ShaderMaterial({
+  const terrain = (defines) => new T.ShaderMaterial({
+    defines,
     side: T.DoubleSide,
     vertexColors: true,
     uniforms: U,
     vertexShader,
     fragmentShader,
   })
+  const material = terrain({}), mirrorMaterial = terrain({ MIRROR: 1 })
 
   camera.layers.enable(1)
   const lighting = new LightingPipeline(scene, renderer, settings, U)
-  const postFx = new PostFXPipeline(renderer, settings, camera, U, lighting)
+  const postFx = new PostFXPipeline(renderer, settings, camera, U, lighting, material, mirrorMaterial)
   const sprayPos = new Float32Array(450 * 3),
     geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(sprayPos, 3))
@@ -288,7 +305,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     apply(U.norm.value)
     car.traverse((o) => apply(o.material?.map))
   }
-  let storm=false
+  let storm=false, warm=null
   return {
     material,
     lighting,
@@ -366,6 +383,11 @@ export function winter(scene, camera, renderer, settings, hd) {
         geo.attributes.position.needsUpdate = true
       }
 
+      // Reflections on or off is the only setting that changes the car programs.
+      if (warm !== !!scene.environment) {
+        warm = !!scene.environment
+        postFx.compile(scene, camera)
+      }
       postFx.render(scene, camera, car, inside, snow, spray, showSnow, showSpray)
     },
   }
