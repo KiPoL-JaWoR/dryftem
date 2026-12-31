@@ -1,5 +1,6 @@
-import {orbitControls,followPath,picks,montage,telemetry} from './replayPro.js?v=5542c62ee0'
-import {smoothPath,direct,extraShot,finishShot,expose} from './src/replay/Shots.js?v=c1'
+import {orbitControls,followPath,picks,montage,telemetry} from './replayPro.js?v=g1'
+import {smoothPath,direct,extraShot,finishShot,expose} from './src/replay/Shots.js?v=g1'
+const FACE='Bahnschrift,"DIN Alternate","Roboto Condensed","Helvetica Neue",Arial,sans-serif'
 const $=id=>document.getElementById(id)
 const turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a))
 export function interpolate(a,b,time){
@@ -250,15 +251,15 @@ export function replay(draw,restore,audio,film=()=>false){
   fade.addColorStop(0,'#030913af');fade.addColorStop(.21,'#03091300')
   fade.addColorStop(.76,'#03091300');fade.addColorStop(1,'#030913cb')
   ctx.fillStyle=fade;ctx.fillRect(0,0,w,h)
-  ctx.font='italic 1000 46px Arial';ctx.fillStyle='#ffba43';ctx.fillText('#',38,76)
+  ctx.font='italic 1000 46px Arial';ctx.fillStyle='#ffb749';ctx.fillText('#',38,76)
   ctx.fillStyle='white';ctx.fillText('DRYFTEM',64,76)
-  ctx.font='bold 22px Arial';ctx.fillText(p.title,42,110,w-88)
-  ctx.fillStyle='#ffba43';ctx.fillRect(42,h-94,6,56)
-  ctx.font='italic bold 34px Arial';ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' KM/H',63,h-68)
-  ctx.fillStyle='white';ctx.font='bold 20px Arial';ctx.fillText(p.car,63,h-38,w-100)
+  ctx.font='600 22px '+FACE;ctx.fillText(p.title,42,110,w-88)
+  ctx.fillStyle='#ffb749';ctx.fillRect(42,h-94,6,56)
+  ctx.font='bold 36px '+FACE;ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' km/h',63,h-68)
+  ctx.fillStyle='white';ctx.font='600 20px '+FACE;ctx.fillText(p.car,63,h-38,w-100)
   if(overlay)telemetry(ctx,p)
   if(p.crash){
-   ctx.font='bold 18px Arial';ctx.fillStyle='#ffbc72'
+   ctx.font='600 18px '+FACE;ctx.fillStyle='#ffbc72'
    ctx.fillText('Uszkodzenia '+Math.round(p.crash.total)+'% · '+p.crash.zone,42,141,w-100)
   }
   dirty=false
