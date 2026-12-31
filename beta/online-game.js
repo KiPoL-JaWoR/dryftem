@@ -1,3 +1,4 @@
+import {career} from './career.js?v=season1'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
@@ -142,6 +143,43 @@ let trackMode=true,lapTime=0,lapBest=0,lastLap=0,stage=null
 let route='original',lapKey='aspalOriginalLap'
 const timeText=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
 const pass={active:false,done:false}
+const season=career(startCareer)
+let previousMenu
+const damageId=()=>season.active?season.key:activeCar
+function raceSetup(){
+ const s=settings(activeCar)
+ if(!season.active)return s
+ return season.setup({...s,v8:false,light:false,hydro:false,angle:false,lsd:false,frontGrip:120,frontBar:2.2,camber:0,rearCamber:0,counter:100,spring:0,pressure:2.2,height:0,wear:false})
+}
+function startCareer(id){
+ previousMenu={id:activeCar,route,race:race.value,weather:sky.value,before:sky.dataset.before}
+ race.value='drift';sky.disabled=false;sky.value='day'
+ selectRoute('original',false)
+ activeCar=id;loadBody(id);showLocation()
+ document.body.classList.add('inCareer')
+ $('#exitRace').textContent='DO KARIERY'
+ $('#retry').textContent='DALEJ  ❯'
+ $('#careerResult').hidden=true
+ startHeat()
+}
+function startHeat(){
+ straighten();x=points=lapTime=lastLap=laps=0
+ resetRound();state(1);showTelemetry();judgeFrame(0)
+ last=performance.now()
+}
+function returnCareer(){
+ const back=previousMenu
+ season.leave();document.body.classList.remove('inCareer')
+ $('#careerResult').hidden=true
+ $('#exitRace').textContent='MENU';$('#retry').textContent='JESZCZE RAZ'
+ race.value=back.race;sky.value=back.weather;sky.disabled=back.race==='night'
+ if(back.before===undefined)delete sky.dataset.before
+ else sky.dataset.before=back.before
+ activeCar=back.id;loadBody(activeCar);selectRoute(back.route,false)
+ straighten();x=points=lapTime=lastLap=laps=0
+ state(0);step(0);refreshPower();season.open()
+}
+$('#careerOpen').onclick=()=>{if(mode===0&&!duo?.active)season.open()}
  let carState=chassis(),assist=true,laps=0,accumulator=0
 const aid=$('#assist')
 try{assist=localStorage.beta_dryftemAssist!=='off'}catch{}
@@ -157,9 +195,10 @@ aid.onclick=()=>{
 showAid()
 function straighten(keepWear=false){
  const {wear,temp,water,rearTemp,rearWear,bias}=carState
- carState=Object.assign(chassis(),{setup:settings(activeCar),...(keepWear?{wear,temp,water,rearTemp,rearWear,bias}:{})});carState.resetCar=true;v=angle=vel=steer=chain=accumulator=0
+ carState=Object.assign(chassis(),{setup:raceSetup(),...(keepWear?{wear,temp,water,rearTemp,rearWear,bias}:{})});carState.resetCar=true;v=angle=vel=steer=chain=accumulator=0
 }
 function record(){
+ if(season.active)return
  if(duo?.active||(mode&&boosted)){$('#best').textContent=duo?.active?'DUAL · osobna tabela':'Moc · poza TOP 100';return}
  if(pass.active&&modified(settings(activeCar))){$('#best').textContent='Tuning · Mistrz driftu';return}
  if(pass.active&&pass.done&&points>best){
@@ -258,6 +297,7 @@ document.querySelectorAll('#pad,#pad button,#steering').forEach(el=>padSize.obse
 window.addEventListener('resize',()=>requestAnimationFrame(placeHud))
 hudButton.onclick=()=>{setClean(!cleanView);hudButton.blur()}
 function finishRank(){
+ if(season.active)return
  if(duo?.active||race.value!=='drift'||!pass.done){endRun(0);return}
  const s=settings(activeCar)
  const stats=spec(s,tunes[activeCar],(realistic?builds:tunes)[activeCar])
@@ -284,7 +324,7 @@ function state(m){
  $('#masterRestart').hidden=m!==1||!(ranked||tyres)
  $('#masterRestart').textContent=tyres?'↻ USTAW OPONY':'↻ RESTART'
  $('#masterRestart').setAttribute('aria-label',tyres?'Ustaw opony i auto od nowa':'Restart przejazdu od zera')
- if(m===1&&mode!==2&&ranked)beginRun(route,'drift',realistic,modified(settings(activeCar)))
+ if(m===1&&mode!==2&&ranked&&!season.active)beginRun(route,'drift',realistic,modified(settings(activeCar)))
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
@@ -298,7 +338,7 @@ function state(m){
  if(pausedOnline)$('#duelRoom').textContent='DUAL · POKÓJ '+duo.code+' · Rywal może jechać dalej'
  const menuButton=$('#backMenu')
  menuButton.hidden=!m||pausedOnline
- menuButton.textContent=online?'☰ MENU':'← MENU'
+ menuButton.textContent=season.active?'← KARIERA':online?'☰ MENU':'← MENU'
  menuButton.title=online?'Pauza, tuning i opcje (R)':'Wróć do menu (R)'
  record()
  if(!m)resetRound()
@@ -336,6 +376,7 @@ for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
  refreshPower();selectRoute(route)
 }
 function openCustoms(){
+ if(season.active)return
  const inRoom=duo?.active&&mode===2
  if((mode!==0&&!inRoom)||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
@@ -371,7 +412,7 @@ story.onclick=e=>{
 $('#go').onclick=openSetup
 $('#leave').onclick=()=>setup.close()
 $('#launch').onclick=()=>{setup.close();startRound()}
-$('#boost').onclick=()=>{if(mode===1&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
+$('#boost').onclick=()=>{if(mode===1&&!season.active&&!boosted){activate();if(boosted)gamepad.buzz(280,.8,1)}}
 $('#pause').onclick=()=>state(2)
 function restartMaster(){
  if(mode!==1||!['drift','tyres'].includes(race.value)||duo?.active||pit.active||rescue.active||document.querySelector('dialog[open]'))return
@@ -388,6 +429,7 @@ function restartMaster(){
 }
 $('#masterRestart').onclick=restartMaster
 function exitToMenu(){
+ if(season.active)return returnCareer()
  if(!duo?.active&&(mode===1||mode===2))finishRank()
  record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)
 }
@@ -399,6 +441,7 @@ $('#duelExit').onclick=()=>{if(duo.active&&mode===2)exitToMenu()}
 $('#duelTune').onclick=openCustoms
 $('#duelOptions').onclick=()=>$('#optionsBtn').click()
 window.onkeydown=e=>{
+ if($('#career').open||e.target.id==='careerOpen'&&['Enter','Space'].includes(e.code))return
  if(e.target.closest?.('#duelPit')&&['Space','Enter'].includes(e.code))return
  if($('#campaign').open||e.target.id==='rescue')return
  if($('#vipPanel').open)return
@@ -426,7 +469,7 @@ window.onkeydown=e=>{
  if(panel.open){if(e.code==='KeyG'&&!e.repeat)panel.close();return}
  if(!e.repeat&&/^Digit[1-9]$/.test(e.code))selectCar(Number(e.code.slice(-1))-1)
  if(e.code==='KeyT'&&mode===1&&['drift','tyres'].includes(race.value)&&!duo?.active){if(!e.repeat)restartMaster();return}
- if(!e.repeat&&e.code==='KeyB'&&mode===1)activate()
+ if(!e.repeat&&e.code==='KeyB'&&mode===1&&!season.active)activate()
  if(mode===1&&e.code==='KeyU'&&!document.querySelector('dialog[open]')){
   if(!e.repeat)setClean(!cleanView)
   return
@@ -559,7 +602,7 @@ function frameRate(now){
 resetFrames()
 const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics,hdBox.checked),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
-function selectRoute(id){
+function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
  route=id
  trackMode=id!=='sudety'
@@ -588,7 +631,7 @@ function selectRoute(id){
   $('#'+key).setAttribute('aria-pressed',String(key===id))
  }
  $('#lap').hidden=$('#preview').hidden=$('#venue').hidden=$('#routeMap').hidden=!trackMode
- $('#backMenu').click()
+ if(reset)$('#backMenu').click()
 }
 for(const id of routeIds)$('#'+id).onclick=()=>selectRoute(id)
 function reflectUI(){
@@ -908,7 +951,7 @@ function launch(){
  const held=keys;state(1);keys=held
 }
 $('#skip').onclick=launch
-$('#retry').onclick=()=>{$('#backMenu').click();spawnLot();state(1)}
+$('#retry').onclick=()=>{if(season.active)return returnCareer();$('#backMenu').click();spawnLot();state(1)}
 $('#exitRace').onclick=()=>$('#backMenu').click()
 function finish(msg){
  finishRank()
@@ -919,6 +962,11 @@ function finish(msg){
  if(!box.hidden){
   box.textContent='LINIA '+scores.line+'   ·   KĄT '+scores.angle+'   ·   STYL '+scores.style+'   /   JURY '+scores.total+' z 200'
   judgeCall(verdictCall(scores),true)
+ }
+ if(season.active){
+  $('#careerResult').textContent=season.finish(Math.floor(points),scores,pass.done&&!pass.missed)
+  $('#careerResult').hidden=false
+  $('#retry').textContent='DO KARIERY  ❯'
  }
  $('#result').textContent=msg
  $('#summary').textContent=runtime.toFixed(1)+' s   /   '+Math.floor(points)+' pkt   /   '+turnSum+' × 360°'
@@ -1053,6 +1101,7 @@ function renderCircuit(){
   if(race.value==='drift'){
   $('#clock').textContent='PRZEJAZD  ·  '+timeText(runtime)
   $('#pb').textContent=passLabel()
+  if(season.active)$('#clock').textContent=season.target
  }
  if(race.value==='tyres'){
   $('#clock').textContent='ROZWAŁKA'
@@ -1067,7 +1116,7 @@ function updateChunks(){
  for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.traverse(o=>o.geometry?.dispose());chunks.delete(j)}
 }
 function render(){
- carState.crash=crash.enabled()?condition(activeCar):null
+ carState.crash=crash.enabled()?condition(damageId()):null
  const p=lot||road(z,x)
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(trackMode)return renderCircuit()
@@ -1130,7 +1179,7 @@ function step(dt){
  const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
  const clutch=!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
- car.crash=crash.enabled()?condition(activeCar):null
+ car.crash=crash.enabled()?condition(damageId()):null
  const broken=crash.real&&car.crash
  car.pipeBroken=!!broken?.pipe
  const priorSpeed=car.reverse?-car.speed:car.speed, priorSlip=car.slip, priorHeading=car.heading
@@ -1139,7 +1188,7 @@ function step(dt){
  car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
  car.turnInput=input
  integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip*(broken?.flat?.58:1),activeCar,realistic,clutch)
- crash.mechanics(car,dt,activeCar)
+ crash.mechanics(car,dt,damageId())
  car.driveLoss=priorSpeed===0?0:abs(priorSpeed)-car.speed
  const afterDrive=car.speed
  if(car.fault){
@@ -1223,7 +1272,7 @@ function step(dt){
  }
  if(crash.enabled()){
   const pos=lot||roadPosition(z,x)
-  const correction=crash.tick(car,dt,activeCar,models[activeCar],pos,pos[3]+car.heading,area().near(pos[0],pos[2]),chasing()?unit:null,duo)
+  const correction=crash.tick(car,dt,damageId(),models[activeCar],pos,pos[3]+car.heading,area().near(pos[0],pos[2]),chasing()?unit:null,duo)
   if(correction){
    const [dx,dz]=correction
    if(lot){lot[0]+=dx;lot[2]+=dz}
@@ -1266,6 +1315,7 @@ function showTelemetry(){
  meter()
  const el=$('#condition')
  el.textContent=car.setup?.wear?'LT '+Math.floor(car.rearTemp?.[0]??24)+'° · PT '+Math.floor(car.rearTemp?.[1]??24)+'° · '+Math.ceil(100-100*(car.wear||0))+'% / '+Math.floor(car.water??82)+'°C płyn':modified(car.setup)?'TRENING':''
+ if(season.active)el.textContent='KARIERA'
  if(mode===1&&boosted)el.textContent='TRENING · MOC  '+el.textContent
  el.style.color=car.temp>=175||car.wear>.85||car.water>115?'#ff785f':'#69f2db'
  $('#combo').textContent=race.value==='tyres'?'':car.brakeHold>0?'TRZYMAJ HAMULEC → R':car.circle>.5?(car.turns?'360° × '+car.turns:'BĄCZEK · '+Math.floor(Math.abs(car.arc)*180/PI)+'°'):car.off?'POBOCZE':car.drifting?'DRIFT ×'+car.multi:''
@@ -1343,6 +1393,7 @@ function drawTake(ctx,p,place,frames,i){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pit.active)last=performance.now()})
 const crash=makeCrash(scene,renderer.cpu,(...args)=>gamepad.buzz(...args))
 const rescue=tow(()=>{
+ if(season.active){returnCareer();last=performance.now();return}
  if(duo.active){
   straighten(true);crash.reset();state(2)
  }else exitToMenu()
@@ -1404,7 +1455,7 @@ function loop(now){
   showTelemetry()
  }
  if(mode===3)driveFrame(dt)
- if(!$('#campaign').open&&!story.open&&!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
+ if(!$('#career').open&&!$('#campaign').open&&!story.open&&!$('#customs').open&&!$('#workshop').open&&!$('#gallery').open&&!$('#ranking').open)render();requestAnimationFrame(loop)
 }
 duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest,connect)=>{
  race.value='free';sky.disabled=false;sky.value='default'

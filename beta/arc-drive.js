@@ -24,7 +24,11 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const s=c.setup??=settings(id)
  const pressure=hand?(s.handPower??60)/100:0
  thermal(c,s,h,throttle&&!braking&&!c.reverse)
- const [tune,build]=dynamics(c,s,tunes[id],builds[id]),{mass,inertia}=tune
+ const base=tunes[id],motor=builds[id]
+ const [tune,build]=s.careerHP
+  ?dynamics(c,s,{...base,hp:s.careerHP,thrust:base.thrust*s.careerHP/base.hp},{...motor,hp:s.careerHP})
+  :dynamics(c,s,base,motor)
+ const {mass,inertia}=tune
  const a=1.28,b=1.42,L=a+b,g=9.81
  // Only count uninterrupted braking at rest. The handbrake never selects R.
  c.brakeHold=!c.reverse&&braking&&!throttle&&!hand&&c.speed===0?c.brakeHold+h:0
