@@ -1,6 +1,6 @@
 # #DRYFTEM – remaster graficzny
 
-Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6), `claude/efekty` (etap 7) i `claude/menu-hud` (etap 8), katalog `claude/`. Stan na 31.12.2026.
+Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6), `claude/efekty` (etap 7), `claude/menu-hud` (etap 8), `claude/kamery` (etap 9) i `claude/garaz-styl` (etap 10), katalog `claude/`. Stan na 31.12.2026.
 Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista dalszych prac jest na końcu.
 
 ## 1. Audyt: co było wcześniej
@@ -27,6 +27,7 @@ Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista d
 | 7. Efekty 3D | Iskry, płomienie z wydechu i ich blask na asfalcie; zderzak, lusterka, szkło, plastik i opony po uderzeniu; para z chłodnicy i kałuża płynu; dym, mgła wodna i śnieg spod kół patrolu i drugiego gracza; kamyki spod kół zasłaniane przez auto; dym 3D w powtórkach, także po przewinięciu. Rozbite lampy nie świecą |
 | 8. Menu i HUD | Jeden styl menu, HUD-u, okien i wyniku (`src/ui/ui.css`); auta w pasku na dole i karta wybranego auta; prędkościomierz z obrotami; szeroka skala poślizgu z polem 36–52°, najwyżej punktowanym przez jury; okno startu w dwóch kolumnach; osobne rozmiary dla 1440p, tabletu i telefonu |
 | 9. Kamery i powtórki | Kamera za autem ma bezwładność: zostaje przy ruszaniu, dojeżdża przy hamowaniu, lekko odchyla się w zakręcie i poszerza kąt z prędkością (`src/visual/ChaseCam.js`). Powtórka: pięć nowych ujęć, reżyser zmieniający ujęcia co kilka sekund, głębia ostrości i rozmycie ruchu tła (`src/replay/Shots.js`, `src/visual/Lens.js`), gładsze krawędzie od HIGH |
+| 10. Styl garażu, powtórek i fabuły | Garaż 3D na całym ekranie: hala po lewej, ustawienia po prawej, moc i masa z różnicą względem serii (`src/ui/garage.css`). Ten sam styl w oknie i na obrazie powtórki, w fabule, u Ziomka, na karcie przejazdu i w oknie radia VIP. Ujęcie „Kran” ma ostry tył auta |
 
 Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. Nowe nadwozia są w obu trybach.
 
@@ -83,6 +84,16 @@ Powtórka z etapu 9 (ta sama chwila tego samego przejazdu):
 | Nisko za autem | Na nadwoziu | Sudety, obok auta |
 | --- | --- | --- |
 | ![Nisko](docs/remaster/powtorka-nisko.jpg) | ![Na nadwoziu](docs/remaster/powtorka-nadwozie.jpg) | ![Sudety](docs/remaster/powtorka-sudety.jpg) |
+
+Garaż 3D z etapu 10:
+
+| Przed | Po |
+| --- | --- |
+| ![Garaż przed](docs/remaster/garaz3d-przed.jpg) | ![Garaż po](docs/remaster/garaz3d-po.jpg) |
+
+| Okno powtórki | Fabuła |
+| --- | --- |
+| ![Powtórka](docs/remaster/powtorka-okno.jpg) | ![Fabuła](docs/remaster/fabula-po.jpg) |
 
 ## 4. Pomiary
 
@@ -163,11 +174,15 @@ Etap 7, nie sprawdzono: dym drugiego gracza w prawdziwej jeździe online, iPad i
 
 Etap 8: menu i jazda w oknach 1920×1080, 2560×1440, 1280×720, 1024×768, 844×390, 390×844 i 360×640, samo menu w 768×1024, z automatycznym szukaniem nachodzących na siebie elementów; pauza, kabina, pościg do końca, wynik, opcje, kariera, okno online i tryb realistyczny. Bez błędów, 120 FPS w 1920×1080.
 
-Etap 8, nie sprawdzono: prawdziwy iPad i iPhone (układ dotykowy tylko w emulacji), pauza w prawdziwym pokoju online, zawody DUAL, CB radio, Safari i Firefox. Garaż 3D, powtórki, fabuła i telefon Ziomka mają dawny wygląd.
+Etap 8, nie sprawdzono: prawdziwy iPad i iPhone (układ dotykowy tylko w emulacji), pauza w prawdziwym pokoju online, zawody DUAL, CB radio, Safari i Firefox.
 
 Etap 9: wszystkie ujęcia na ASPALU, wybrane nocą i w Sudetach, format 9:16, Auto-montaż, pościg, przewijanie (ta sama chwila daje identyczny obraz), profile LOW, HIGH i CINEMATIC, układ przycisków w 844×390 i 390×844. Ten sam przejazd w starej i nowej wersji kończy się w tym samym miejscu, z tą samą liczbą punktów; tak samo z włączonym i wyłączonym spokojnym obrazem, który wyłącza bezwładność kamery. Poprawiono też błąd z etapu 7: kamyki spod kół na trawie świeciły na biało.
 
 Etap 9, nie sprawdzono: FPS na żywo (tylko czas klatki), nagrywanie filmu, drugie auto w kadrze powtórki, prawdziwa jazda online, iPad i iPhone, powtórka w trybie KLASYCZNA.
+
+Etap 10: garaż w 1920×1080, 2560×1440, 1280×720, 1024×768, 768×1024, 844×390, 390×844 i 360×640, wszystkie pięć zakładek, z automatycznym szukaniem nachodzących i uciętych elementów; tuning, Porównaj, Seria, zapis i wczytanie zestawu, Zamontuj, zmiana auta; okno powtórki, start fabuły i warsztat Ziomka na komputerze i w układzie telefonu. Ten sam przejazd w starej i nowej wersji kończy się w tym samym miejscu, z tą samą liczbą punktów.
+
+Etap 10, nie sprawdzono: FPS w garażu, dalsze rozdziały fabuły (tylko początek pierwszego), laweta i serwis w prawdziwej grze (nowe przyciski lawety obejrzano tylko w teście), garaż w pokoju online, prawdziwy iPad i iPhone, Safari i Firefox. Edytor kierownicy, puchar i list z toru mają dawny wygląd.
 
 ## 6. Następne zadania, w kolejności
 
@@ -176,7 +191,6 @@ Etap 9, nie sprawdzono: FPS na żywo (tylko czas klatki), nagrywanie filmu, drug
 3. Światło iskier i płomieni na nadwoziach, ślady rozlanego płynu za autem.
 4. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
 5. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
-6. Nowy styl także w garażu 3D, powtórkach i fabule.
-7. Postacie 3D i animacje w garażu.
-8. Płynne przejścia pory dnia i pogody.
-9. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
+6. Postacie 3D i animacje w garażu.
+7. Płynne przejścia pory dnia i pogody.
+8. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.

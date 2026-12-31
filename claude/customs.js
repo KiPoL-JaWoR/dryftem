@@ -88,10 +88,10 @@ export function dynamics(c,s,base,build){
 export function install(dialog,id,name,base,build,apply,preview){
  const s={...settings(id)}
  const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
- const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output> ${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
+ const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output>&nbsp;${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
  const select=(k,title,opts)=>`<label>${title}<select name="${k}"><option value="">Seria</option>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`
- dialog.innerHTML=`<form><header><small style="font-size:11px;letter-spacing:0;line-height:1.1;color:#ffba53">#DRYFTEM<br>Official Team</small>
- <select id="teamPick" aria-label="Wybierz samochód · #DRYFTEM Official Team" style="min-width:0;max-width:76%;flex:1;background:#36182a;color:#ffdfaf;font-weight:bold">
+ dialog.innerHTML=`<form><header><small>Classic Customs Garage</small>
+ <select id="teamPick" aria-label="Wybierz samochód · #DRYFTEM Official Team">
  <optgroup label="#DRYFTEM Official Team"><option value="7">#DRYFTEM 01 · Fioletowa rama</option><option value="8">#DRYFTEM 02 · Czarna rama</option></optgroup>
  <optgroup label="Garaż"><option value="0">E36 Compact</option><option value="1">E46 Coupé · czarne</option><option value="2">E46 Coupé · czerwone</option><option value="3">E36 Touring</option><option value="4">E46 Compact Turbo</option><option value="5">Golf IV</option><option value="6">E36 Kameleon</option></optgroup></select><button type="button" aria-label="Anuluj">×</button></header>
  <div class="ccStage">
@@ -114,11 +114,11 @@ export function install(dialog,id,name,base,build,apply,preview){
  ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
  </div>
  <div data-page="1"><section>
- <button type="button" id="ccFix" style="grid-column:1/-1;background:#16443e;color:#a6fce0;height:auto;padding:8px"></button>
+ <button type="button" id="ccFix"></button>
  <button type="button" id="ccTune">Tuning zaawansowany · zapisz zestaw ›</button>
  ${slider('frontGrip','Przyczepność przodu',80,150,1,'%')}
- <div role="group" aria-label="Ustawienia przyczepności przodu" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px">
- ${[[100,'Standard'],[110,'Sport'],[120,'Drift'],[130,'Pro Drift']].map(([value,label])=>`<button type="button" data-grip="${value}" style="padding:3px 0;height:auto;min-height:44px;font-size:12px">${label}<br>${value}%</button>`).join('')}
+ <div class="ccGrip" role="group" aria-label="Ustawienia przyczepności przodu">
+ ${[[100,'Standard'],[110,'Sport'],[120,'Drift'],[130,'Pro Drift']].map(([value,label])=>`<button type="button" data-grip="${value}">${label}<br>${value}%</button>`).join('')}
  </div>
  ${items([['turbo','Turbo +32%','Moc narasta z opóźnieniem'],['v8','Swap V8 +26%','Mocniejszy dół i bas · +52 kg'],['lsd','Ciaśniejsza szpera','Łatwiej utrzymać bok'],['hydro','Hydro Sport','Szybsze zerwanie przyczepności'],['angle','Większy skręt','Więcej miejsca na kontrę'],['light','Odchudzanie','−110 kg · szybsza reakcja']])}
  ${slider('height','Wysokość',-5,2,1,'cm')}
@@ -128,9 +128,9 @@ export function install(dialog,id,name,base,build,apply,preview){
  ${id===starterId?'<button type="button" id="ccManiek" style="width:100%">Nastawy Mańka · V8 Turbo</button>':''}
  <small id="ccInfo" role="status"></small>
  <section>
- <label style="grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px">Opony tylne
- <select name="rearTyre" style="width:100%;min-width:0;padding:8px;font-size:14px">${Array.from(tyres,([key,t])=>`<option value="${key}">${t.name}</option>`).join('')}</select>
- <small id="rearTyreInfo" style="color:#76ffdc;line-height:1.4;white-space:normal"></small></label>
+ <label class="ccTyres">Opony tylne
+ <select name="rearTyre">${Array.from(tyres,([key,t])=>`<option value="${key}">${t.name}</option>`).join('')}</select>
+ <small id="rearTyreInfo"></small></label>
  ${slider('handPower','Siła ręcznego',10,100,5,'%')}
  ${slider('counter','Siła kontry',0,100,1,'%')}
  ${slider('steerDeg','Kąt skrętu',35,70,1,'°')}
@@ -144,7 +144,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  </div>
  <div data-page="2"><h3>Kabina · <span id="ccSide"></span></h3><section>
  ${items([['rhd','Przekładka JDM','Kierownica i fotel kierowcy po prawej']])}
- <small style="align-self:center;line-height:1.45;color:#bfd0e4">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
+ <small class="ccNote">Widok zmienisz przyciskiem KABINA lub klawiszem C. Przekładka nie wpływa na ranking.</small>
  </section></div>
  <div data-page="3"><section>${items([['wear','Zużycie','Wystrzał opony przy 200°C · awaria chłodnicy przy 120°C'],['smoke','Dym z opon','Zależny od jakości grafiki'],['flame','Ogień i strzały','Przy odjęciu gazu'],['shake','Drgania kamery','Wysokie obroty']])}</section>
 </div>
@@ -175,7 +175,8 @@ export function install(dialog,id,name,base,build,apply,preview){
   const stats=spec(shown,base,build)
   const tyre=tyres.get(shown.rearTyre)||tyres.get('')
   f.querySelector('#rearTyreInfo').textContent=tyre.name+' · Trakcja '+Math.round(100*tyre.traction)+'% · Przyczepność boczna '+Math.round(100*tyre.side)+'%'
-  f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg · Przód '+shown.frontGrip+'%'
+  const plain=spec(stock,base,build),gain=(now,was)=>now===was?'':(now>was?'+':'−')+Math.abs(now-was)
+  f.querySelector('strong').innerHTML=[['Moc',stats.hp+' KM',gain(stats.hp,plain.hp)],['Masa',stats.mass+' kg',gain(stats.mass,plain.mass)],['Przód',shown.frontGrip+'%','']].map(([name,value,more])=>`<span>${name}<b>${value}${more&&`<i>${more}</i>`}</b></span>`).join('')
   f.querySelector('p').textContent=modified(shown)?'TOP 100 · tuning · poza rekordami serii':'Ustawienia seryjne · TOP 100'
  }
  function compareMode(on){

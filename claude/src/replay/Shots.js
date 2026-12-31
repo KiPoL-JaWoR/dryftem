@@ -97,8 +97,8 @@ export function extraShot(cam, p, view, vertical) {
 }
 
 // Focus this much closer than the point in the middle of the picture.
-const nearer = { low: 2.1, mount: 2.2, crane: 1.6, fpv: 0.8 }
-const apertures = { low: 0.034, side: 0.055, crane: 0.036, orbit: 0.06, mount: 0.007, fpv: 0.04, track: 0.07, drone: 0.05, free: 0.05, wheel: 0.011, front: 0.011 }
+const nearer = { low: 2.1, mount: 2.2, crane: 2.6, fpv: 0.8 }
+const apertures = { low: 0.034, side: 0.055, crane: 0.03, orbit: 0.06, mount: 0.007, fpv: 0.04, track: 0.07, drone: 0.05, free: 0.05, wheel: 0.011, front: 0.011 }
 export function finishShot(cam, p, view) {
   if (view === 'track' || view === 'side' || view === 'low') hand(cam, p.time, view === 'track' ? 0.006 : 0.0045)
 }
