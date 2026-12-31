@@ -53,8 +53,9 @@ export class Puppet {
     if (!talk && t > this.moodUntil) this.mood = q.alarm && r.next() < w.nervous ? r.pick(['fear', 'awkward', 'suspicion']) : r.pick(['calm', 'calm', 'joy', 'doubt', 'smirk', 'tired', 'calm']), (this.moodUntil = t + r.between(2, 5))
     if (!talk && !this.act && t > this.idleAt && !q.walk) {
       const can = ['nod', 'scratch', 'shrug', 'glance']
+      if (item === 'tool' || item === 'cuffs') can.splice(1, 2)
       if (item === 'bottle' && q.drinks !== false) can.push('drink', 'drink', 'drink')
-      if (w.arm === 'rest') can.splice(1, 1)
+      if (w.arm === 'rest' && can.length > 2) can.splice(1, 1)
       const name = r.pick(can)
       this.play(name, { nod: 1.5, scratch: 2.7, shrug: 1.5, glance: 2, drink: 4.2, laugh: 2.3, toast: 2.6 }[name])
       this.idleAt = t + this.act.length + r.between(1.5, 6)
@@ -115,11 +116,14 @@ export class Puppet {
     }
     if (a?.name !== 'drink') { this.gulp = 0; if (!a && this.level < 0.16 && r.next() < dt * 0.2) this.level = 0.9 }
 
+    if (item === 'cuffs') { h.rx = 36; h.ry = -84; h.re = 0; h.ra = 0.3; h.lx = 30; h.ly = -81; h.le = 0 }
     // Blinking belongs to the lids alone, so it is not smoothed.
     let lid = 1
     if (t > this.blinkAt) { const k = (t - this.blinkAt) / 0.17; lid = k < 1 ? abs(1 - 2 * k) : 1; if (k >= 1) this.blinkAt = t + (r.next() < 0.18 ? 0.12 : r.between(1.6, 5.2)) }
     this.f = this.face.step(dt, f); this.b = this.body.step(dt, b); this.h = this.hands.step(dt, h, a?.name === 'drink' ? 110 : 70)
     this.lid = lid
+    // A blow is posed by the scene itself: a spring would come late
+    if (q.pose) { for (const k in this.h) if (k in q.pose) this.h[k] = q.pose[k]; if ('lean' in q.pose) this.b.lean = q.pose.lean; if (q.pose.both) this.palm = 'hold' }
     // Lips follow the voice at once: a spring would come late.
     if (talk) { this.f.open = f.open; this.f.round = f.round }
     this.breath = sin(t * 1.75 + this.who.sh)
@@ -140,7 +144,7 @@ export class Puppet {
     // Legs with planted feet
     for (const s of [-1, 1]) {
       const step = walk ? sin(ph + (s > 0 ? 0 : Math.PI)) : 0, up = walk ? max(0, cos(ph + (s > 0 ? 0 : Math.PI))) : 0
-      this.leg(s * 10 - 1, hipY, s * (15 - 7 * walk) + step * 21 * walk, -9 - up * 11 * walk, s < 0)
+      this.leg(s * 10 - 1, hipY, s * (15 - 7 * walk) + (s > 0 ? q.pose?.step || 0 : 0) + step * 21 * walk, -9 - up * 11 * walk, s < 0)
     }
     g.translate(0, hipY); g.rotate(b.lean + b.sway); g.translate(0, -hipY - bob)
     const sh = w.sh, y0 = -141 - b.shrug * 0.5 - this.breath * 0.7
@@ -155,7 +159,7 @@ export class Puppet {
       const a = mix(ha, -1.62, ease(this.tip)), reachIn = [m[0] - sin(a) * 28.5, m[1] + cos(a) * 28.5]
       const near = ease(this.tip * 1.05); hx = mix(hx, reachIn[0], near) + sin(this.tip * Math.PI) * 9; hy = mix(hy, reachIn[1], near); ha = a
     }
-    const behind = this.palm === 'scratch'
+    const behind = this.palm === 'scratch'; this.tool = q.tool
     if (behind) this.arm(L, [h.lx, h.ly], h.le, this.palm)
     this.head(neck, nod, dir)
     if (!behind) this.arm(L, [h.lx, h.ly], h.le, this.palm)
@@ -273,8 +277,8 @@ export class Puppet {
     }
     if (palm === 'grip') { const i = this.item
       if (i === 'none' || i === 'desk' || i === 'phone') this.hand(k.x, k.y, v, this.talked ? 'open' : 'rest')
-      else { if (i === 'papers') this.papers(k.x, k.y, angle); else if (i === 'notes') this.notes(k.x, k.y, angle); else if (i === 'wrench') this.wrench(k.x, k.y, angle); else if (i === 'keys') this.keys(k.x, k.y); else this.bottle(k.x, k.y, angle); this.fist(k.x, k.y, i === 'papers' || i === 'notes' ? 0.1 : angle, true) }
-    } else if (palm === 'phone') { this.phone(k.x + 4, k.y, 0.16); this.fist(k.x, k.y, 0.1, true) } else this.hand(k.x, k.y, v, palm)
+      else { if (i === 'papers') this.papers(k.x, k.y, angle); else if (i === 'notes') this.notes(k.x, k.y, angle); else if (i === 'wrench') this.wrench(k.x, k.y, angle); else if (i === 'tool') { g.save(); g.translate(k.x, k.y); g.rotate(angle); this.tool?.(g); g.restore() } else if (i === 'cuffs') this.cuffs(k.x, k.y); else if (i === 'keys') this.keys(k.x, k.y); else this.bottle(k.x, k.y, angle); this.fist(k.x, k.y, i === 'papers' || i === 'notes' ? 0.1 : angle, true) }
+    } else if (palm === 'hold') this.fist(k.x, k.y, this.h.ra, true); else if (palm === 'phone') { this.phone(k.x + 4, k.y, 0.16); this.fist(k.x, k.y, 0.1, true) } else this.hand(k.x, k.y, v, palm)
   }
   fingers(list, width) {
     const { g, who: w } = this
@@ -326,6 +330,10 @@ export class Puppet {
   wrench(x, y, a) {
     const { g } = this
     g.save(); g.translate(x, y); g.rotate(a); this.form(loop([[-2.6, 22], [2.6, 22], [3, -26], [8, -31], [8, -41, 1], [3, -36, 1], [-3, -36, 1], [-8, -41, 1], [-8, -31], [-3, -26]]), this.fade(-6, 0, 6, 0, '#eef3fa', '#8b95a6'), { ink: 1.2 }); g.restore()
+  }
+  cuffs(x, y) {
+    const { g } = this
+    g.lineWidth = 4.6; for (const [c, w] of [[INK, 4.6], ['#dfe6ef', 2.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x - 7, y - 1, 3.4, 8, 0.2, 0, TAU); g.moveTo(x - 10, y + 6); g.lineTo(x - 15, y + 9); g.stroke() }
   }
   keys(x, y) {
     const { g } = this

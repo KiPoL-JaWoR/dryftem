@@ -10,9 +10,9 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 | 2 | Ziomek | gotowe |
 | 3 | Mimika i ruch ust | gotowe, ruch ust według głośności i barwy głosu |
 | 4 | Scena „U Ziomka” 18+ | rozmowy i przeloty gotowe; reportaż ze Stanowskim nadal w starej grafice |
-| 5 | Pozostałe postacie | Skrzatu, Maciek, Maniek, Japczan i Wójt gotowi; policjant i kelner do zrobienia |
-| 6 | Ratujemy tor ASPAL | gotowe, czeka na połączenie (gałąź `claude/fabula-2d`) |
-| 7 | Rozwałka | do zrobienia, auto z osobnych części jest już w `Car.js` |
+| 5 | Pozostałe postacie | Skrzatu, Maciek, Maniek, Japczan i Wójt gotowi; policjant też gotowy, kelner do zrobienia |
+| 6 | Ratujemy tor ASPAL | gotowe, połączone (PR 15) |
+| 7 | Rozwałka | gotowe, czeka na połączenie (gałąź `claude/rozwalka-2d`) |
 | 8 | Serwis, laweta, ceremonia, menu | do zrobienia |
 | 9 | Optymalizacja i testy na urządzeniach | częściowo |
 
@@ -27,6 +27,9 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 - `src/cartoon/Saga.js` – reżyser „Ratujemy tor ASPAL”: ujęcia, przejścia, reakcje, obraz minigier.
 - `src/cartoon/Ring.js` – finał z bączkami widziany z góry.
 - `fabula/story.js` i `fabula/drive.js` – nadal prowadzą zasady, teksty, dźwięk i zapis; obraz oddają powyższym plikom.
+- `src/cartoon/Wreck.js` – auto do Rozwałki: kolejne uszkodzenia i odpadające części.
+- `src/cartoon/Fight.js` – reżyser Rozwałki: walka, narzędzia, efekty, ekipa, policja.
+- `smash.js` – nadal prowadzi zasady, czas, nagrody, teksty i dźwięk Rozwałki; obraz oddaje do `Fight.js`.
 - `workshop.js` – nadal prowadzi dialogi i dźwięk, obraz oddaje do `Yard.js`.
 
 Nowa scena używa postaci tak: `new Puppet('Z').draw(g, { t, dir, talk, voice, gaze, walk })`. Stopy stoją w punkcie 0,0, a postać ma około 205 jednostek wysokości.
@@ -59,9 +62,8 @@ Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, wszystkich roz
 ## 6. Następne zadania
 
 1. Kelner i reportaż ze Stanowskim w nowym stylu (policjant już jest).
-2. Rozwałka: `smash.js`, uszkodzenia części auta, animacja każdego narzędzia, przyjazd policji.
-3. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
-4. Test na iPadzie i telefonie.
+2. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
+3. Test na iPadzie i telefonie.
 
 ## 7. Grafiki do wygenerowania przez ChatGPT
 
@@ -93,3 +95,22 @@ Pomiary (ten sam komputer, płótno 2160×1215, ekran 120 Hz): sceny 75–117 kl
 Sprawdzono: wszystkie 9 rozdziałów od nowego zapisu do końca (automatycznie, wstępne rozmowy pomijane po chwili), kwoty i zapis po każdym rozdziale, porażkę w banku, w skrzyni i w urzędzie, zakończenie i epilog bez pomijania dialogów, nagrody, Rondo Wójta Gminowozem, wyjście i powrót, układ 1920×1080, 1024×768, 844×390 i 375×812, „U Ziomka” po zmianach. Błędów w konsoli nie było.
 
 Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, dotyku na pedałach finału, wszystkich rozmów wstępnych do końca, synchronizacji ust na słuch, porażek w oknach, hamulcach, u policjanta i w finale.
+
+## 9. Rozwałka
+
+Zdjęcia: `docs/animacje/rozwalka-porownanie.jpg` (po lewej przed, po prawej po; inne auta i zawodnicy, ten sam etap), `rozwalka-sceny.jpg`.
+
+- Auta: 13 kolejnych uszkodzeń zależnych od wytrzymałości (lusterko, zderzak, reflektor, szyby, kołpak, maska, tył, wydech, opona, drzwi). Części odpadają, odbijają się i zostają na podłodze.
+- Narzędzia: klucz, patelnia, przepychacz, młot i bagietka mają własny zamach, dźwignię i odłamki.
+- Uderzenia: zatrzymanie obrazu na chwilę, drżenie kamery, iskry, dymki z napisem, licznik serii. Ostatni cios w zwolnionym tempie, potem poduszka powietrzna i napis FATALITY.
+- Ekipa pod ścianą ogląda i kibicuje.
+- Policja: patrol z notesem, rozmowa, przeprosiny w kajdankach, radiowóz na placu, konwój przez miasto, napis KONIEC ROZWAŁKI.
+- Bez zmian: 30 sekund, 500 punktów wytrzymałości, siła ciosu, +100 RP, ładunek, teksty, nagrania, dźwięki i klucze zapisu `beta_rozwałka_v1_*`.
+
+Naprawiony błąd płynności, także w scenie „U Ziomka” (`workshop.js`): po jednej zadyszce ogranicznik uznawał własne hamowanie za wolny sprzęt i zostawał przy 30 klatkach. Teraz mierzy prawdziwe tempo ekranu.
+
+Pomiary w grze (ten sam komputer, okno 1920×1080, ekran 120 Hz, limit scen to 60): walka 59,8, sceny z policją 60 klatek na sekundę. Rysowanie klatki zajmuje średnio 0,4–1,7 ms. Przy sztucznym opóźnieniu 45 ms na klatkę ogranicznik się włącza, a po jego usunięciu gra wraca do 60.
+
+Sprawdzono: wygraną i zatrzymanie w czasie rzeczywistym, nagrodę i ładunek w wyborze kierowcy, 0 RP po zatrzymaniu, zbyt szybkie kliknięcia, spację, powrót do scenek, układ 1920×1080, 1024×768, 844×390 i 375×812, wszystkie 55 par auto–narzędzie z kolejnymi zawodnikami, ukrycie karty w trakcie walki (czas staje), scenę „U Ziomka” i pierwszy rozdział „Ratujemy tor ASPAL”. Błędów nie było.
+
+Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, synchronizacji ust na słuch.

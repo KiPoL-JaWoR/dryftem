@@ -305,13 +305,18 @@ export function workshop(drawCar){
   $('#smash').focus()
  }
  $('#scenes').onclick=resumeScene
+ let beat=0,longest=0
  function tick(now){
   if(!active)return
   frame=requestAnimationFrame(tick)
+  // The screen's own longest gap, not the gap we choose ourselves: one hitch must not hold 30 pictures for ever.
+  if(beat)longest=Math.max(longest,now-beat)
+  beat=now
   // As smooth as the device allows: 60 pictures a second, 30 when drawing takes long.
   if($('#report').open||phone.open||now-last<(yard.heavy?31:15))return
-  yard.pace(now-last);last=now
-  if(!arena.hidden){paintArena(now);return}
+  const gap=longest;longest=0;last=now
+  yard.pace(gap)
+  if(!arena.hidden){paintArena(now,gap);return}
   if(buffers&&!source&&audio.currentTime>=until)speak()
   yard.fit(canvas)
   if(scene===WARP&&source)warpShot(g,back,now/1000)
