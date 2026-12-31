@@ -14,7 +14,7 @@ import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=467a4a72ce'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
-import {createCabin,seatOffset} from './cabin.js'
+import {createCabin,seatOffset,turnHead} from './cabin.js'
 import {starterId,repaired,settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=easy1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
@@ -354,7 +354,7 @@ function openSetup(){
 }
 let realistic=false
 try{const preset=localStorage.beta_dryftemPhysics;realistic=preset==='pro';easy=preset==='easy'}catch{}
-const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG')
+const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG'),driftLook=$('#driftLook')
 function refreshPower(){
  showAid()
  document.body.classList.toggle('pro',realistic)
@@ -785,6 +785,7 @@ function followView(car,change,dt){
   const slip=car.slip*clamp((PI-abs(car.slip))/(PI-1.62),0,1)*clamp(car.speed/2,0,1)
   car.viewSlip=slip
  }else car.viewSlip=car.slip
+ turnHead(car,dt,driftLook.checked)
  car.cam-=change
  const cameraError=delta(car.heading-car.viewSlip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.viewCircle)**3
@@ -923,7 +924,7 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [vectors,loads,cabinG,introBox,$('#sirenOn')]){
+for(const box of [vectors,loads,cabinG,driftLook,introBox,$('#sirenOn')]){
  try{const saved=localStorage['beta_'+box.id];box.checked=box===cabinG?saved==='on':saved!=='off'}catch{}
  box.onchange=()=>{try{localStorage['beta_'+box.id]=box.checked?'on':'off'}catch{}}
 }
@@ -1081,6 +1082,11 @@ function cabinLoads(){
  camera.rotation.x+=clamp(carState.longG||0,-1.4,1.4)*.016
 }
 const cockpit=createCabin(),touchControls=matchMedia('(any-pointer:coarse), (max-width:760px)')
+// Positive view yaw looks left in Three.js. Manual look takes priority.
+function headYaw(){
+ const manual=gp.look
+ return (carState.headYaw||0)*(1-abs(manual))-manual*1.25
+}
 function driverView(X,Z,heading,bob=0){
  const offset=seatOffset(carState)
  camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
@@ -1089,7 +1095,7 @@ function overlay(X,Z,a){
  const cabin=inside&&intro<0
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
+  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw())
  }else g.clearRect(0,0,W,H)
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
  if(cleanView)return
@@ -1108,14 +1114,13 @@ function renderCircuit(){
  frameSpin(yaw+angle,spin)
  camera.rotation.set(-.19-.24*spin,-heading,-vel*.002,'YXZ')
  if(inside){
- driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+(carState.viewSlip??carState.slip)*.13,-vel*.003,'YXZ')
+ driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+headYaw(),-vel*.003,'YXZ')
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
  drawEffects(X,Z,yaw+angle)
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
- if(inside)camera.rotation.y-=gp.look*1.25
  cabinLoads()
  if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic))
  else renderer.render(scene,camera)
@@ -1148,7 +1153,7 @@ function render(){
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(trackMode)return renderCircuit()
  updateChunks()
- let X=center(z)+x,dir=Math.atan(slope(z))+angle-(carState.viewSlip??carState.slip)*.13
+ let X=center(z)+x,dir=Math.atan(slope(z))+angle-headYaw()
  driverView(X,-z,Math.atan(slope(z))+angle,.009*sin(z*2))
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
@@ -1170,7 +1175,7 @@ function render(){
  drawEffects(X,-z,Math.atan(slope(z))+angle)
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
- if(inside)camera.rotation.y-=gp.look*1.25
+
  cabinLoads()
  if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
  else renderer.render(scene,camera)

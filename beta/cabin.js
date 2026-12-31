@@ -21,6 +21,21 @@ const tokens={
 const {sin,cos,PI,min,max}=Math
 export function seatOffset(car){return car.setup?.rhd ? .38 : -.38}
 export function wheelTurn(car){return car.steering*3.35}
+// Travel equals heading minus slip. Countersteering must not flip the gaze.
+export function turnHead(car,dt,enabled){
+ const slip=car.viewSlip??car.slip,angle=Math.abs(slip)
+ const ramp=(x,lo,hi)=>{
+  const t=min(1,max(0,(x-lo)/(hi-lo)))
+  return t*t*(3-2*t)
+ }
+ const moving=ramp(car.speed,2.5,6)
+ const sideways=ramp(angle,.09,.28)*(1-ramp(angle,1.28,1.95))
+ const target=enabled&&!car.reverse?moving*sideways*max(-.52,min(.52,slip*.78)):0
+ const prev=car.headYaw||0
+ const change=(target-prev)*(1-Math.exp(-dt*(target?6:8)))
+ car.headYaw=prev+max(-dt*1.65,min(dt*1.65,change))
+ if(!target&&Math.abs(car.headYaw)<.0005)car.headYaw=0
+}
 export function createCabin(){
  let layer,key='',last=0,swing=0,rate=0,ctx
  function fill(col){ctx.fillStyle=col;ctx.fill()}
@@ -134,7 +149,26 @@ export function createCabin(){
   box('#ffefce',-39,111,78,16,3);text('WUNDER-BAUM',0,122,9.3,'#10151d')
   done()
  }
- return function paint(g,W,H,car,id,pilot,t,pro,high,paintColor,touch){
+ // The outside scene stays live through the side glass. Mirror only the
+ // door geometry, keeping instrument text and the steering wheel upright.
+ function door(W,H,x,dash,k,trim){
+  const w=Math.abs(x),left=x>0
+  local(left?0:W,0);ctx.scale(left?1:-1,1)
+  const edge=w+1,top=H*.024,sill=dash+min(w*.17,H*.085)
+  poly('#729bc211',0,top,edge,top,edge,dash,0,sill)
+  poly('#080b11',0,0,edge,0,edge,top,0,top+w*.09)
+  line('#596474',max(1,2*k),0,top+w*.09,edge,top)
+  poly(grad(dash,H-dash,'#414858','#151b24','#080b11'),0,sill,edge,dash,edge,H,0,H)
+  line('#060910',max(3,10*k),0,sill,edge,dash)
+  line(trim,max(2,5*k),0,sill+22*k,edge,dash+22*k)
+  line('#758291',max(1,k),0,sill+27*k,edge,dash+27*k)
+  // Outer edge of the A pillar and its rubber weather seal.
+  const a=min(w, W*.026)
+  poly('#090d13',w-a,0,w+1,0,w+1,dash,w-a,dash)
+  line('#566070',max(1,2*k),w-a,top,w-a,dash)
+  done()
+ }
+ return function paint(g,W,H,car,id,pilot,t,pro,high,paintColor,touch,look=0){
   const [name,ink,trim,msg,sub]=trims[id],golf=id===5,sport=[1,2,4,6].includes(id)
   const side=car.setup?.rhd?-1:1,portrait=W<H
   const k=min(H/690,W/1060),cx=W*(.5-side*.177),cy=H*(portrait?.796:touch?.756:.79)
@@ -183,7 +217,10 @@ export function createCabin(){
    box('#15161c',-17,-27,34,52,5)
    done();key=next
   }
-  ctx=g;g.clearRect(0,0,W,H);g.drawImage(layer,0,0)
+  ctx=g;g.clearRect(0,0,W,H)
+  const shift=Math.round(W*.43*Math.tanh(look*(portrait?2.45:1.75)))
+  if(shift)door(W,H,shift,cy-59*k,k,trim)
+  g.save();g.translate(shift,0);g.drawImage(layer,0,0)
   const dt=max(0,min(.05,t-last));last=t
   const target=max(-.57,min(.57,(car.latG??car.yaw*car.speed/9.81)*.43))
   rate+=((target-swing)*37-rate*4.4)*dt;swing+=rate*dt
@@ -197,6 +234,6 @@ export function createCabin(){
   if(car.lock>.3)text('(!)',0,20,11,'#ff5445')
   text(Math.round(car.speed*3.6)+' km/h',0,46,14,ink,'monospace')
   wheel(wheelTurn(car),ink,golf,sport)
-  done()
+  done();g.restore()
  }
 }
