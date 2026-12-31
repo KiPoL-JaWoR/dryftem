@@ -1132,4 +1132,172 @@ body.inCareer #finish{background:linear-gradient(180deg,#050e20f5,#061022cd)}
 #career section{padding:5px 0}
 #career #careerNote{padding:8px}
 }
-</style><script type="importmap">{"imports":{"./deck.js?v=aspal1":"./deck.js?v=gangsta1","./career.js?v=maniek1":"./career.js?v=account1","./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=gust1","./customs.js":"./customs.js?v=maniek1","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=gust1","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=clean1","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=gust1","./sound.js":"./duo-sound.js?v=gust1","./drift.js":"./arc-drive.js?v=easy1","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=grid1","./winter.js":"./winter.js?v=gust1"}}</script><script type="module" src="./driver-profile.js?v=gust1"></script></html>
+</style><style>
+html[data-screen=pc] body.play #pad{display:none!important}
+html:not([data-screen=pc]) body.play #pad>div:last-child{display:flex}
+html:not([data-screen=pc]) body.play #pad #clutch{bottom:calc(100% + 8px);width:100px}
+html:not([data-screen=pc]) #pad #clutch:after{content:none}
+html[data-screen=tablet] #pad #steering{width:min(42vw,340px);height:clamp(56px,13vh,84px)}
+html[data-screen=phone] #pad #steering{width:min(43vw,285px);height:clamp(54px,13vh,74px)}
+#screenOpen,#screenPicker button{display:flex;align-items:center;justify-content:center;gap:7px;background:#0b1b2eea;color:#fff;border:1px solid #53667c;border-radius:8px;font:bold 13px Arial;padding:0 10px}
+#screenOpen{position:fixed;z-index:5;top:3vh;left:4vw;height:37px;color:#84f7dc}
+:is(.play,.paused,.intro) #screenOpen{display:none}
+#screenPicker{width:min(365px,94vw);max-height:92dvh;background:#0c192c;color:white;border:1px solid #52647a;border-radius:15px;padding:18px}
+#screenPicker,#screenPicker *{touch-action:pan-y}
+#screenPicker::backdrop{background:#010818bf}
+#screenPicker h2{margin:4px 0 16px;font:italic 900 22px Arial}
+#screenPicker #screenClose{float:right;width:34px;height:34px;font-size:20px}
+#screenChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#screenChoices button{height:60px;font-size:15px}
+#screenChoices button[aria-pressed=true]{color:#79ffdf;background:#113832;border-color:#56debc}
+#screenPicker p{font:14px/1.35 Arial;color:#c5d6e8;margin:14px 0 0}
+#screenOpen svg,#screenChoices svg{width:21px;height:21px;flex:none}
+@media(max-width:700px),(max-height:600px){
+ #screenOpen{top:9px;left:3vw;height:34px;padding:0 7px;font-size:11px;gap:4px}
+ body:not(.play) #top{top:9px;right:3vw;gap:4px}
+ body:not(.play) #top button{font-size:10px;height:33px;padding:0 6px;min-width:0}
+ body:not(.play) #top #vipOpen{right:100px}
+ body:not(.play) #top :is(#vipOpen,#airOpen){height:30px;top:calc(100% + 4px);font-size:10px}
+ body:not(.play):not(.paused):not(.intro) #menu{padding:84px 4vw 65px;overflow:auto;overscroll-behavior:contain;gap:7px;display:flex}
+ #menu,#menu *{touch-action:pan-y}
+ #menu>*{flex-shrink:0}
+ #menu h1{font-size:min(12vw,55px);margin:0}
+ #menu #location{font-size:10px;line-height:1.2}
+ #menu #preview,#menu #help{display:none}
+ #menu #menuIntro{width:100%;margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+ #menu #info{font-size:12px;max-width:100%;margin:0}
+ #menu #garageBadge{position:relative;inset:auto;--size:64px;flex:none;margin:0 4px 5px}
+ #menu #actions{display:flex;flex-wrap:wrap;width:100%;max-width:100%;gap:6px;align-items:center}
+ #menu #actions #clubButtons{flex-flow:row wrap;gap:5px}
+ #menu #actions #filmLinks{flex-basis:auto}
+ #menu #actions :is(button,#go,#careerOpen,#duoOpen,#hang,#rescue,#records,#films){padding:0 7px;margin:0;min-height:34px;height:36px;font-size:clamp(11px,3vw,13px)}
+ #menu #actions #go{font-size:15px;padding:0 10px}
+ #menu #best,#menu #venue{margin:0;font-size:10px}
+ body:not(.paused) #menu #garage{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;order:5;margin:0}
+ #menu #garage button{width:100%;min-width:0;padding:2px;height:44px;font-size:clamp(10px,2.7vw,13px)}
+ #menu #garage button span{display:none}
+ #menu #garage button em{font-size:clamp(9px,2.3vw,11px)}
+ body:not(.play):not(.paused):not(.intro) #menu:after{content:'';position:fixed;inset:auto 0 0;height:52px;background:#061326f5;z-index:2}
+ body:not(.play):not(.paused):not(.intro) #creator,body:not(.play):not(.paused):not(.intro) #drive{position:fixed;top:auto;bottom:8px;z-index:3;height:36px}
+ body:not(.play):not(.paused):not(.intro) #creator{left:4vw;right:auto}
+ body:not(.play):not(.paused):not(.intro) #drive{right:4vw;left:auto;width:110px}
+ body:not(.play):not(.paused):not(.intro) #assist{height:36px}
+ #setup{scroll-padding:8px} #setup #launch{margin-bottom:6px}
+ body.play #top{top:6px;right:2vw;gap:3px;max-width:96vw;flex-wrap:wrap}
+ body.play #top button,body.play #top #fmSkip{position:static;margin:0;min-width:0;height:32px;font-size:clamp(9px,1.5vw,11px);padding:0 5px;white-space:nowrap}
+ body.play #hud{padding-top:48px}
+ body.play #meter{top:48px;left:auto;right:4vw}
+ body.play #lap{top:100px}
+ body.play #drive{top:130px}
+ body.play #pad>div:last-child{flex:none}
+}
+@media(max-width:390px){
+ body.play #top button,body.play #top #fmSkip,body.play #top #music,body.play #top #sound{padding:0 3px;font-size:9px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ body:not(.play):not(.paused):not(.intro) #menu{padding-top:55px;padding-right:24vw}
+ #menu h1{font-size:clamp(28px,9vh,48px)}
+ #menu #garageBadge{position:absolute;top:88px;right:5vw;--size:clamp(60px,19vh,95px)}
+ #menu #menuIntro{position:static}
+ body:not(.paused) #menu #garage{grid-template-columns:repeat(5,minmax(0,1fr));width:92vw}
+ body.play #top button,body.play #top #fmSkip{padding:0 4px;font-size:10px}
+ body.play #meter{left:28vw;right:auto;top:46px}
+ body.play #hud{padding-top:42px}
+ body.play #drive{top:120px}
+ body.play #lap{top:46px;width:min(28vw,160px);padding:4px}
+ body.play #toggleHud{width:61px;height:34px;font-size:11px;bottom:8px;left:51%}
+ body.play #pad #steering{max-width:40vw}
+}
+</style>
+<button id="screenOpen" type="button" aria-haspopup="dialog" aria-controls="screenPicker"></button>
+<dialog id="screenPicker" aria-labelledby="screenHeading">
+<button id="screenClose" aria-label="Zamknij">×</button><h2 id="screenHeading">Układ ekranu</h2>
+<div id="screenChoices"></div>
+<p>Telefon i tablet mają przyciski dotykowe. Na PC sterujesz klawiaturą lub padem. Wybór zostaje na tym urządzeniu.</p>
+</dialog>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id),root=document.documentElement
+ const open=by('screenOpen'),dialog=by('screenPicker'),choices=by('screenChoices')
+ const names={auto:'Auto',phone:'Telefon',tablet:'Tablet',pc:'PC'}
+ const icons={auto:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/>',phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 19h4"/>',tablet:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M18 10v4"/>',pc:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-6 0h12"/>'}
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">'+icons[k]+'</svg>'
+ const key='dryftem_screen_v1',fine=matchMedia('(pointer:fine)'),coarse=matchMedia('(pointer:coarse)')
+ let pref='auto'
+ try{const saved=localStorage.getItem(key);if(Object.hasOwn(names,saved))pref=saved}catch{}
+ function update(){
+  const touch=coarse.matches||(!fine.matches&&navigator.maxTouchPoints>0)
+  const screen=pref==='auto'?(touch?(Math.min(innerWidth,innerHeight)<600?'phone':'tablet'):'pc'):pref
+  root.dataset.screen=screen
+  open.innerHTML=icon(screen)+(pref==="auto"&&innerWidth>=355?"Auto · ":"")+names[screen]
+  open.setAttribute('aria-label','Układ ekranu · '+open.textContent)
+  for(const b of choices.children)b.setAttribute('aria-pressed',String(b.value===pref))
+ }
+ for(const [id,title] of Object.entries(names)){
+  const b=document.createElement('button')
+  b.value=id;b.innerHTML=icon(id)+title
+  b.onclick=()=>{pref=id;try{localStorage.setItem(key,id)}catch{}update();dialog.close()}
+  choices.append(b)
+ }
+ open.onclick=()=>dialog.showModal()
+ by('screenClose').onclick=()=>dialog.close()
+ for(const el of [open,dialog])el.addEventListener('keydown',e=>e.stopPropagation())
+ for(const source of [fine,coarse])source.addEventListener('change',update)
+ window.addEventListener('resize',update)
+ update()
+})()
+</script>
+<style>
+@media(orientation:portrait) and (max-height:665px){
+ body:not(.play):not(.paused) #menu{gap:4px;padding-top:79px}
+ #menu #menuIntro #info{font-size:11px}
+ #menu #garageBadge{--size:55px}
+ #menu #location{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+ #menu #garage button{height:40px}
+}
+@media(orientation:landscape) and (max-height:410px){
+ body:not(.play):not(.paused) #menu{gap:4px;padding-top:49px}
+ #menu #location{max-width:56vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ #menu #menuIntro #info{font-size:11px}
+ #menu #garage button{height:38px}
+ #menu #actions #clubButtons{display:contents}
+ #menu #actions{width:100%;gap:5px}
+ #menu #actions :is(button,#go,#careerOpen,#duoOpen,#hang,#rescue,#records,#films){font-size:11px;padding:0 6px;height:33px;min-height:33px}
+ #menu #actions #go{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ body:not(.paused) #menu #menuCopy{display:none}
+ body:not(.play):not(.paused) #menu{gap:2px;padding-top:45px}
+ #menu h1{font-size:25px}
+ #menu #garageBadge{--size:54px}
+ #menu #garage button{height:36px}
+ body.play #drive{top:116px}
+ body.play #drive #gauge{padding:3px 4px 6px}
+ body.play #masterRestart{position:absolute;left:105px;top:0}
+}
+@media(max-width:350px){
+ body.play #top :is(#sound,#music,#fmSkip,button){padding:0 2px;font-size:9px}
+ body.play #toggleHud{width:60px;height:35px}
+}
+</style>
+<style>
+@media(min-width:701px) and (min-height:601px){
+ #screenOpen{left:calc(6vw + 130px)}
+ body:not(.play):not(.paused) #drive{top:3vh;bottom:auto;left:6vw;right:auto}
+ @media(orientation:landscape){#menu #garageBadge{top:max(110px,15vh)}}
+}
+@media(min-width:701px) and (orientation:portrait){
+ body:not(.paused) #menu #garage{bottom:68px}
+ body:not(.paused) #menu #creator{bottom:14px;left:4vw;right:auto}
+}
+@media(max-height:650px) and (orientation:landscape){
+ #setup #carTune{line-height:14px}
+ #setup #setupTitle{margin-top:32px}
+ #setup #crew button{height:44px}
+}
+@media(max-height:350px) and (orientation:landscape){
+ body:not(.play):not(.paused) #menu #location{display:none}
+ body:not(.play):not(.paused) #menu{padding-top:49px}
+}
+</style>
+<script type="importmap">{"imports":{"./deck.js?v=aspal1":"./deck.js?v=gangsta1","./career.js?v=maniek1":"./career.js?v=account1","./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=gust1","./customs.js":"./customs.js?v=maniek1","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=gust1","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=clean1","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=gust1","./sound.js":"./duo-sound.js?v=gust1","./drift.js":"./arc-drive.js?v=easy1","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=grid1","./winter.js":"./winter.js?v=gust1"}}</script><script type="module" src="./driver-profile.js?v=gust1"></script></html>
