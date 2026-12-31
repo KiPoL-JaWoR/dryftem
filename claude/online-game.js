@@ -1143,7 +1143,7 @@ function overlay(X,Z,a){
   if(newSudety()&&sudety.cabin||trackMode&&winterFX?.cabin){g.clearRect(0,0,W,H);air?.()}
   else cockpit(g,W,H,wheelView(carState,realistic),cabinStyle(),$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
  }else {g.clearRect(0,0,W,H);air?.()}
- vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8],newSudety())
+ vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8],newSudety(),trackMode&&graphics.next&&!!winterFX)
  if(cleanView)return
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
  if(mode===1&&realistic&&vectors.checked&&carState.tyres)drawForces(carState)

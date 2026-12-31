@@ -1,6 +1,7 @@
 import * as T from './three.js'
 import { garage } from './coupe.js'
 import { EnvironmentMaps } from './src/visual/EnvironmentMaps.js'
+import { TyreSmoke } from './src/aspal/TyreSmoke.js'
 import { LightingPipeline } from './src/visual/LightingPipeline.js'
 import { PostFXPipeline } from './src/visual/PostFXPipeline.js'
 import { bakeTiles } from './src/sudety/SudetyTextures.js'
@@ -276,6 +277,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     grit: null,
     uCabin: null,
     uCabinOn: 0,
+    uSmoke: 0,
     modern: +settings.next,
     clockNG: 0,
     invFocal: new T.Vector2(),
@@ -333,6 +335,8 @@ export function winter(scene, camera, renderer, settings, hd) {
   spray.castShadow = spray.receiveShadow = false
   spray.frustumCulled = false
   scene.add(spray)
+  const smoke = new TyreSmoke(U)
+  scene.add(smoke.mesh)
   const drops=new T.BufferGeometry()
   drops.setAttribute('position',new T.BufferAttribute(new Float32Array(750*6),3))
   const rain=new T.LineSegments(drops,new T.LineBasicMaterial({color:0xc2dcff,transparent:true,opacity:.23,depthWrite:false}))
@@ -362,7 +366,7 @@ export function winter(scene, camera, renderer, settings, hd) {
   return {
     get cabin() { return seated },
     get car() { return car },
-    extras: [spray, rain],
+    extras: [spray, rain, smoke.mesh],
     material,
     lighting,
     env,
@@ -412,7 +416,7 @@ export function winter(scene, camera, renderer, settings, hd) {
       U.turn.value = angle
 
       const showSnow = !storm && !track && !!fx[8],
-        showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2 || (settings.next && U.wet.value))
+        showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || (!settings.next && Math.abs(angle) > 0.2))
       spray.material.opacity = track ? (settings.next&&U.wet.value?.4:.22) : .57
       rain.visible=!!(settings.next && U.wet.value && fx[8])
       if(rain.visible){
@@ -448,6 +452,10 @@ export function winter(scene, camera, renderer, settings, hd) {
         warm = !!scene.environment
         postFx.compile(scene, camera)
       }
+      postFx.smoke = smoke
+      postFx.smoking = track && settings.next
+      if (postFx.smoking) smoke.update({ t, x: X, z: -z, yaw, v, car: motion, amount: fx[13] && motion.setup?.smoke !== false ? settings.state.particles : 0, wet: U.wet.value, storm, sun: lighting.sunLight, night: sky === 'night', brake, lamps: U.lightOn.value, inside })
+      else if (smoke.alive) { smoke.reset(); smoke.alive = false }
       seated = track && seat(inside, view, { motion, v, high, t })
       postFx.cabin = seated ? cabin : null
       postFx.render(scene, camera, car, inside, snow, spray, showSnow, showSpray)

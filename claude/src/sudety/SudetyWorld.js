@@ -1,4 +1,5 @@
 import * as T from '../../three.js'
+import { weather as finish } from '../vehicles/Finish.js'
 import { SudetyLighting } from './SudetyLighting.js'
 import { bakeTiles } from './SudetyTextures.js'
 import { ground, roadMaterial, terrain } from './SudetyRoad.js'
@@ -171,6 +172,7 @@ export class SudetyWorld {
 
   look(name) {
     this.sky = this.light.weather(name)
+    finish.uCarWet.value = this.sky.rain ? 1 : 0
     this.skyName = name
   }
 

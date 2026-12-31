@@ -27,7 +27,8 @@ export function remaster(ctx) {
   const lens = new T.MeshPhysicalMaterial({ color: 0xf4f8fa, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.13, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6 })
   lens.userData.window = true
   const jewel = (c, e = 0.07) => new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: e, metalness: 0.05, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 })
-  const ruby = jewel(0x8d0710), amber = jewel(0xd2640a), ice = jewel(0xc9d3d8, 0.03)
+  const ruby = jewel(0x8d0710), amber = jewel(0xd2640a), ice = jewel(0x8d979b, 0.02)
+  ice.metalness = 0.35; ice.roughness = 0.38
   const head = lamps?.white ?? jewel(0xf1f6f8, 0.2), red = lamps?.red ?? jewel(0xb20a12, 0.12), back = lamps?.reverse ?? ice
   paint.userData.enamel = true
   glass.userData.window = true

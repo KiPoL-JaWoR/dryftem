@@ -57,7 +57,14 @@ export class AspalCabin {
       cockpit.reflect(renderer, scene, pose, this.mirror)
       fx[6] = planar; car.visible = seen
       renderer.setRenderTarget(null)
+    } else if (!this.mirror && this.plain !== name) {
+      // Light profiles: the glass shows plain sky instead of a second view.
+      this.plain = name
+      const c = renderer.getClearColor(new T.Color()), a = renderer.getClearAlpha()
+      renderer.setClearColor(haze.clone().multiplyScalar(0.42), 1); renderer.setRenderTarget(cockpit.mirror); renderer.clear()
+      renderer.setClearColor(c, a); renderer.setRenderTarget(null)
     }
+    if (this.mirror) this.plain = ''
     return true
   }
   render(renderer) {

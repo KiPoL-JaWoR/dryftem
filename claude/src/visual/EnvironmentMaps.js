@@ -101,7 +101,8 @@ export class EnvironmentMaps {
     return { cube, sky: cube.texture }
   }
   apply(scene, name, settings, U) {
-    const use = settings.get('reflections') !== 'off'
+    // Layered paint is black without a sky to reflect, also on LOW.
+    const use = settings.next || settings.get('reflections') !== 'off'
     let entry = this.maps.get(name)
     if (!entry) {
       entry = this.bake(name, U)

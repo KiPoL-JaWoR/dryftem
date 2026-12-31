@@ -2,7 +2,7 @@ import * as T from '../../three.js'
 const postShader = `
 varying vec2 uv0;
 uniform sampler2D frame,depthMap,uCabin;
-uniform float uCabinOn;
+uniform float uCabinOn,uSmoke;
 uniform vec2 size;
 uniform float fx[18],modern,speed,turn,aoSamples,blurSamples,bloomGain;
 float depthAt(vec2 uv){float q=texture2DLodEXT(depthMap,uv,0.).r;return .06/(1.-q*(1.-.06/280.));}
@@ -51,9 +51,11 @@ void main(){
  vec3 p=vec3((uv*2.-1.)*invFocal,-1.)*z;
  vec3 cr=cross(dFdx(p),dFdy(p));
  vec3 normal=cr/max(length(cr),1e-10);
+ // Contact shading belongs to the surfaces, not to the smoke in front of them.
+ float clear=uSmoke>.5?texture2DLodEXT(frame,uv,0.).a:1.;
  if(fx[3]>.5&&z<65.&&modern>.5){
    float vis=horizonAO(uv,p,normal);
-   color*=mix(1.,vis,.76*(1.-smoothstep(24.,65.,z)));
+   color*=mix(1.,vis,clear*.76*(1.-smoothstep(24.,65.,z)));
  }else if(fx[3]>.5&&z<65.){
  float ao=0.;
  for(int i=0;i<10;i++){
@@ -64,7 +66,7 @@ void main(){
  float dz=z-depthAt(uv+offset);
  ao+=smoothstep(.012,.14,dz)*(1.-smoothstep(.16,1.1,dz));
  }
- color*=1.-ao*.56/aoSamples;
+ color*=1.-clear*ao*.56/aoSamples;
  }
  if(fx[12]>.5){
  vec3 bloom=vec3(0.);
@@ -167,6 +169,7 @@ export class PostFXPipeline {
     U.invFocal.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])
     car.visible = true
     snow.visible = spray.visible = false
+    if (this.smoke) this.smoke.mesh.visible = false
     // Nothing moves between the passes, so one matrix update serves all of them.
     scene.updateMatrixWorld()
     scene.matrixWorldAutoUpdate = false
@@ -198,9 +201,11 @@ export class PostFXPipeline {
     car.visible = !inside
     snow.visible = showSnow
     spray.visible = showSpray
+    if (this.smoke) this.smoke.mesh.visible = this.smoking && this.smoke.alive
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)
     scene.matrixWorldAutoUpdate = true
+    U.uSmoke.value = this.smoke?.mesh.visible ? 1 : 0
     U.uCabinOn.value = this.cabin ? 1 : 0
     U.uCabin.value = this.cabin ? this.cabin.render(renderer) : null
     renderer.setRenderTarget(null)
