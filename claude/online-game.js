@@ -632,7 +632,7 @@ function sudetyRoute(){
 function drawSudety(pose){
  sudety.enter()
  sudety.sync([...chunks].map(([n,m])=>[n,m.userData]))
- sudety.draw({car:winterFX.car,unit,others:[unit.car],golf:!!models[activeCar].golf,x,...pose})
+ sudety.draw({car:winterFX.car,unit,others:[unit.car,duo.partner].filter(Boolean),golf:!!models[activeCar].golf,x,...pose})
 }
 function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
@@ -1427,7 +1427,7 @@ function capturePose(){
 function drawTake(ctx,p,place,frames,i){
  const {width:w,height:h}=ctx.canvas,world=$('#world')
  if(shotSize!==w){
-  renderer.setSize(w,h,false);winterFX?.resize(w,h);shotSize=w
+  renderer.setSize(w,h,false);winterFX?.resize(w,h);sudety?.resize();shotSize=w
  }
  place(camera)
  const saved=[W,H,z,x,lot,angle,inside,carState,unit.car.visible]

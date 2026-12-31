@@ -188,11 +188,14 @@ export class SudetyWorld {
     camera.position.y += this.lift
     // The driver's head answers to the forces, outside it is only a hint.
     const sway = this.head.update(dt, { car: motion, v, x, rpm, inside, calm: calm || still, t }), part = inside ? 1 : 0.35
-    camera.rotation.x += sway.pitch * part
-    camera.rotation.z += sway.roll * part
-    if (inside) camera.rotation.y -= sway.look
-    camera.position.y += sway.y * part
-    if (Math.abs(camera.fov - this.saved.fov - sway.fov) > 0.02) { camera.fov = this.saved.fov + sway.fov; camera.updateProjectionMatrix() }
+    // Replays place and zoom the camera themselves.
+    if (!still) {
+      camera.rotation.x += sway.pitch * part
+      camera.rotation.z += sway.roll * part
+      if (inside) camera.rotation.y -= sway.look
+      camera.position.y += sway.y * part
+    }
+    if (!still && Math.abs(camera.fov - this.saved.fov - sway.fov) > 0.02) { camera.fov = this.saved.fov + sway.fov; camera.updateProjectionMatrix() }
     // Never let the chase camera sink into a bank.
     const cs = -camera.position.z, floor = this.height(cs, camera.position.x - this.center(cs)) + 0.35
     if (!inside && camera.position.y < floor) camera.position.y = floor
@@ -264,7 +267,11 @@ export class SudetyWorld {
       if (q.mirror && this.frame++ % 2 === 0) cockpit.reflect(renderer, scene, pose, q.mirror)
     }
     const bloom = q.bloom ? 0.11 * (this.settings.state.bloomIntensity || 0.6) : 0
+    // A patrol car right behind would swallow the chase camera.
+    const close = inside ? [] : others.filter((o) => o.visible && Math.hypot(o.position.x - camera.position.x, o.position.z - camera.position.z) < 2.9)
+    for (const o of close) o.visible = false
     post.render(scene, camera, cockpit, bloom)
+    for (const o of close) o.visible = true
   }
 
   dispose() {

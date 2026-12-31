@@ -74,7 +74,8 @@ export class SudetyForest {
     // Alpha to coverage where the frame is multisampled, a plain test elsewhere.
     this.near = lighting.dress(new T.MeshStandardMaterial(leaf), {
       key: 'spruce', wrap: 0.34, vertexHead: 'uniform float uTime;uniform vec3 uWind;', vertex: sway,
-      surface: 'if(!gl_FrontFacing)normal=-normal;\n',
+      // Boughs next to the chase camera dissolve instead of hiding the car.
+      surface: 'if(sDither(gl_FragCoord.xy)>=smoothstep(2.6,7.2,distance(cameraPosition,sW)))discard;if(!gl_FrontFacing)normal=-normal;\n',
     })
     const depth = new T.MeshDepthMaterial({ map: this.boughs, alphaTest: 0.36, side: T.DoubleSide })
     this.depth = depth
