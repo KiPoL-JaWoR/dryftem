@@ -47,7 +47,7 @@ RTX 4070 Ti SUPER, Ryzen 7 5800X3D, okno 1920×1080, domyślna pogoda, 40 klatek
 | CINEMATIC | 2400×1350 | 2,11 / 1,1 | 1,47 / 1,0 |
 
 Przed zmianami: HIGH 0,31 / 1,1 z zewnątrz i 0,27 / 1,0 w kabinie; CINEMATIC 0,67 / 1,5 i 1,19 / 1,1.
-Bieg na żywo (HIGH, 8 s): mediana 8,3 ms, 99% klatek do 8,5 ms, czyli 120 FPS przy odświeżaniu 119 Hz.
+Bieg na żywo w przeglądarce (HIGH, 8 s, 961 klatek): mediana 8,3 ms, 99% klatek do 8,5 ms, najdłuższa 16,7 ms, licznik gry 120 FPS. Próba była krótka: auto ruszyło i po około 50 m zatrzymało się na słupku, więc to nie jest pomiar długiej, szybkiej jazdy.
 
 ## Sprawdzone
 
