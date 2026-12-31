@@ -11,7 +11,7 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 | 3 | Mimika i ruch ust | gotowe, ruch ust według głośności i barwy głosu |
 | 4 | Scena „U Ziomka” 18+ | rozmowy i przeloty gotowe; reportaż ze Stanowskim nadal w starej grafice |
 | 5 | Pozostałe postacie | Skrzatu, Maciek, Maniek, Japczan i Wójt gotowi; policjant i kelner do zrobienia |
-| 6 | Ratujemy tor ASPAL | do zrobienia |
+| 6 | Ratujemy tor ASPAL | gotowe, czeka na połączenie (gałąź `claude/fabula-2d`) |
 | 7 | Rozwałka | do zrobienia, auto z osobnych części jest już w `Car.js` |
 | 8 | Serwis, laweta, ceremonia, menu | do zrobienia |
 | 9 | Optymalizacja i testy na urządzeniach | częściowo |
@@ -23,6 +23,10 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 - `src/cartoon/Figure.js` – szkielet, ruchy i rysowanie postaci.
 - `src/cartoon/Car.js` – auta komiksowe z boku: coupé, compact, touring, sedan i radiowóz.
 - `src/cartoon/Yard.js` – plac, wnętrze warsztatu, światło, kamera i reakcje ekipy.
+- `src/cartoon/Sets.js` – osiem miejsc fabuły, części skrzyni, rzeczy z garażu.
+- `src/cartoon/Saga.js` – reżyser „Ratujemy tor ASPAL”: ujęcia, przejścia, reakcje, obraz minigier.
+- `src/cartoon/Ring.js` – finał z bączkami widziany z góry.
+- `fabula/story.js` i `fabula/drive.js` – nadal prowadzą zasady, teksty, dźwięk i zapis; obraz oddają powyższym plikom.
 - `workshop.js` – nadal prowadzi dialogi i dźwięk, obraz oddaje do `Yard.js`.
 
 Nowa scena używa postaci tak: `new Puppet('Z').draw(g, { t, dir, talk, voice, gaze, walk })`. Stopy stoją w punkcie 0,0, a postać ma około 205 jednostek wysokości.
@@ -54,11 +58,10 @@ Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, wszystkich roz
 
 ## 6. Następne zadania
 
-1. Policjant, kelner i reportaż w nowym stylu.
-2. Ratujemy tor ASPAL: `fabula/art.js`, `fabula/story.js`, `fabula/drive.js`, `fabula/cues.js`.
-3. Rozwałka: `smash.js`, uszkodzenia części auta, animacja każdego narzędzia, przyjazd policji.
-4. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
-5. Test na iPadzie i telefonie.
+1. Kelner i reportaż ze Stanowskim w nowym stylu (policjant już jest).
+2. Rozwałka: `smash.js`, uszkodzenia części auta, animacja każdego narzędzia, przyjazd policji.
+3. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
+4. Test na iPadzie i telefonie.
 
 ## 7. Grafiki do wygenerowania przez ChatGPT
 
@@ -72,3 +75,21 @@ Nie są konieczne, bo wszystko jest rysowane kodem. Mogą wzbogacić tła. Wspó
 | `urzad-*.webp` | 2880×1240 | ściana; biurko | Gabinet wójta, plan ronda na ścianie, paprotka, segregatory |
 | `bank-*.webp` | 2880×1240 | ściana; lada | Mały oddział banku, bez nazwy prawdziwego banku |
 | `restauracja-*.webp` | 2880×1240 | sala; stół | Sala weselna w stylu lat 90., do sceny z kelnerem |
+
+## 8. Ratujemy tor ASPAL
+
+Zdjęcia: `docs/animacje/aspal-porownanie.jpg` (po lewej przed, po prawej po), `aspal-minigry.jpg`, `aspal-final.jpg`.
+
+- Miejsca: plac, wnętrze warsztatu, budowa z oknami, warsztat Zuzmat, hamulce Mańka, bank, urząd w dzień i z zasłoniętymi roletami, tor o zachodzie słońca, brama o 03:47.
+- Sceny: wejścia postaci, plansza rozdziału, plan ogólny, plan na dwie osoby, zbliżenia, ujęcia zza ramienia, reakcje słuchających. Usta poruszają się według nagrań.
+- Nowy bohater: policjant. Nowe rekwizyty: telefon, klucz, kluczyki, notes. Nowe ruchy: wskazywanie, uderzenie w stół, okrzyk radości, uciszanie.
+- Minigry: otwierane skrytki, przechylające się okno z poziomicą i pianką, składana skrzynia, tarcza z klockiem i zegarem, ekran zdolności kredytowej, argumenty dla policjanta, wskaźnik nerwów Wójta. Każda ma wejście, reakcję na sukces i pomyłkę oraz obraz wygranej i przegranej.
+- Finał: auto z góry, dym i ślady gumy, odbijane pachołki, tłukące się okno, kibice, podgląd Wójta za kierownicą. Potem pieczęć, wspólny okrzyk, napisy i rozmowa telefoniczna.
+- Bez zmian: teksty, nagrania, kolejność, czasy, punkty, nagrody i klucz zapisu `dryftem_aspal_story_1`. W `drive.js` usunięto tylko rysowanie i listę punktów śladu.
+- `fabula/art.js` (stare rysunki) usunięto z `claude/`, bo nic już z niego nie korzysta. Oryginał zostaje w głównym katalogu `fabula/`.
+
+Pomiary (ten sam komputer, płótno 2160×1215, ekran 120 Hz): sceny 75–117 klatek na sekundę, minigry 114–120, menu 67, finał 118. W emulacji 375×812 minigra z hamulcami: 120.
+
+Sprawdzono: wszystkie 9 rozdziałów od nowego zapisu do końca (automatycznie, wstępne rozmowy pomijane po chwili), kwoty i zapis po każdym rozdziale, porażkę w banku, w skrzyni i w urzędzie, zakończenie i epilog bez pomijania dialogów, nagrody, Rondo Wójta Gminowozem, wyjście i powrót, układ 1920×1080, 1024×768, 844×390 i 375×812, „U Ziomka” po zmianach. Błędów w konsoli nie było.
+
+Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, dotyku na pedałach finału, wszystkich rozmów wstępnych do końca, synchronizacji ust na słuch, porażek w oknach, hamulcach, u policjanta i w finale.

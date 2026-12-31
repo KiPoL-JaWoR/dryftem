@@ -8,7 +8,7 @@ const W = 1440, H = 810, INK = '#120d1c', { sin, cos, abs, floor, max, min } = M
 const PLACE = { S: [628, 612, 1], U: [806, 614, -1], A: [1118, 640, -1], Z: [466, 680, 1], M: [972, 682, -1], W: [292, 690, 1] }
 const SIZE = 1.42
 
-function brush(g) {
+export function brush(g) {
   const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h) }
   const fade = (x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); return q }
   const glow = (x, y, rx, ry, c, a = 1) => { g.save(); g.translate(x, y); g.scale(rx, ry); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + '00'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
@@ -19,32 +19,32 @@ function brush(g) {
   const disc = (x, y, r, f, ink = 1.5) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return shape(p, f, ink) }
   return { box, fade, glow, dark, shape, rect, line, disc, word: (s, x, y, size, c, align = 'center') => { g.font = `italic 900 ${size}px Arial`; g.textAlign = align; g.fillStyle = c; g.fillText(s, x, y) } }
 }
-const plate = (w, h, k) => { const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); g.scale(k, k); return [c, g] }
+export const plate = (w, h, k) => { const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); g.scale(k, k); return [c, g] }
 
 // ---- Things of a workshop, used in the yard and inside ----
-function tyre(g, x, y, r) {
+export function tyre(g, x, y, r) {
   const { disc } = brush(g), q = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.2, x, y, r); q.addColorStop(0, '#4a4854'); q.addColorStop(1, '#16141c')
   disc(x, y, r, q, 1.8); g.strokeStyle = '#5a5866'; g.lineWidth = 1.2; g.setLineDash([3, 4]); g.beginPath(); g.arc(x, y, r * 0.92, 0, TAU); g.stroke(); g.setLineDash([])
   disc(x, y, r * 0.6, brush(g).fade(x - r, y - r, x + r, y + r, '#dfe6ef', '#69707f')); disc(x, y, r * 0.5, '#191722', 0)
   g.strokeStyle = '#aeb7c4'; g.lineWidth = r * 0.12; for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(a) * r * 0.54, y + sin(a) * r * 0.54); g.stroke() } disc(x, y, r * 0.13, '#cfd6e0', 1)
 }
-function stack(g, x, y, n, r = 34) {
+export function stack(g, x, y, n, r = 34) {
   const { rect, line, fade } = brush(g)
   for (let i = 0; i < n; i++) { const v = y - 17 * (i + 1), d = (i * 7) % 5 - 2; rect(x - r + d, v, r * 2, 16.5, fade(x - r, 0, x + r, 0, '#17151d', '#4a4754', '#201d28'), 1.6, 7); for (let j = -4; j <= 4; j++) line([[x + d + j * r * 0.21, v + 4], [x + d + j * r * 0.21 + 2, v + 12]], '#0e0c13', 1.4) }
   g.save(); g.translate(x, y - 17 * n); g.scale(1, 0.28); g.fillStyle = '#35323e'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.fillStyle = '#0c0a12'; g.beginPath(); g.arc(0, 0, r * 0.6, 0, TAU); g.fill(); g.restore()
 }
-function wrench(g, x, y, len, a, c = '#c3ccd8') {
+export function wrench(g, x, y, len, a, c = '#c3ccd8') {
   g.save(); g.translate(x, y); g.rotate(a); const { shape, fade } = brush(g), w = len * 0.05
   shape([[-w, -len * 0.4], [-w * 3, -len * 0.45], [-w * 2.8, -len * 0.55, 1], [-w, -len * 0.5, 1], [w, -len * 0.5, 1], [w * 2.8, -len * 0.55, 1], [w * 3, -len * 0.45], [w, -len * 0.4], [w, len * 0.4], [w * 2.2, len * 0.46], [0, len * 0.54], [-w * 2.2, len * 0.46], [-w, len * 0.4]], fade(-w * 2, 0, w * 2, 0, shade(c, 0.4), shade(c, -0.35)), 1.1); g.restore()
 }
-function engine(g, x, y, s) {
+export function engine(g, x, y, s) {
   g.save(); g.translate(x, y); g.scale(s, s); const { rect, disc, line, fade, shape } = brush(g)
   shape([[-60, -38], [-52, -62], [50, -62], [62, -40], [54, 14], [30, 30], [-34, 30], [-58, 10]], fade(0, -60, 0, 30, '#8d96a6', '#3b4050'))
   rect(-50, -78, 100, 20, fade(0, -78, 0, -58, '#d64a36', '#7d1f1c')); for (let i = 0; i < 6; i++) { rect(-46 + i * 16, -86, 9, 10, '#2a2d38', 1); line([[-42 + i * 16, -84], [-30 + i * 11, -96], [10 + i * 6, -92]], '#1a1a22', 2.4) }
   for (let i = 0; i < 4; i++) shape([[-52 + i * 24, -34], [-38 + i * 24, -36], [-36 + i * 24, -8], [-48 + i * 24, 2]], fade(0, -36, 0, 0, '#c9a37a', '#7c5a44'), 1.2)
   disc(56, -20, 20, fade(40, -40, 74, 0, '#a5aebd', '#474d5c')); disc(56, -20, 7, '#1c1a24', 1); line([[56, -40], [82, -30], [72, 6], [44, 8]], '#15141b', 4); g.restore()
 }
-function pegboard(g, x, y, w, h, seed) {
+export function pegboard(g, x, y, w, h, seed) {
   const { rect, box, fade, line } = brush(g), r = new Random(seed)
   rect(x, y, w, h, fade(0, y, 0, y + h, '#8a6a48', '#5b4231'), 2); g.fillStyle = 'rgba(20,8,16,.4)'; for (let a = x + 8; a < x + w; a += 13) for (let b = y + 8; b < y + h; b += 13) g.fillRect(a, b, 2.2, 2.2)
   for (let i = 0; i * 21 < w - 40; i++) wrench(g, x + 20 + i * 21, y + 44 + (i % 2) * 2, 64 - (i % 7) * 6, 0.02 * (r.next() - 0.5))
@@ -53,7 +53,7 @@ function pegboard(g, x, y, w, h, seed) {
     if (i % 4 === 0) { box(a - 3, b, 6, 46, '#a5703a'); rect(a - 16, b - 10, 32, 15, fade(0, b - 10, 0, b + 6, '#8f98a8', '#4a505e'), 1.2) } else if (i % 4 === 1) { rect(a - 5, b + 16, 10, 28, r.next() < 0.5 ? '#d8432f' : '#e2a52b', 1.2, 4); box(a - 1.6, b - 12, 3.2, 28, '#c8d0da') } else if (i % 4 === 2) { line([[a - 9, b - 8], [a, b + 12], [a - 8, b + 42]], '#c3402f', 6); line([[a + 9, b - 8], [a, b + 12], [a + 8, b + 42]], '#c3402f', 6); line([[a - 5, b - 12], [a, b + 8], [a + 5, b - 12]], '#aab3c0', 4) } else { rect(a - 15, b + 2, 30, 24, '#e8b13a', 1.2, 4); rect(a - 6, b + 22, 12, 26, '#25222c', 1.2, 4); box(a + 15, b + 10, 16, 5, '#9aa3b0') }
   }
 }
-function shelf(g, x, y, w, rows, seed) {
+export function shelf(g, x, y, w, rows, seed) {
   const { rect, box, fade, disc } = brush(g), r = new Random(seed), gap = 62
   box(x - 6, y - 40, 7, rows * gap + 20, '#2a3042'); box(x + w - 1, y - 40, 7, rows * gap + 20, '#2a3042')
   for (let j = 0; j < rows; j++) {
@@ -65,14 +65,14 @@ function shelf(g, x, y, w, rows, seed) {
     rect(x - 8, v, w + 14, 7, fade(0, v, 0, v + 7, '#5a6480', '#262c3e'), 1.3); g.fillStyle = 'rgba(4,2,14,.35)'; g.fillRect(x, v + 7, w, 9)
   }
 }
-function poster(g, x, y, w, h, a, kind) {
+export function poster(g, x, y, w, h, a, kind) {
   g.save(); g.translate(x, y); g.rotate(a); const { rect, box, word, fade } = brush(g)
   rect(0, 0, w, h, fade(0, 0, 0, h, ...[['#f28a3c', '#7a1f4a'], ['#e9ddc1', '#c9b78e'], ['#1f5f78', '#0f2440']][kind]), 1.4, 1)
   g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip()
   if (kind === 0) { word('#DRYFTEM', w / 2, h * 0.2, w * 0.17, '#fff3d8'); g.translate(w / 2, h * 0.8); g.rotate(-0.08); g.scale(w / 470, w / 470); car(g, { kind: 'compact', color: '#1d1f2a' }) } else if (kind === 1) { word('GRUDZIEŃ', w / 2, h * 0.17, w * 0.15, '#a3271f'); for (let i = 0; i < 31; i++) word(i + 1, w * 0.14 + (i % 7) * w * 0.12, h * 0.34 + floor(i / 7) * h * 0.13, w * 0.075, i % 7 === 6 ? '#a3271f' : '#2c2430') } else { word('TOR', w / 2, h * 0.26, w * 0.24, '#ffcb5c'); word('ASPAL', w / 2, h * 0.46, w * 0.26, '#fff'); g.strokeStyle = '#ffcb5c'; g.lineWidth = w * 0.035; g.beginPath(); g.ellipse(w / 2, h * 0.72, w * 0.3, h * 0.13, 0.2, 0, TAU); g.stroke() }
   g.restore(); box(w / 2 - 9, -5, 18, 9, 'rgba(240,230,190,.7)'); g.restore()
 }
-function bench(g, x, y, w) {
+export function bench(g, x, y, w) {
   const { rect, fade, box, line, disc } = brush(g)
   for (const a of [x + 14, x + w - 30]) rect(a, y, 18, 104, fade(a, 0, a + 18, 0, '#3e465c', '#1f2434'))
   rect(x + 40, y + 12, 150, 92, fade(0, y, 0, y + 104, '#c0392d', '#6d1a1c')); for (let i = 0; i < 4; i++) { box(x + 44, y + 32 + i * 21, 142, 1.8, INK); rect(x + 92, y + 20 + i * 21, 46, 5, '#d7dde6', 0.8, 2) }
@@ -80,13 +80,13 @@ function bench(g, x, y, w) {
   // Vice, mug, lamp, papers
   rect(x + w - 88, y - 34, 40, 23, fade(0, y - 34, 0, y - 11, '#5a80a8', '#283c56')); rect(x + w - 50, y - 38, 13, 26, '#3c5878'); line([[x + w - 36, y - 25], [x + w - 16, y - 25]], '#aab3c0', 4); rect(x + 212, y - 33, 17, 21, '#e8e2d2', 1.1, 3); disc(x + 232, y - 22, 5, 'rgba(0,0,0,0)', 1); rect(x + 246, y - 16, 40, 4, '#efe7cf', 0.8)
 }
-function sign(g, logo, x, y, w, h) {
+export function sign(g, logo, x, y, w, h) {
   const { rect, fade, word, box } = brush(g)
   rect(x, y, w, h, fade(0, y, 0, y + h, '#20263a', '#0c1020'), 2.4, 8); g.strokeStyle = '#ffb347'; g.lineWidth = 2; g.strokeRect(x + 6, y + 6, w - 12, h - 12)
   if (logo.complete && logo.naturalWidth) { g.save(); g.beginPath(); g.arc(x + h / 2 + 4, y + h / 2, h * 0.4, 0, TAU); g.clip(); g.drawImage(logo, x + h * 0.1 + 4, y + h * 0.1, h * 0.8, h * 0.8); g.restore() }
   g.save(); g.shadowColor = '#ff8a3c'; g.shadowBlur = 14; word('Classic Customs Garage', x + (w + h) / 2 - 4, y + h * 0.55, (w - h) * 0.07, '#fff7ea'); word('Custom made 🤘', x + (w + h) / 2, y + h * 0.84, h * 0.23, '#ffbd60'); g.restore()
 }
-function inside(g, logo, seed, w = 2100, h = 900) {
+export function inside(g, logo, seed, w = 2100, h = 900) {
   const { box, rect, fade, glow, dark, line, word, disc } = brush(g), r = new Random(seed)
   box(0, 0, w, h, fade(0, 0, 0, h, '#2a3650', '#4a4654', '#2a2634'))
   // Brick wall with old paint
@@ -108,7 +108,7 @@ function inside(g, logo, seed, w = 2100, h = 900) {
   dark(w / 2, h + 60, w * 0.7, 230, 0.6)
 }
 // Out of focus: made smaller in steps, then stretched. No filters, works everywhere.
-function soften(c, amount) {
+export function soften(c, amount) {
   let a = c
   for (let k = 1; k < amount; k *= 2) { const b = document.createElement('canvas'); b.width = max(2, a.width >> 1); b.height = max(2, a.height >> 1); const g = b.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, b.width, b.height); a = b }
   return a
@@ -121,7 +121,7 @@ export class Yard {
   release() { for (const c of [this.back, this.front, this.room]) if (c) c.width = c.height = 1; this.back = this.front = this.room = null; this.people.clear(); this.voice = null }
   refresh() { this.back = this.room = null }
   fit(canvas) {
-    const r = canvas.getBoundingClientRect(), need = min(r.width / W, r.height / H) * min(devicePixelRatio || 1, 2), k = clamp(Math.ceil(need * 4) / 4, 1, this.most)
+    const r = canvas.getBoundingClientRect(), need = (getComputedStyle(canvas).objectFit === 'cover' ? max : min)(r.width / W, r.height / H) * min(devicePixelRatio || 1, 2), k = clamp(Math.ceil(need * 4) / 4, 1, this.most)
     if (canvas.width !== W * k) { canvas.width = W * k; canvas.height = H * k; if (this.k !== k) this.refresh(); this.k = k }
     canvas.getContext('2d').setTransform(k, 0, 0, k, 0, 0)
   }
@@ -188,10 +188,10 @@ export class Yard {
   beacon(t) { const a = max(0, sin(t * 6.6)) ** 1.6, b = max(0, -sin(t * 6.6)) ** 1.6; return a > b ? { color: '#2f7bff', k: a, side: -1 } : { color: '#ff3346', k: b, side: 1 } }
   // Who does what now: talking, looking, being startled
   cast(g, id, t, s, x, y, size, dir, more = {}) {
-    const p = this.who(id), talk = s.who === id && !s.mute, to = s.who && s.who !== id ? PLACE[s.who] : id === 'W' ? PLACE.S : PLACE.W && s.visit ? PLACE.W : PLACE.S
+    const p = this.who(id), talk = (s.all || s.who === id) && !s.mute, to = s.who && s.who !== id ? PLACE[s.who] || [252, 706, 1] : id === 'W' ? PLACE.S : PLACE.W && s.visit ? PLACE.W : PLACE.S
     const gaze = more.gaze ?? (talk ? 1 : (to[0] - PLACE[id][0]) * PLACE[id][2] || 1)
     g.save(); g.translate(x, y); g.scale(size * dir, size)
-    p.draw(g, { t, dir, talk, voice: talk ? s.voice : null, gaze, gazeY: s.sky ? -0.7 : 0, alarm: s.visit, flash: s.flash, walk: more.walk, drinks: !s.sky })
+    p.draw(g, { t, dir, talk, voice: talk ? s.voice : null, gaze, gazeY: s.sky ? -0.7 : 0, alarm: s.visit, flash: s.flash, walk: more.walk, drinks: !s.sky, hold: more.hold ?? s.holds?.[id] })
     g.restore(); return p
   }
   // After Japczan's punchline the others laugh; between the talks they drink a toast.
@@ -236,27 +236,30 @@ export class Yard {
     this.cast(g, 'S', t, s, PLACE.S[0], PLACE.S[1], SIZE, 1); this.cast(g, 'U', t, s, PLACE.U[0], PLACE.U[1], SIZE, -1); this.cast(g, 'A', t, s, PLACE.A[0], PLACE.A[1], SIZE, -1)
     this.table(g, 718, 700, 1.24); this.cast(g, 'Z', t, s, PLACE.Z[0], PLACE.Z[1], SIZE, 1); this.cast(g, 'M', t, s, PLACE.M[0], PLACE.M[1], SIZE, -1)
     if (s.visit) this.cast(g, 'W', t, s, mix(-110, PLACE.W[0], walk), PLACE.W[1], SIZE, 1, { walk: walk < 1 ? min(1, (1 - walk) * 9) : 0 })
+    this.guests?.(g)
     // The nearest plane moves the other way
     g.translate(-dx * 2.4, 0); g.drawImage(this.front, -20, 8, W + 40, H + 10); g.restore(); this.grade(g, 0.55)
   }
 
   // Talking: two people, a face, over the shoulder, the listener's reaction
+  interior(q) { inside(q, this.logo, 5) }
+  prop(g) { this.table(g, 720, 1010, 2.9) }
   close(g, t, s) {
-    if (!this.room) { const [c, q] = plate(2100, 900, 0.75); inside(q, this.logo, 5); this.room = soften(c, 2) }
-    this.react(s, t); s.flash = this.beacon(t); s.flash.k *= 0.8
-    const { glow, box, rect, fade } = brush(g), k = s.shot, left = k === 'Z' || k === 'S' || k === 'W', dir = left ? 1 : -1, other = s.listener && s.listener !== k ? s.listener : k === 'Z' ? 'M' : 'Z'
+    if (!this.room) { const [c, q] = plate(2100, 900, 0.75); this.interior(q); this.room = soften(c, 2) }
+    this.react(s, t); s.flash = this.beacon(t); s.flash.k *= s.calm ? 0 : 0.8
+    const { glow, box, rect, fade } = brush(g), k = s.shot, left = s.left ?? (k === 'Z' || k === 'S' || k === 'W'), dir = left ? 1 : -1, other = s.listener && s.listener !== k ? s.listener : k === 'Z' ? 'M' : 'Z'
     const n = (s.scene * 3 + s.turn) % 4, age = s.age, cutAt = 3.1
     let type = ['two', 'face', 'shoulder', 'face'][n]; if (n === 1 && age > cutAt) type = 'answer'; if (n === 3 && age > cutAt - 0.6) type = 'two'; if (s.tv) type = 'two'
     const local = (type === 'answer' || (n === 3 && type === 'two')) ? age - cutAt : age, push = 1 + 0.035 * ease(local / 5) + 0.004 * sin(t * 0.9)
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.translate(720, 380); g.scale(push, push); g.translate(-720 + sin(t * 0.6) * 2.4, -380 + sin(t * 0.83) * 1.8)
     // Every speaker has an own part of the workshop behind; closer lens, larger background
-    const face = type === 'face' || type === 'answer', near = type === 'answer' ? other : k, zoom = face ? 1.5 : type === 'shoulder' ? 1.22 : 1, at = { Z: 60, S: 500, M: 640, A: 300, U: 560, W: 0 }[near], vw = 1440 / zoom, vh = 810 / zoom, sx = this.room.width / 2100
+    const face = type === 'face' || type === 'answer', near = type === 'answer' ? other : k, zoom = face ? 1.5 : type === 'shoulder' ? 1.22 : 1, at = { Z: 60, S: 500, M: 640, A: 300, U: 560, W: 0 }[near] ?? 380, vw = 1440 / zoom, vh = 810 / zoom, sx = this.room.width / 2100
     g.drawImage(this.room, clamp(at + (face ? 220 : 0) + (local * 5) * dir, 0, 2100 - vw) * sx, (face ? 90 : 40) * sx, vw * sx, vh * sx, -30, -20, W + 60, H + 40)
     const f = s.flash; glow(left ? 1500 : -60, 240, 900, 620, f.color, 0.34 * f.k); glow(1700 - ((t * 1.05) % 1) * 1900, 300, 260, 420, f.color, 0.22 * f.k)
     if (s.tv && this.exhaust.complete && this.exhaust.naturalWidth) { const x = left ? 720 : 96; rect(x, 150, 640, 262, '#14121c', 3, 10); g.drawImage(this.exhaust, x + 12, 162, 616, 238); glow(x + 320, 280, 520, 300, '#9fc4ff30') }
     const head = (id, x, y, size, d) => { const tall = this.who(id).who.tall; this.cast(g, id, t, s, x, y + 170 * size * tall, size, d, { gaze: 1 }) }
     if (type === 'two') { this.cast(g, other, t, s, left ? 1050 : 390, 800, 2.6, -dir, { gaze: 1 }); g.fillStyle = 'rgba(12,8,32,.16)'; g.fillRect(-40, -40, W + 80, H + 80); head(k, left ? 440 : 1000, 360, 4.1, dir) } else if (type === 'shoulder') { head(k, left ? 560 : 880, 372, 4.7, dir); this.back2(g, other, left ? 1200 : 240, 930, 6.4, -dir) } else head(near, near === k ? (left ? 640 : 800) : left ? 800 : 640, 400, 7.6, near === k ? dir : -dir)
-    if (type === 'two') this.table(g, 720, 1010, 2.9)
+    if (type === 'two') this.prop(g, s, t)
     glow(left ? 200 : 1240, 60, 700, 460, '#ffcf8a22'); g.restore(); this.grade(g, 0.62)
     // A soft cut instead of a jump
     if (local < 0.16) { g.fillStyle = `rgba(6,3,16,${0.6 * (1 - local / 0.16)})`; g.fillRect(0, 0, W, H) }

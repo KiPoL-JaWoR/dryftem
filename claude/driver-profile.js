@@ -116,7 +116,7 @@ async function play(){
  gate.close()
  try{
   await import('./online-game.js?v=p1')
-  for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=report1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
+  for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   if(!gate.open)gate.showModal()
   view('driverHome','Nie udało się uruchomić gry')
