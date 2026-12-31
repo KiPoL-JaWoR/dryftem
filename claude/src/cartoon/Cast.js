@@ -14,4 +14,6 @@ export const CAST = {
     sh: 29, belly: 3, tall: 0.97, jaw: 0, nose: [1.1, 0.95], brows: 1, beard: 'goatee', hat: 'beanie', cap: '#22343f', badge: '#92f3b4', arm: 'rest', lines: 0.45, temper: ['smirk', 'joy', 'awkward', 'surprise', 'laugh'], nervous: 0.6 },
   W: { name: 'WÓJT', skin: '#efb393', hair: '#bbbcc1', eye: '#54718f', shirt: '#263f63', trim: '#c23440', trousers: '#1f3048', wear: 'suit',
     sh: 32, belly: 13, tall: 1, jaw: 7, nose: [1, 1.2], brows: 1.1, beard: 'none', hat: 'bald', glasses: 'clear', hold: 'papers', lines: 1, temper: ['suspicion', 'anger', 'doubt', 'smirk', 'awkward'], nervous: 0.1 },
+  P: { name: 'POLICJA', skin: '#e8ab84', hair: '#4a3526', eye: '#4c6a8c', shirt: '#27477e', trim: '#dcf23c', trousers: '#1a2438', wear: 'uniform',
+    sh: 32, belly: 5, tall: 1.04, jaw: 5, nose: [1, 1.05], brows: 1.15, beard: 'moustache', hat: 'peak', cap: '#182544', badge: '#e8c04a', hold: 'notes', lines: 0.6, temper: ['suspicion', 'doubt', 'calm', 'smirk', 'surprise'], nervous: 0 },
 }
