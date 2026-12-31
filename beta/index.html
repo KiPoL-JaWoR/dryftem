@@ -71,7 +71,71 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <canvas width="1440" height="810" id="campaignCanvas"></canvas>
 <nav><strong id="campaignTitle"></strong><button id="campaignSound">Wycisz</button><button id="campaignHome">Kampania</button><button id="campaignExit">Wyjdź</button></nav>
 <div id="stageUI"></div><span id="soundError" hidden>Nie udało się wczytać dźwięku. Sprawdź połączenie.</span>
-</dialog><dialog id="edition" aria-labelledby="editionTitle">
+</dialog><style>
+#driverGate{box-sizing:border-box;width:min(420px,94vw);max-width:94vw;max-height:94dvh;padding:clamp(16px,4vw,27px);margin:auto;position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;border:1px solid #526781;border-radius:20px;background:linear-gradient(145deg,#172e47,#091321 70%);box-shadow:0 20px 70px #0009;color:#f6fafc;text-align:left;font:500 16px/1.35 Arial,sans-serif;color-scheme:dark}
+#driverGate::backdrop{background:repeating-linear-gradient(130deg,#06122099 0 46px,#071526aa 46px 48px),radial-gradient(ellipse at 30% 15%,#25516a,#06101d 73%)}
+#driverGate,#driverGate *{touch-action:pan-y}
+#driverGate [hidden]{display:none!important}
+#driverGate .wordmark{display:flex;align-items:center;font:italic 1000 26px/1 Arial;letter-spacing:-1px;margin:2px 0 22px}
+#driverGate .wordmark b{color:#ffb749}
+#driverGate .wordmark small{font:700 12px monospace;letter-spacing:2px;margin-left:auto;color:#6af5d9;border:1px solid #47bfa8;padding:5px 8px;border-radius:6px}
+#driverGate h2{color:#fff;font:bold 24px/1.1 Arial;margin:0 0 12px;text-transform:none;letter-spacing:-.4px}
+#driverGate p{font:normal 15px/1.45 Arial;color:#c0d0e3;margin:10px 0 15px}
+#driverGate button,#driverGate input:not([type=checkbox]){width:100%;height:auto;min-height:46px;padding:12px;border:1px solid #506680;background:#1b3049;border-radius:10px;font:700 16px Arial;color:white;letter-spacing:0;text-transform:none;margin:5px 0;white-space:normal;cursor:pointer}
+#driverGate input:not([type=checkbox]){background:#071423;user-select:text;-webkit-user-select:text;font-weight:400;cursor:text;touch-action:auto}
+#driverGate label{display:block;color:#e3edf8;font:500 15px/1.4 Arial;margin-top:8px}
+#driverGate input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#58efd9;margin:0 6px 0 0}
+#driverGate button.primary{background:#ffb94e;border-color:#ffc875;color:#141822}
+#driverGate button.mint{color:#79f4db;border-color:#42bda6;background:#0f3239}
+#driverGate button.flat{border:0;background:transparent;color:#bbd1e8;min-height:36px;padding:7px;margin:2px 0;font-size:15px}
+#driverGate button:disabled{opacity:.55}
+#driverGate :focus-visible{outline:2px solid #8affe7;outline-offset:1px}
+#driverGate #driverReport{color:#ffcb84;font-size:15px;margin-top:8px}
+#driverGate #driverReport:empty{margin:0}
+#driverKey{display:block;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font:700 17px/1.6 monospace;color:#78f9df;padding:12px;background:#071423;border-radius:8px}
+#driverStatus{position:fixed;z-index:500;left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:92vw;background:#491e16;color:white;font:700 14px Arial;padding:12px;border-radius:8px;pointer-events:none}
+#settings #driverSwitch{display:block;width:100%;margin:16px 0 8px;padding:12px;background:#113039;border:1px solid #42bda6;border-radius:8px;font:bold 15px Arial;color:#77f5d6;white-space:normal}
+</style>
+<dialog id="driverGate" aria-labelledby="driverTitle">
+<div class="wordmark"><b>#</b>DRYFTEM <small>BETA</small></div>
+<h2 id="driverTitle">Profil kierowcy</h2>
+<div id="driverHome">
+<p>Graj od razu albo zaloguj się, żeby zabrać garaż i karierę na inne urządzenie.</p>
+<button id="resumeDriver" class="mint" hidden></button>
+<button id="guestDriver" class="primary">Graj jako gość</button>
+<button id="loginDriver">Zaloguj się</button>
+<button id="newDriver" class="mint">Załóż konto</button>
+<p>Postępy gościa zostają w tej przeglądarce.</p>
+</div>
+<form method="dialog" id="driverForm" hidden>
+<label>Nick <input name="nick" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="16" placeholder="3–16 znaków, np. KiPoL" required></label>
+<label hidden>Kod ratunkowy<input name="code" autocomplete="off" autocapitalize="none" maxlength="40"></label>
+<label><span id="passTitle">Hasło</span><input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="72" placeholder="Minimum 12 znaków" required></label>
+<label hidden>Powtórz hasło<input type="password" name="repeat" autocomplete="new-password" maxlength="72"></label>
+<label hidden><input type="checkbox" name="copy">Skopiuj ustawienia, tuning i postępy gościa</label>
+<label><input type="checkbox" name="remember">Zapamiętaj mnie na 30 dni</label>
+<p id="driverHelp"></p>
+<button class="primary" type="submit">Zaloguj się</button>
+<button class="flat" type="button" id="lostDriver">Nie pamiętam hasła</button>
+<button class="flat" type="button" id="backDriver">Wróć</button>
+</form>
+<div id="rescueDriver" hidden>
+<p>Zachowaj ten kod poza grą. Pozwala ustawić nowe hasło bez e-maila. Zobaczysz go tylko raz. Nikomu go nie udostępniaj.</p>
+<code id="driverKey"></code>
+<button id="copyDriver">Kopiuj kod</button>
+<button id="playDriver" class="primary">Kod zapisany · Gram</button>
+</div>
+<div id="driverManage" hidden>
+<p id="driverState"></p>
+<button class="primary" id="backGame">Wróć do gry</button>
+<button id="saveDriver">Zapisz teraz</button>
+<button id="exitDriver">Wyloguj się</button>
+<button id="discardDriver" hidden>Odrzuć zmiany i wróć do logowania</button>
+</div>
+<div id="driverReport" role="status" aria-live="polite"></div>
+</dialog>
+<div id="driverStatus" role="status" hidden></div>
+<dialog id="edition" aria-labelledby="editionTitle">
 <small> #DRYFTEM &nbsp; / &nbsp; BETA · FIZYKA 2.1</small>
 <h2 id="editionTitle">Wybierz wersję gry</h2>
 <p>Wszystkie wypowiedzi postaci są fikcyjne.</p>
@@ -294,7 +358,7 @@ body:not(.play) #damageBadge,#damageBadge[hidden]{display:none}
 <div id="raceSelect"><label>Tryb jazdy<select id="race" aria-label="Tryb jazdy">
 <option value="free">Swobodny drift</option><option value="police">Pościg policyjny</option><option value="night">Nocny łobuz</option><option value="donuts">Król bączków</option><option value="drift">Mistrz driftu</option><option value="tyres">Rozwałka · sterta opon</option></select></label><label>Pogoda<select id="weather" aria-label="Warunki"><option value="default">Pogoda trasy</option><option value="day">Słońce</option><option value="sunset">Zachód słońca</option><option value="night">Noc</option><option value="rain">Deszcz</option><option value="fog">Mgła</option><option value="snow">Śnieg</option></select></label></div>
 <div id="rule"></div><aside id="warpPower" hidden><b>MOC · JAPCZAN / 12,75 EW</b><q>w uniwersum Star Trek moc statku zależy od jego klasy oraz epoki, jednak dla najsłynniejszego okrętu, USS Enterprise-D (klasa Galaxy), reaktor warp generuje moc rzędu 12,75 miliarda gigawatów (12,75 eksawatów)</q></aside><div id="skillBox" hidden><span id="renown"></span><button id="skill"></button></div><div id="physics" role="group" aria-label="Fizyka jazdy"><span>FIZYKA</span><button id="classicDrive">Klasyczna</button><button id="proDrive">Superrealistyczna</button></div><label id="lotChoice"><input type="checkbox" id="lotStart"> Start na placu · 96 × 88 m</label><button id="launch">START ❯❯</button>
-</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / BETA · OPCJE</small><h2>Jazda</h2>
+</dialog><dialog id="settings"><form method="dialog"><button aria-label="Zamknij">×</button></form><small class="lime">#DRYFTEM / BETA · OPCJE</small><button id="driverSwitch" type="button">Profil kierowcy</button><h2>Jazda</h2>
 <div id="crashOptions">
 <label class="choice">Uszkodzenia<select id="damageLevel"><option value="0">Wyłączone</option><option value="1">Arcade</option><option value="2">Realistyczne</option></select></label>
 <label class="choice">Pokaż obrysy kolizji<input type="checkbox" id="damageDebug"></label>
@@ -1068,4 +1132,4 @@ body.inCareer #finish{background:linear-gradient(180deg,#050e20f5,#061022cd)}
 #career section{padding:5px 0}
 #career #careerNote{padding:8px}
 }
-</style><script type="importmap">{"imports":{"./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=maniek1","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=clean1","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=clean1","./drift.js":"./arc-drive.js?v=season1","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=grid1","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="online-game.js?v=maniek1"></script><script type="module" src="gallery.js?v=2e93a86297"></script><script type="module" src="stations.js?v=6d6e5d9fa6"></script><script type="module" src="../fabula/story.js?v=report1"></script></html>
+</style><script type="importmap">{"imports":{"./career.js?v=maniek1":"./career.js?v=account1","./impact.js":"./impact.js?v=914dc061a9","./wreck.js":"./wreck.js?v=12271c9862","./obstacles.js":"./obstacles.js?v=1467a2c578","./crashArt.js":"./crashArt.js?v=26c91ef40b","./tow.js":"./tow.js?v=4d74b74918","./crash.js":"./crash.js?v=695fe845a0","./src/visual/Forest.js":"./src/visual/Forest.js?v=16769b1a97","./smash.js":"./smash.js?v=44fa9fc915","./coachwork.js":"./coachwork.js?v=e17b99b85a","./studioRaster.js":"./studioRaster.js?v=67adad220f","./showroom.js":"./showroom.js?v=1970643ce2","./cabin.js":"./cabin.js?v=952785f36e","./customs.js":"./customs.js?v=maniek1","./src/physics/Loads.js":"./src/physics/Loads.js?v=443ba61b85","./src/physics/DriftModel.js":"./src/physics/DriftModel.js?v=f4467c11b4","./src/vehicles/VehicleLibrary.js":"./src/vehicles/VehicleLibrary.js?v=1cb69d39f0","./src/vehicles/CarMaterials.js":"./src/vehicles/CarMaterials.js?v=d1edb3e4b0","./src/vehicles/VehicleFactory.js":"./src/vehicles/VehicleFactory.js?v=088a7a80cf","./src/visual/LightingPipeline.js":"./src/visual/LightingPipeline.js?v=1777e5deca","./src/visual/PostFXPipeline.js":"./src/visual/PostFXPipeline.js?v=c21fb8227d","./src/visual/EnvironmentMaps.js":"./src/visual/EnvironmentMaps.js?v=c924f221d3","./src/visual/VisualSettings.js":"./src/visual/VisualSettings.js?v=f666d8db6d","./workshop.js":"./workshop.js?v=clean1","./pursuit.js":"./pursuit.js?v=d4f748b780","./effects.js":"./effects.js?v=dbf2b9f0e2","./sound.js":"./duo-sound.js?v=clean1","./drift.js":"./arc-drive.js?v=season1","./coupe.js":"./coupe.js?v=da97a09afc","./aspal.js":"./aspal.js?v=grid1","./winter.js":"./winter.js?v=4e19ed2bbe"}}</script><script type="module" src="./driver-profile.js?v=1"></script></html>

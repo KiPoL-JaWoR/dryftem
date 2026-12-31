@@ -77,7 +77,7 @@ export function career(launch){
   const car=vehicle(d),info=carInfo(d),e=events[selected],body=condition(damageKey(d.car))
   $('careerCash').textContent=cash(d.money)
   $('careerRep').textContent=d.rep+' REP'
-  $('careerSave').textContent=warning||'Zapis automatyczny na tym urządzeniu'
+  $('careerSave').textContent=warning||(document.body.dataset.driver==='member'?'Zapis automatyczny na koncie':'Zapis automatyczny na tym urządzeniu')
   $('careerNote').textContent=msg||d.receipt
   $('careerNote').hidden=!(msg||d.receipt)
   $('careerTabs').innerHTML=Object.entries(tabs).map(([k,v])=>'<button data-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+v+'</button>').join('')
