@@ -2,6 +2,7 @@ import {bodyDamage} from '../../wreck.js'
 import {seatOffset,wheelTurn} from '../../cabin.js'
 import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
+import { glowDisc } from '../visual/CarSignals.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
 export function batch(group) {
@@ -502,6 +503,7 @@ export class VehicleFactory {
       if(s.rim)rim.color.set(s.rim)
       if(model.team)blackRim.color.set(s.rim||0x25232a)
       for(const [o,y] of solid)o.position.y=y+s.height/100
+      car.userData.drop=s.height/100
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100
       if(s.sticker){
@@ -537,7 +539,20 @@ export class VehicleFactory {
       paint.envMapIntensity=enhanced?1.34+.18*wet:1.18
       if(paint.isMeshPhysicalMaterial)paint.clearcoatRoughness=enhanced?.058:.085
     }
-    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
+    // Drawing only: which indicators burn and how hot the discs of each axle are.
+    const signals=[[],[]],discs=[],spots=car.userData.blinkers=[]
+    car.userData.signal=(bits,heat)=>{
+      signals.forEach((set,i)=>{
+        const on=bits>>i&1
+        for(const m of set){
+          m.rest??=[m.emissive.clone(),m.emissiveIntensity]
+          if(on)m.emissive.setHex(0xff7208);else m.emissive.copy(m.rest[0])
+          m.emissiveIntensity=on?2.6:m.rest[1]
+        }
+      })
+      discs.forEach((m,i)=>glowDisc(m,heat?.[i]||0))
+    }
+    sculpt?.({signals,discs,spots,model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
     // Lenses rest dark until somebody switches the bar on.
     if(sculpt)car.userData.flash?.(true,false)
     if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }

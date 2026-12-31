@@ -44,7 +44,7 @@ export class SudetyVehicles {
     // clone() keeps the pigment hook of the chameleon paint.
     c.onBeforeCompile = m.onBeforeCompile
     c.customProgramCacheKey = m.customProgramCacheKey
-    c.userData = { lamp, boost: lamp ? 3.2 : 1, chameleon: m.userData.chameleon }
+    c.userData = { lamp, boost: lamp || m.hot ? 3.2 : 1, chameleon: m.userData.chameleon }
     const clean = lamp ? 0.7 : 0
     lighting.dress(c, {
       key: 'body' + (glass ? 'G' : '') + clean, wrap: 0.03, uniforms: U,

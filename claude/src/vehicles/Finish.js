@@ -1,3 +1,5 @@
+import { Vector3 } from '../../three.js'
+
 // Paint as layers: pigment with metal flakes under a separate clear coat,
 // a little orange peel, road dust low on the body and water beads in the rain.
 const head = `varying vec3 vCarP;
@@ -10,11 +12,28 @@ float carDirt=0.;
 `
 // Shared by every car on the scene.
 export const weather = { uCarWet: { value: 0 }, uCarDust: { value: 0.32 } }
+// Exhaust flames and sparks as two small lights in world space. Only the cars
+// know them, so the rest of the scene pays nothing.
+export const hotLight = { uHotP: { value: [new Vector3(), new Vector3()] }, uHotC: { value: [new Vector3(), new Vector3()] } }
+const lit = (s) => {
+  Object.assign(s.uniforms, hotLight)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHotP[2],uHotC[2];')
+    .replace('#include <lights_fragment_end>', `for(int i=0;i<2;i++)if(uHotC[i].r>.002){
+ vec3 to=(viewMatrix*vec4(uHotP[i],1.)).xyz-geometryPosition;float d=dot(to,to);
+ IncidentLight hot;hot.visible=true;hot.direction=to*inversesqrt(d+1e-5);
+ // A flame has a size: no needle-sharp peak on the panel next to it.
+ hot.color=uHotC[i]/(d+.09)*(1.-smoothstep(9.,20.,d));
+ RE_Direct(hot,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+}
+#include <lights_fragment_end>`)
+}
+export function hotLit(m) { m.onBeforeCompile = lit; m.customProgramCacheKey = () => 'hotlit1' }
 export function carFinish(m) {
   if (m.userData.finish) return
   // The clear coat gives the sharp reflection, the pigment below stays soft.
   m.roughness = Math.max(m.roughness, 0.4)
   const finish = (m.userData.finish = (s) => {
+    lit(s)
     Object.assign(s.uniforms, weather)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCarP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCarP=position;')
     s.fragmentShader = s.fragmentShader
@@ -62,5 +81,5 @@ export function carFinish(m) {
   // the finish wraps whatever hook is current instead of replacing it.
   let pigment = m.onBeforeCompile, key = m.customProgramCacheKey
   Object.defineProperty(m, 'onBeforeCompile', { configurable: true, enumerable: true, get: () => (s, r) => { finish(s); pigment?.call(m, s, r) }, set: (f) => (pigment = f) })
-  Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => () => 'finish1-' + (key === Object.getPrototypeOf(Object.getPrototypeOf(Object.getPrototypeOf(m))).customProgramCacheKey ? String(pigment) : key.call(m)), set: (f) => (key = f) })
+  Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => () => 'finish2-' + (key === Object.getPrototypeOf(Object.getPrototypeOf(Object.getPrototypeOf(m))).customProgramCacheKey ? String(pigment) : key.call(m)), set: (f) => (key = f) })
 }

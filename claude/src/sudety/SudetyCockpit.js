@@ -1,5 +1,6 @@
 import * as T from '../../three.js'
 import { noiseGLSL } from './SudetyLighting.js'
+import { telltale } from '../visual/CarSignals.js'
 
 // Interiors of the E36, E46 and Golf IV, in metres around the driver's eye:
 // x to the right from the middle of the car, y up, z back. It has its own
@@ -567,7 +568,7 @@ void main(){vec2 p=u;vec3 c;
     ease(hands.speed, (speed * 3.6) / this.end); ease(hands.rpm, rpm / 8000)
     const little = (h, v) => { h.rotation.z = PI * 0.82 - v * PI * 0.64 }
     little(hands.fuel, 0.62 + 0.01 * sway.roll); little(hands.temp, 0.5 - 0.32 * Math.exp(-t / 25))
-    const lit = [gear, Math.round(speed * 3.6), high ? 1 : 0, car.lock > 0.3 ? 1 : 0, car.crash?.dead ? 1 : 0].join('|')
+    const lit = [gear, Math.round(speed * 3.6), high ? 1 : 0, car.lock > 0.3 ? 1 : 0, car.crash?.dead ? 1 : 0, telltale.bits].join('|')
     if (lit !== this.said) {
       this.said = lit
       const g = this.lcd.getContext('2d')
@@ -577,6 +578,9 @@ void main(){vec2 p=u;vec3 c;
       g.textAlign = 'center'; g.font = 'bold 44px Arial'
       if (high) { g.fillStyle = '#57a8ff'; g.fillText('≡D', 412, 66) }
       if (car.lock > 0.3) { g.fillStyle = '#ff3b26'; g.fillText('(!)', 474, 66) }
+      // Repeaters of the indicators in the top corners of the display.
+      g.fillStyle = '#3dff7c'
+      for (const [bit, x, k] of [[1, 440, -1], [2, 492, 1]]) if (telltale.bits & bit) { g.beginPath(); g.moveTo(x + 15 * k, 22); g.lineTo(x - 9 * k, 6); g.lineTo(x - 9 * k, 38); g.fill() }
       this.lcdMap.needsUpdate = true
     }
 

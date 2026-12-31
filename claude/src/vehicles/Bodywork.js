@@ -2,7 +2,7 @@ import * as T from '../../three.js'
 import { Sculptor, outline, curve, mix, clamp, smooth, ring } from './Sculpt.js'
 import { specFor } from './BodySpecs.js'
 import { dressWheels } from './Wheels.js'
-import { carFinish } from './Finish.js'
+import { carFinish, hotLit } from './Finish.js'
 import { teamKit, policeKit } from './Liveries.js'
 
 // Remastered bodywork. Same wheel centres, overall length and lamp positions as
@@ -28,13 +28,21 @@ export function remaster(ctx) {
   const lens = new T.MeshPhysicalMaterial({ color: 0xf4f8fa, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.13, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6 })
   lens.userData.window = true
   const jewel = (c, e = 0.07) => new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: e, metalness: 0.05, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 })
-  const ruby = jewel(0x8d0710), amber = jewel(0xd2640a), ice = jewel(0x8d979b, 0.02)
-  ice.metalness = 0.35; ice.roughness = 0.38
+  const ruby = jewel(0x8d0710), crystal = () => Object.assign(jewel(0x8d979b, 0.02), { metalness: 0.35, roughness: 0.38 }), ice = crystal()
+  // A pair of indicator lenses, lit from inside one side at a time.
+  const pair = (make) => {
+    const right = make(), left = (right.left = make())
+    ctx.signals?.[0].push(left); ctx.signals?.[1].push(right)
+    right.spots = ctx.spots
+    return right
+  }
+  const amber = pair(() => jewel(0xd2640a)), clear = pair(crystal)
   const head = lamps?.white ?? jewel(0xf1f6f8, 0.2), red = lamps?.red ?? jewel(0xb20a12, 0.12), back = lamps?.reverse ?? ice
   paint.userData.enamel = true
   glass.userData.window = true
   carFinish(paint)
   glass.color.set(0x0b1013); glass.metalness = 0; glass.roughness = 0.03; glass.opacity = 0.56; glass.envMapIntensity = 1.25; glass.depthWrite = false
+  for (const m of [trim, gloss, chrome, under]) hotLit(m)
   for (const m of [paint, glass, under, trim]) m.side = T.DoubleSide
 
   const S = new Sculptor((m) => (m === glass || m === lens ? windows : body))
@@ -264,7 +272,7 @@ export function remaster(ctx) {
     S.place(chrome, new T.CircleGeometry(1, 28).scale(0.088, 0.05, 1), [x - s * 0.003, y, z + 0.0235], [-s * 0.16, 0, 1])
     S.block(trim, s * (W - 0.045), shoulder(-0.6) + 0.07, z + 0.012, 0.09, 0.05, 0.07, 0.02)
   }
-  front.build({ S, B, O, spec, model, mats: { paint, trim, gloss, gap, chrome, bowl, lens, ruby, amber, ice, head, red, back, under } })
+  front.build({ S, B, O, spec, model, mats: { paint, trim, gloss, gap, chrome, bowl, lens, ruby, amber, clear, pair, ice, head, red, back, under } })
   tail.build({ S, B: (s, n, off) => B(total - s, n, off), O, spec, model, rear, mats: { paint, trim, gloss, gap, chrome, bowl, lens, ruby, amber, ice, head, red, back, under } })
   for (const [a, b, c, d, kind] of spec.intakes) {
     // Recessed duct with a mesh, seen through the bumper opening

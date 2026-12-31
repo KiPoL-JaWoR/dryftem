@@ -156,7 +156,7 @@ const e46Front = {
     }
     S.both(M.lens, 24, 8, (u, v) => B(mix(lamp[0], lamp[1], u), mix(lamp[2], lamp[3], v), 0.0015))
     frame(S, B, M.gap, ...lamp, 0.006)
-    jewelled(S, B, M.ice, turn[0], turn[1], turn[2], turn[3], { ribs: 14, lift: 0.004 })
+    jewelled(S, B, M.clear, turn[0], turn[1], turn[2], turn[3], { ribs: 14, lift: 0.004 })
     frame(S, B, M.gap, ...turn, 0.005)
     kidney(S, B, M, 0.13, 0.715, 0.106, 0.112, { slats: 10, shape: 4 })
     S.strip(M.gap, 60, (t, off) => on(mix(-0.9, 0.9, t), 0.912, off), 0.006)
@@ -290,7 +290,7 @@ const teamFront = {
   build({ S, B, model, mats: M }) {
     const [lamp, turn] = this.holes, on = at(B), own = (color, e) => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: e, roughness: 0.25 })
     // Rings stay on as daytime running lights; the corner lenses are smoked.
-    const ring = model.team === 1 ? own(0xeaf4ff, 1.5) : own(0xff9a12, 1.3), yellow = own(0xffa21c, 0.45), smoked = own(0x33190c, 0.05)
+    const ring = model.team === 1 ? own(0xeaf4ff, 1.5) : own(0xff9a12, 1.3), yellow = own(0xffa21c, 0.45), smoked = M.pair(() => own(0x33190c, 0.05))
     well(S, B, lamp, 0.075, M.trim, M.under)
     // Inner unit burns, the outer one makes way for an air duct.
     reflector(S, B, 0.375, 0.722, 0.058, 0.068, M, { ringed: M.gloss })

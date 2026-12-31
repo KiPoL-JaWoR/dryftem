@@ -1,6 +1,6 @@
 # #DRYFTEM – remaster graficzny
 
-Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6), `claude/efekty` (etap 7), `claude/menu-hud` (etap 8), `claude/kamery` (etap 9) i `claude/garaz-styl` (etap 10), katalog `claude/`. Stan na 31.12.2026.
+Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6), `claude/efekty` (etap 7), `claude/menu-hud` (etap 8), `claude/kamery` (etap 9), `claude/garaz-styl` (etap 10) i `claude/swiatla-hamulce` (etap 11), katalog `claude/`. Stan na 31.12.2026.
 Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista dalszych prac jest na końcu.
 
 ## 1. Audyt: co było wcześniej
@@ -28,12 +28,15 @@ Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista d
 | 8. Menu i HUD | Jeden styl menu, HUD-u, okien i wyniku (`src/ui/ui.css`); auta w pasku na dole i karta wybranego auta; prędkościomierz z obrotami; szeroka skala poślizgu z polem 36–52°, najwyżej punktowanym przez jury; okno startu w dwóch kolumnach; osobne rozmiary dla 1440p, tabletu i telefonu |
 | 9. Kamery i powtórki | Kamera za autem ma bezwładność: zostaje przy ruszaniu, dojeżdża przy hamowaniu, lekko odchyla się w zakręcie i poszerza kąt z prędkością (`src/visual/ChaseCam.js`). Powtórka: pięć nowych ujęć, reżyser zmieniający ujęcia co kilka sekund, głębia ostrości i rozmycie ruchu tła (`src/replay/Shots.js`, `src/visual/Lens.js`), gładsze krawędzie od HIGH |
 | 10. Styl garażu, powtórek i fabuły | Garaż 3D na całym ekranie: hala po lewej, ustawienia po prawej, moc i masa z różnicą względem serii (`src/ui/garage.css`). Ten sam styl w oknie i na obrazie powtórki, w fabule, u Ziomka, na karcie przejazdu i w oknie radia VIP. Ujęcie „Kran” ma ostry tył auta |
+| 11. Światła i hamulce | Kierunkowskazy z osobnymi kloszami po obu stronach, światła awaryjne i kontrolki w kabinie; tarcze żarzące się osobno z przodu i z tyłu; płomień z wydechu i błysk uderzenia oświetlają lakier, zderzaki i chromy (`src/visual/CarSignals.js`, `Finish.js`, `HotEffects.js`) |
 
 Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. Nowe nadwozia są w obu trybach.
 
 **Nie zmieniono:** fizyki, tuningu, punktacji, multiplayera, dźwięku, kariery, sterowania, zapisów, przebiegu tras ani kolizji. W `online-game.js` zmieniły się trzy wywołania rysujące obraz, a w etapie 6 jedno, które przy starcie pościgu wczytuje pełny model radiowozu. Ruch patrolu jest bez zmian.
 
 Etap 7 dodaje do zdarzeń kolizji prędkość i kierunek auta, a do klatek powtórki gaz, poślizg kół i chwilę strzału z wydechu. Są to dane tylko do rysowania; siły, szkody i zapisy się nie zmieniły.
+
+Etap 11 nie dodaje żadnego przycisku. Kierunkowskaz włącza się sam przy wolnym, zdecydowanym skręcie (do ok. 40 km/h) i milczy w poślizgu. Awaryjne migają po uderzeniu od 25 km/h, po hamowaniu z ponad 72 km/h do zera i przy zepsutym aucie. Ciepło tarcz liczy się z prędkości, hamulca i ręcznego tylko do rysowania; nie zmienia siły hamowania. Klatki powtórki dostały stan lamp i ciepło tarcz. Pakiet gry online jest bez zmian: światła drugiego auta wynikają z danych, które już były przesyłane.
 
 ## 3. Przed i po
 
@@ -95,6 +98,11 @@ Garaż 3D z etapu 10:
 | --- | --- |
 | ![Powtórka](docs/remaster/powtorka-okno.jpg) | ![Fabuła](docs/remaster/fabula-po.jpg) |
 
+| Przed | Po (etap 11) |
+| --- | --- |
+| ![Płomień bez światła na lakierze](docs/remaster/plomien-przed.jpg) | ![Płomień oświetla zderzak](docs/remaster/plomien-po.jpg) |
+| ![Hamowanie wcześniej](docs/remaster/hamulce-przed.jpg) | ![Awaryjne i rozgrzane tarcze](docs/remaster/hamulce-po.jpg) |
+
 ## 4. Pomiary
 
 RTX 4070 Ti SUPER, Ryzen 7 5800X3D, okno 1920×1080. Wartości to czas **GPU / CPU jednej klatki w ms**, a nie FPS.
@@ -144,6 +152,17 @@ Etap 9, klatka powtórki na RTX 4070 Ti SUPER, GPU / procesor w ms:
 | ASPAL CINEMATIC (2560×1440) | 1,68 / 2,7 | 4,98 / 3,1 |
 | Sudety CINEMATIC (2560×1440) | 3,47 / 2,1 | 7,02 / 2,4 |
 
+Etap 11, E46, czas GPU w ms (najlepsza z trzech serii po 50 klatek, RTX 4070 Ti SUPER):
+
+| Scena | Profil | Przed | Po |
+| --- | --- | --- | --- |
+| ASPAL, noc | LOW | 0,32 | 0,32 |
+| ASPAL, noc | HIGH | 0,92 | 0,93 |
+| ASPAL, noc | CINEMATIC | 1,78 | 1,76 |
+| Sudety, noc | HIGH (12 serii na przemian) | 1,35–1,43 | 1,31–1,43 |
+
+Jazda na żywo lokalnie, 1920×1080, HIGH, noc na ASPALU z hamowaniem ręcznym: 120,0 FPS w 12 s, najdłuższa klatka 8,5 ms. W czasie jazdy nie kompiluje się żaden shader.
+
 ## 5. Testy
 
 Sprawdzone, bez błędów JavaScriptu i shaderów:
@@ -184,13 +203,17 @@ Etap 10: garaż w 1920×1080, 2560×1440, 1280×720, 1024×768, 768×1024, 844×
 
 Etap 10, nie sprawdzono: FPS w garażu, dalsze rozdziały fabuły (tylko początek pierwszego), laweta i serwis w prawdziwej grze (nowe przyciski lawety obejrzano tylko w teście), garaż w pokoju online, prawdziwy iPad i iPhone, Safari i Firefox. Edytor kierownicy, puchar i list z toru mają dawny wygląd.
 
+Etap 11: hamowanie do zera i awaryjne na E36 Compact, E46 Coupé, Golfie i Team 01, na E46 Compact T w Sudetach; skręt w lewo, w prawo i bączki na Touringu; płomienie w dzień i w nocy; uderzenie w barierę; kabina, pościg, powtórka z przewijaniem, garaż, tryb KLASYCZNA (bez nowych świateł). Ten sam przejazd kończy się w tym samym miejscu, z tą samą liczbą punktów.
+
+Etap 11, nie sprawdzono: światła drugiego gracza w prawdziwej jeździe online, radiowóz z rozgrzanymi tarczami w kadrze, awaryjne podczas serwisu i lawety, Kameleon i Team 02 z nowymi światłami, prawdziwy iPad i iPhone, Safari i Firefox.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
 2. Regresja z listy „Nie sprawdzono".
-3. Światło iskier i płomieni na nadwoziach, ślady rozlanego płynu za autem.
-4. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
-5. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
+3. Ślady rozlanego płynu za autem.
+4. Zużycie i uszkodzenie opon na podstawie istniejących danych.
+5. Asymetryczny snop świateł na ASPALU.
 6. Postacie 3D i animacje w garażu.
 7. Płynne przejścia pory dnia i pogody.
 8. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
