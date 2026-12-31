@@ -4,12 +4,19 @@ import {chassis} from './drift.js'
 const {sin,cos,min,max,abs,exp,PI}=Math
 const clamp=(n,a,b)=>min(b,max(a,n))
 export function patrol(scene,road,draw,canvas){
- const car=garage(null)('police'),motion=chassis(),lamp=new T.PointLight(0x278bff,0,14,1.5)
+ // The plain mesh feeds the software-drawn mirror; the road gets the full car.
+ const plain=garage(null)('police'),motion=chassis()
+ let car=plain
+ const lamp=new T.PointLight(0x278bff,0,14,1.5)
  car.visible=false;scene.add(car,lamp)
  const cam=new T.PerspectiveCamera(26,420/114,.1,95),g=canvas.getContext('2d')
  let free,s,u,speed,elapsed,close,delay,slide,steer,lastFrame
- const state={car,lamp,reset,update,mirror,hit(d,k){motion.crash=d;speed*=max(0,1-k/95);slide=0;free=true}}
- function reset(){
+ const state={get car(){return car},lamp,reset,update,mirror,hit(d,k){motion.crash=d;speed*=max(0,1-k/95);slide=0;free=true}}
+ function reset(full){
+  if(full&&car===plain){
+   scene.remove(plain);plain.visible=true
+   car=garage(true)('police',true);scene.add(car)
+  }
   motion.crash=null;state.vx=state.vz=0;free=false;s=-23;u=1.6;speed=elapsed=close=slide=steer=0;delay=8;lastFrame=-1
   car.visible=false;lamp.intensity=0;state.gap=23;state.risk=0;state.time=0;state.red=false
  }
@@ -69,6 +76,10 @@ export function patrol(scene,road,draw,canvas){
   const [X,,Z,a]=pose||road(z,x),px=car.position.x,pz=car.position.z
   cam.position.set(X,1.78,Z)
   cam.rotation.set(-.085,-a+PI,0,'YXZ');cam.updateMatrixWorld()
+  if(car!==plain){
+   plain.position.copy(car.position);plain.rotation.copy(car.rotation)
+   plain.userData.update(motion,car.userData.sample?.brake,true);plain.userData.flash(state.red,elapsed%.2<.135)
+  }
   const proj=(x,y,z)=>{let p=new T.Vector3(x,y,z).project(cam);return [(p.x+1)*210,(1-p.y)*57,p.z]}
   const sky=g.createLinearGradient(0,0,0,114);sky.addColorStop(0,'#1c355a');sky.addColorStop(.33,'#7695ad');sky.addColorStop(.34,'#1c292f');sky.addColorStop(1,'#101929')
   g.fillStyle=sky;g.fillRect(0,0,420,114)
@@ -86,7 +97,7 @@ export function patrol(scene,road,draw,canvas){
   }
   const [cx,cy,d]=proj(px,1.55,pz)
   if(d>0&&d<1&&cx>-90&&cx<510&&state.gap>2.8){
-   draw(g,car,cam,420,114,true)
+   draw(g,plain,cam,420,114,true)
    const size=min(120,500/state.gap),glow=g.createRadialGradient(cx,cy,0,cx,cy,size)
    glow.addColorStop(0,'#fff');glow.addColorStop(.23,state.red?'#ff1627cc':'#007bffdd');glow.addColorStop(1,'#00000000')
    g.fillStyle=glow;g.fillRect(cx-size,cy-size,2*size,2*size)

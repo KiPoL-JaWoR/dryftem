@@ -3,6 +3,7 @@ import { Sculptor, outline, curve, mix, clamp, smooth, ring } from './Sculpt.js'
 import { specFor } from './BodySpecs.js'
 import { dressWheels } from './Wheels.js'
 import { carFinish } from './Finish.js'
+import { teamKit, policeKit } from './Liveries.js'
 
 // Remastered bodywork. Same wheel centres, overall length and lamp positions as
 // the driving model; only what the eye sees is new.
@@ -71,6 +72,9 @@ export function remaster(ctx) {
   for (const q of front.holes) hole(...q)
   for (const [a, b, c, d] of tail.holes) hole(total - b, total - a, c, d)
   for (const q of spec.intakes) hole(...q)
+  // Competition nose: no bumper skin ahead of the front wheels.
+  const cut = spec.cut || 0, sCut = O.byZ(AXLES[0] - ARCH)
+  if (cut) hole(0, sCut, ROWS[0], cut)
   {
     const cuts = [0, total, ...holes.flatMap((h) => [h[0], h[1]])]
     const cols = []
@@ -101,17 +105,18 @@ export function remaster(ctx) {
   }
   // Rolled lips and dark liners of the wheel wells.
   for (const c of AXLES) {
-    const lip = (u) => { const a = u * PI; return [c - ARCH * cos(a), HUB + ARCH * sin(a)] }
+    const from = cut && c < 0 ? Math.asin((cut - HUB) / ARCH) / PI : 0
+    const lip = (u) => { const a = mix(from, 1, u) * PI; return [c - ARCH * cos(a), HUB + ARCH * sin(a)] }
     const at = (u) => { const [z, y] = lip(clamp(u)); return B(O.byZ(z), toN(z, y), 0) }
     S.both(paint, 44, 4, (u, v) => { const q = at(u), a = (v * PI) / 2; return [q[0] - 0.022 * (1 - cos(a)), q[1] - 0.007 * sin(a), q[2]] })
     S.both(under, 52, 3, (u, v) => {
       const t = (u * 52 - 4) / 44, [z, y] = lip(clamp(t)), q = at(t)
-      const drop = t < 0 ? -t * 11 / 4 : t > 1 ? ((t - 1) * 11) / 4 : 0
+      const drop = t < 0 ? (from ? 0 : -t * 11 / 4) : t > 1 ? ((t - 1) * 11) / 4 : 0
       return [mix(q[0] - 0.021, 0.47, v), y - drop * 0.64 + 0.012 * v, z]
     })
-    S.both(under, 24, 2, (u, v) => { const a = u * PI; return [0.472, mix(HUB - 0.16, HUB + ARCH * sin(a) + 0.012, v), c - ARCH * cos(a)] })
+    S.both(under, 24, 2, (u, v) => { const a = mix(from, 1, u) * PI; return [0.472, mix(HUB - 0.16, HUB + ARCH * sin(a) + 0.012, v), c - ARCH * cos(a)] })
   }
-  S.patch(under, 20, 2, (u, v) => { const z = mix(spec.front + 0.12, rear - 0.12, u); return [(v * 2 - 1) * (abs(z - AXLES[0]) < 0.42 || abs(z - AXLES[1]) < 0.42 ? 0.48 : W - 0.09), low(z) + 0.004, z] }, { flip: false })
+  S.patch(under, 20, 2, (u, v) => { const z = mix(cut ? -1.72 : spec.front + 0.12, rear - 0.12, u); return [(v * 2 - 1) * (abs(z - AXLES[0]) < 0.42 || abs(z - AXLES[1]) < 0.42 ? 0.48 : W - 0.09), low(z) + 0.004, z] }, { flip: false })
 
   // ── Glasshouse ──
   const G = green
@@ -222,7 +227,7 @@ export function remaster(ctx) {
   for (const [z, lean] of spec.doors) S.strip(gap, 26, (t, off) => Z(z + lean * sin((t * PI) / 2), doorN(t), off), 0.0065, { mirror: true })
   S.strip(gap, 40, (t, off) => Z(mix(spec.doors[0][0], spec.doors.at(-1)[0], t), 0.2, off), 0.006, { mirror: true })
   const bump = spec.bumperLine
-  S.strip(gap, 34, (t, off) => B(mix(O.byZ(AXLES[0] - ARCH), O.byZ(spec.front + 0.16), t), bump, off), 0.007, { mirror: true })
+  if (!cut) S.strip(gap, 34, (t, off) => B(mix(O.byZ(AXLES[0] - ARCH), O.byZ(spec.front + 0.16), t), bump, off), 0.007, { mirror: true })
   S.strip(gap, 34, (t, off) => B(mix(O.byZ(AXLES[1] + ARCH), total, t), bump, off), 0.007, { mirror: true })
   if (spec.gateSide) S.strip(gap, 12, (t, off) => B(total - spec.gateSide, mix(bump, TOP, t), off), 0.0065, { mirror: true })
   for (const z of spec.handles) {
@@ -242,7 +247,7 @@ export function remaster(ctx) {
     S.strip(trim, 90, (t, off) => { const s = mix(1, -1, t) * (total - O.byZ(AXLES[1] + ARCH) - 0.03), q = B(total - abs(s), spec.bumperTrim, off); return [q[0] * sign(s || 1), q[1], q[2]] }, 0.05, { lift: -0.002, dome: 0.012 })
   }
   // Chin spoiler and rear apron in raw plastic
-  S.strip(trim, 70, (t, off) => { const s = mix(-1, 1, t) * 0.98, q = B(abs(s), 0.196, off); return [q[0] * sign(s || 1), q[1] - 0.004, q[2]] }, 0.034, { lift: 0.004, dome: 0.012 })
+  if (!cut) S.strip(trim, 70, (t, off) => { const s = mix(-1, 1, t) * 0.98, q = B(abs(s), 0.196, off); return [q[0] * sign(s || 1), q[1] - 0.004, q[2]] }, 0.034, { lift: 0.004, dome: 0.012 })
   for (const s of [1, -1]) {
     // Mirrors: shell, glass and stalk
     const x = s * (W + 0.075), y = shoulder(-0.6) + 0.115, z = -0.655, g = new T.SphereGeometry(1, 30, 20), p = g.attributes.position
@@ -297,6 +302,8 @@ export function remaster(ctx) {
     S.block(trim, 0, roofY(0, G.b1 - 0.2) + 0.006, G.b1 - 0.2, 0.034, 0.022, 0.06, 0.01)
   }
   spec.extra?.({ S, B: (s, n, off) => B(total - s, n, off), K, Z, model, rear, G, roofY, mats: { paint, trim, gloss, gap, chrome } })
+  const kit = model.team ? teamKit : model.police ? policeKit : null
+  kit?.({ S, B, Z, K, O, total, toN, sideP, wsP, hood, roofY, spec, model, rear, cut, sCut, lamps, beacons: ctx.beacons, std, mats: { paint, trim, gloss, gap, chrome, bowl, lens, amber, ice, head, under } })
   // Roundels
   const roundel = (on, dir) => {
     S.plate(chrome, on, { n: 2, off: 0.004, dome: 0.003, rings: 3, seg: 36 })
