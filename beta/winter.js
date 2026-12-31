@@ -181,7 +181,7 @@ void main(){
  color=mix(color,refl,gloss*(.14+.52*pow(1.-abs(ray.y),3.)));
  }
  float back=-dot(P,front),side=abs(dot(P,vec3(-front.z,0.,front.x)));
- color+=vec3(.83,.041,.009)*exp(-abs(back-2.2)*(1.42-.75*wet)-abs(side-.63)*3.1)*(.35+.65*max(wet,night));
+ color+=lightOn*vec3(.83,.041,.009)*exp(-abs(back-2.2)*(1.42-.75*wet)-abs(side-.63)*3.1)*(.35+.65*max(wet,night));
  color*=1.-.73*(1.-smoothstep(.71,1.29,side))*(1.-smoothstep(1.7,2.52,abs(back)));
  }
  if(concrete>.5&&col.r>.98&&w.y>6.9)color+=vec3(3.,2.46,1.65)*night;
@@ -221,7 +221,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     blurSamples: 0,
     bloomGain: 0,
     wet: 0,
-    lightOn: 1,
+    lightOn: 0,
     beacon: new T.Vector3(),
     patrolPos: new T.Vector3(),
     fx,
@@ -288,14 +288,17 @@ export function winter(scene, camera, renderer, settings, hd) {
     apply(U.norm.value)
     car.traverse((o) => apply(o.material?.map))
   }
+  let storm=false
   return {
     material,
     lighting,
     env,
     postFx,
     look(weather, unit, dark) {
-      lighting.applyTimeOfDay(weather)
-      env.apply(scene, weather, settings, U)
+      storm=weather==='hurricane'
+      dark=dark||weather!=='night'
+      lighting.applyTimeOfDay(storm?'rain':weather)
+      env.apply(scene, storm?'rain':weather, settings, U)
       U.wet.value = +(weather === 'rain')
       U.patrolPos.value.copy(unit.car.position)
       U.beacon.value
@@ -327,11 +330,11 @@ export function winter(scene, camera, renderer, settings, hd) {
       U.front.value.set(Math.sin(yaw), 0, -Math.cos(yaw))
       U.lampL.value=motion.crash?.lamps&1?0:1
       U.lampR.value=motion.crash?.lamps&4?0:1
-      U.beam.value = +high
+      U.beam.value = U.lightOn.value * Number(high)
       U.speed.value = v / 43
       U.turn.value = angle
 
-      const showSnow = !track && !!fx[8],
+      const showSnow = !storm && !track && !!fx[8],
         showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || Math.abs(angle) > 0.2 || (settings.next && U.wet.value))
       spray.material.opacity = track ? (settings.next&&U.wet.value?.4:.22) : .57
       rain.visible=!!(settings.next && U.wet.value && fx[8])

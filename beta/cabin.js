@@ -168,7 +168,7 @@ export function createCabin(){
   line('#566070',max(1,2*k),w-a,top,w-a,dash)
   done()
  }
- return function paint(g,W,H,car,id,pilot,t,pro,high,paintColor,touch,look=0){
+ return function paint(g,W,H,car,id,pilot,t,pro,high,paintColor,touch,look=0,air=null){
   const [name,ink,trim,msg,sub]=trims[id],golf=id===5,sport=[1,2,4,6].includes(id)
   const side=car.setup?.rhd?-1:1,portrait=W<H
   const k=min(H/690,W/1060),cx=W*(.5-side*.177),cy=H*(portrait?.796:touch?.756:.79)
@@ -217,7 +217,7 @@ export function createCabin(){
    box('#15161c',-17,-27,34,52,5)
    done();key=next
   }
-  ctx=g;g.clearRect(0,0,W,H)
+  ctx=g;g.clearRect(0,0,W,H);air?.()
   const shift=Math.round(W*.43*Math.tanh(look*(portrait?2.45:1.75)))
   if(shift)door(W,H,shift,cy-59*k,k,trim)
   g.save();g.translate(shift,0);g.drawImage(layer,0,0)

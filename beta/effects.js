@@ -125,7 +125,7 @@ export function effects(scene,g,camera,cpu){
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
     if(view>1.8){
-     glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
+     if(weather==='night'||c.brake>.1)glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
      if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
       const reach=burn*(c.setup?.turbo?5:3.4),h=.18+(c.setup?.height||0)/100
@@ -136,7 +136,7 @@ export function effects(scene,g,camera,cpu){
       glow(at(side*.53,h,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,h,rear+.27),.21,'#fff6b0',.98)
      }
     }
-    if(view< -1.65&&(sec<0||sec>.8)){
+    if(weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
      glow(at(side*.55,.66,-2.14),.85,'#d7eaff',.86)
      glow(at(side*.55,.66,-2.14),1.25,'#cfefff',.45,.048)
     }
