@@ -346,7 +346,8 @@ function cabin(S0, { interior, model }, spec, { trim }) {
   const column = interior.children.find((o) => o.isGroup)
   for (const o of [...interior.children]) if (o !== column) { interior.remove(o); o.geometry.dispose() }
   const S = new Sculptor(() => interior), cloth = new T.MeshStandardMaterial({ color: 0x1d1f23, roughness: 0.95 }), hide = new T.MeshStandardMaterial({ color: 0x131416, roughness: 0.6 })
-  const liner = new T.MeshStandardMaterial({ color: 0x4a4b4a, roughness: 1 }), belt = new T.MeshStandardMaterial({ color: 0xa31217, roughness: 0.8 })
+  const liner = new T.MeshStandardMaterial({ color: 0x4a4b4a, roughness: 1 }), bench = cloth.clone(), belt = new T.MeshStandardMaterial({ color: 0xa31217, roughness: 0.8 })
+  liner.userData.shell = bench.userData.shell = true
   const race = !!model.turbo || !!model.chameleon
   for (const x of [-0.38, 0.38]) {
     S.block(cloth, x, 0.5, 0.2, 0.5, 0.16, 0.54, 0.06)
@@ -360,8 +361,8 @@ function cabin(S0, { interior, model }, spec, { trim }) {
     S.block(cloth, x, race ? 1.16 : 1.235, race ? 0.59 : 0.605, 0.27, 0.16, 0.09, 0.045, [-0.18, 0, 0])
   }
   // Rear bench, parcel shelf
-  S.block(cloth, 0, 0.5, 1.02, 1.2, 0.2, 0.46, 0.07); S.block(cloth, 0, 0.78, 1.27, 1.22, 0.52, 0.14, 0.06, [-0.3, 0, 0])
-  S.block(trim, 0, 0.9, model.wagon ? 1.8 : 1.52, 1.36, 0.02, model.wagon ? 0.8 : 0.44, 0.01)
+  S.block(bench, 0, 0.5, 1.02, 1.2, 0.2, 0.46, 0.07); S.block(bench, 0, 0.78, 1.27, 1.22, 0.52, 0.14, 0.06, [-0.3, 0, 0])
+  S.block(bench, 0, 0.9, model.wagon ? 1.8 : 1.52, 1.36, 0.02, model.wagon ? 0.8 : 0.44, 0.01)
   // Dash with a cowl for the instruments, console
   S.patch(trim, 34, 14, (u, v) => {
     const x = (u * 2 - 1) * 0.74, a = v * PI * 0.62, h = 0.035 * Math.exp(-(((x + 0.38) / 0.2) ** 4))

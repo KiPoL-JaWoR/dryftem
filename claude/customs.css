@@ -37,7 +37,7 @@
 #customs header button{font-size:21px;background:none}
 #customs .ccStage{grid-row:2/4;display:flex;flex-direction:column;min-height:0;background:#060d16;border-right:1px solid #31404e}
 #customs .ccScreen{flex:1;min-height:0;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#41556b 0%,transparent 66%),linear-gradient(#121e30,#233044 53%,#121b27 54%,#08111d)}
-#customs .ccScreen:before{content:'';position:absolute;inset:54% -50% -150%;background:repeating-linear-gradient(90deg,#96bbde25 0 1px,transparent 1px 65px),repeating-linear-gradient(#96bbde25 0 1px,transparent 1px 65px);transform:perspective(210px) rotateX(68deg);transform-origin:top;pointer-events:none}
+#customs .ccScreen:before{display:none;content:'';position:absolute;inset:54% -50% -150%;background:repeating-linear-gradient(90deg,#96bbde25 0 1px,transparent 1px 65px),repeating-linear-gradient(#96bbde25 0 1px,transparent 1px 65px);transform:perspective(210px) rotateX(68deg);transform-origin:top;pointer-events:none}
 #customs .ccScreen canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #customs .ccScreen canvas:active{cursor:grabbing}
 #customs .ccZoom{position:absolute;right:10px;top:10px;display:grid;gap:4px}
@@ -94,7 +94,7 @@
 #customs button:not(:disabled){cursor:pointer}
 @media(max-height:520px) and (orientation:landscape){#customs .swatches{padding-bottom:8px}#customs .swatches button{height:30px}}
 
-#customs .ccScreen:after{content:'';position:absolute;inset:61% 9% 7%;background:radial-gradient(ellipse,#000c 0%,#0007 36%,transparent 71%);z-index:-1;pointer-events:none}
+#customs .ccScreen:after{display:none;content:'';position:absolute;inset:61% 9% 7%;background:radial-gradient(ellipse,#000c 0%,#0007 36%,transparent 71%);z-index:-1;pointer-events:none}
 #customs .ccViews button:nth-child(5){flex:1.55}
 @media(max-width:500px),(max-height:490px){#customs .ccViews button{padding:0 1px;font-size:11px}}
 

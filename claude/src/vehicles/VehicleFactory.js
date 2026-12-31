@@ -4,7 +4,7 @@ import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
-function batch(group) {
+export function batch(group) {
   const sets = new Map()
   for (const mesh of group.children) {
     if (!mesh.isMesh || mesh.material.map) continue
