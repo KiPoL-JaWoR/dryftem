@@ -399,7 +399,7 @@ export function circuit(material){
  if(material){
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- mesh=new T.Mesh(geo,material);mesh.frustumCulled=false
+ mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.renderOrder=1 // after the car: hidden ground is not shaded
  const marks=new T.Mesh(stripes,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}))
  marks.frustumCulled=false;mesh.add(marks)
  for(let i=0;i<lapLength;i+=.57){

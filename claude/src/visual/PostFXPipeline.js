@@ -4,7 +4,7 @@ varying vec2 uv0;
 uniform sampler2D frame,depthMap;
 uniform vec2 size;
 uniform float fx[18],modern,speed,turn,aoSamples,blurSamples,bloomGain;
-float depthAt(vec2 uv){float q=texture2D(depthMap,uv).r;return .06/(1.-q*(1.-.06/280.));}
+float depthAt(vec2 uv){float q=texture2DLodEXT(depthMap,uv,0.).r;return .06/(1.-q*(1.-.06/280.));}
 uniform vec2 invFocal;
 vec3 viewAt(vec2 uv){
  return vec3((uv*2.-1.)*invFocal,-1.)*depthAt(uv);
@@ -45,7 +45,7 @@ float horizonAO(vec2 uv,vec3 p,vec3 normal){
  return clamp(total/slices,.26,1.);
 }
 void main(){
- vec2 uv=uv0;vec3 color=texture2D(frame,uv).rgb;
+ vec2 uv=uv0;vec3 color=texture2DLodEXT(frame,uv,0.).rgb;
  float z=depthAt(uv);
  vec3 p=vec3((uv*2.-1.)*invFocal,-1.)*z;
  vec3 cr=cross(dFdx(p),dFdy(p));
@@ -70,15 +70,15 @@ void main(){
  for(int j=0;j<4;j++){
  float a=float(j)*1.570796;
  vec2 dir=vec2(cos(a),sin(a));
- bloom+=max(texture2D(frame,uv+dir*4./size).rgb-.77,vec3(0.));
- bloom+=max(texture2D(frame,uv+vec2(dir.x-dir.y,dir.x+dir.y)*7.5/size).rgb-.84,vec3(0.));
+ bloom+=max(texture2DLodEXT(frame,uv+dir*4./size,0.).rgb-.77,vec3(0.));
+ bloom+=max(texture2DLodEXT(frame,uv+vec2(dir.x-dir.y,dir.x+dir.y)*7.5/size,0.).rgb-.84,vec3(0.));
  }
  if(modern>.5){
   for(int j=0;j<8;j++){
    float a=float(j)*.785398+.3927;
    vec2 dir=vec2(cos(a),sin(a));
-   bloom+=max(texture2D(frame,uv+dir*2./size).rgb-.68,vec3(0.))*.53;
-   bloom+=max(texture2D(frame,uv+dir*14./size).rgb-.95,vec3(0.))*.24;
+   bloom+=max(texture2DLodEXT(frame,uv+dir*2./size,0.).rgb-.68,vec3(0.))*.53;
+   bloom+=max(texture2DLodEXT(frame,uv+dir*14./size,0.).rgb-.95,vec3(0.))*.24;
   }
  }
  color+=bloom*bloomGain*(modern>.5?.09:.125);
@@ -86,7 +86,7 @@ void main(){
  if(fx[10]>.5&&speed>.1){
  vec2 flow=((uv-.5)*min(.062,.35/z)+vec2(turn*.018,0.))*speed;
  vec3 accum=vec3(0.);
- for(int i=1;i<=6;i++){if(float(i)>blurSamples)break;accum+=texture2D(frame,uv-flow*float(i)/blurSamples).rgb;}
+ for(int i=1;i<=6;i++){if(float(i)>blurSamples)break;accum+=texture2DLodEXT(frame,uv-flow*float(i)/blurSamples,0.).rgb;}
  color=mix(color,accum/blurSamples,.76);
  }
  if(fx[11]>.5){
@@ -101,15 +101,15 @@ void main(){
 }`
 
 export class PostFXPipeline {
-  constructor(renderer, settings, camera, U, lighting) {
-    Object.assign(this, { renderer, settings, U, lighting })
+  constructor(renderer, settings, camera, U, lighting, terrain, mirrorTerrain) {
+    Object.assign(this, { renderer, settings, U, lighting, terrain, mirrorTerrain })
     this.mirrorCam = camera.clone()
     this.sunCam = new T.OrthographicCamera(-32, 32, 32, -32, 1, 160)
     const hdr = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')
     this.frame = new T.WebGLRenderTarget(1, 1, { type: hdr ? T.HalfFloatType : T.UnsignedByteType })
     this.shadow = new T.WebGLRenderTarget(1, 1)
     this.mirror = new T.WebGLRenderTarget(1, 1)
-    this.depth = new T.MeshDepthMaterial({ side: T.DoubleSide })
+    this.depth = new T.MeshDepthMaterial({ side: T.DoubleSide, colorWrite: false })
     U.depthMap.value = this.frame.depthTexture = new T.DepthTexture(1, 1)
     U.shadowTex.value = this.shadow.depthTexture = new T.DepthTexture(1, 1)
     U.frame.value = this.frame.texture
@@ -165,6 +165,9 @@ export class PostFXPipeline {
     U.invFocal.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])
     car.visible = true
     snow.visible = spray.visible = false
+    // Nothing moves between the passes, so one matrix update serves all of them.
+    scene.updateMatrixWorld()
+    scene.matrixWorldAutoUpdate = false
     if (fx[5]) {
       let p = car.position.clone().addScaledVector(f, 16)
       sunCam.position.copy(p).addScaledVector(key.position, 64)
@@ -181,11 +184,12 @@ export class PostFXPipeline {
       mirrorCam.position.y *= -1
       mirrorCam.rotation.x *= -1
       mirrorCam.rotation.z *= -1
-      U.pass.value = 1
       U.mirror.value = null
+      const ground = scene.children.filter((o) => o.material === this.terrain)
+      for (const o of ground) o.material = this.mirrorTerrain
       renderer.setRenderTarget(mirror)
       renderer.render(scene, mirrorCam)
-      U.pass.value = 0
+      for (const o of ground) o.material = this.terrain
       U.mirror.value = mirror.texture
     }
 
@@ -194,11 +198,28 @@ export class PostFXPipeline {
     spray.visible = showSpray
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)
+    scene.matrixWorldAutoUpdate = true
     renderer.setRenderTarget(null)
     renderer.render(post, screen)
   }
+  // Link every program up front, including those of objects still hidden
+  // (patrol car, wreckage), instead of on their first frame during a run.
+  compile(scene, camera) {
+    this.renderer.setRenderTarget(this.frame)
+    this.renderer.compile(scene, camera)
+    // The shadow pass draws the same objects with the depth material.
+    const drawn = []
+    scene.traverse((o) => {
+      if (o.isMesh) drawn.push([o, o.material])
+    })
+    for (const [o] of drawn) o.material = this.depth
+    this.renderer.compile(scene, camera)
+    for (const [o, own] of drawn) o.material = own
+    this.renderer.setRenderTarget(null)
+  }
   dispose() {
     for (const resource of [
+      this.mirrorTerrain,
       this.frame,
       this.shadow,
       this.mirror,

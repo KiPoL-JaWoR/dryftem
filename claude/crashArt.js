@@ -5,6 +5,8 @@ export function crashArt(scene){
  const mat=new T.MeshBasicMaterial(),m=new T.Object3D(),color=new T.Color()
  const pool=[new T.BoxGeometry(),new T.TorusGeometry(.292,.108,7,16),new T.SphereGeometry(1,7,5)].map((g,i)=>{
   const mesh=new T.InstancedMesh(g,i===2?new T.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false}):mat,i?32:190)
+  // Allocate the colours now, so the shader is ready before the first impact.
+  mesh.setColorAt(0,color)
   mesh.count=0;mesh.frustumCulled=false;group.add(mesh);return mesh
  })
  function part(i,x,y,z,w,h,d,rot,ry,rz,tint){

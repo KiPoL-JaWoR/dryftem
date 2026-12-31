@@ -548,7 +548,7 @@ function updateLights(){
 }
 $('#lights').onclick=()=>{high=!high;updateLights()}
 let renderer
-try{renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:true,alpha:true})}catch(e){renderer=software()}
+try{renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:false,alpha:true,powerPreference:'high-performance'})}catch(e){renderer=software()}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.06,280)
 const center=s=>14*sin(s/45)+21*sin(s/73)+5*sin(s/26),slope=s=>(center(s+1)-center(s-1))/2
 const graphics=new VisualSettings(matchMedia('(pointer:coarse)').matches),fx=graphics.fx,panel=$('#settings')
@@ -763,7 +763,7 @@ function chunk(n){
  pos.push(...oldPos);rgb.push(...oldRgb)
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- let mesh=new T.Mesh(geo,material);forest(mesh,base,trees,true);mesh.userData.obstacles=poles.concat(trees.map(([x,z])=>pole("drzewo",x,z,.16)));scene.add(mesh);chunks.set(n,mesh)
+ let mesh=new T.Mesh(geo,material);mesh.renderOrder=1;forest(mesh,base,trees,true);mesh.userData.obstacles=poles.concat(trees.map(([x,z])=>pole("drzewo",x,z,.16)));scene.add(mesh);chunks.set(n,mesh)
 }
 let flakes=new Float32Array(4200),snowGeo=new T.BufferGeometry()
 snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
