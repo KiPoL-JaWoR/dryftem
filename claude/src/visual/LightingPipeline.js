@@ -2,8 +2,8 @@ import * as T from '../../three.js'
 // Key colour, strength, sky bounce, ground bounce, exposure, haze, visibility.
 const skies = {
   day: [0xffefd7, 3.55, 0xd5e7ff, 0x92857b, 1.08, 0xa5bed5, 180],
-  sunset: [0xffac69, 2.85, 0xf2bcaf, 0x63536a, 1.02, 0xd08c79, 140],
-  night: [0xadcaff, 1.28, 0x90a7da, 0x323350, 1.04, 0x405987, 135],
+  sunset: [0xffb57a, 2.7, 0xb9b3cc, 0x5a4f5c, 1.02, 0xb8937f, 165],
+  night: [0xadcaff, 1.28, 0x8497bb, 0x2c2e3c, 1.04, 0x26344b, 150],
   snow: [0xe7f4ff, 2.48, 0xe0f3ff, 0xa1b6cb, 1, 0xc0d5e6, 132],
   rain: [0xdbe4ff, 1.78, 0xb3bfda, 0x676781, 0.94, 0x7489a3, 105],
   fog: [0xfff1de, 1.44, 0xdce9ff, 0x898c95, 1, 0xb9c7d2, 62],

@@ -68,7 +68,7 @@ export function effects(scene,g,camera,cpu){
      if(cpu){marks.push([x,z,u,v]);if(marks.length>420)marks.shift()}
      else{
       tmp.position.set((x+u)/2,.027,(z+v)/2);tmp.rotation.y=Math.atan2(u-x,v-z)
-      tmp.scale.set(.205,1,d+.048);tmp.updateMatrix()
+      tmp.scale.set(.205,1,d+.006);tmp.updateMatrix()
       strips.setMatrixAt(index,tmp.matrix);index=(index+1)%900;strips.count=min(900,strips.count+1);strips.instanceMatrix.needsUpdate=true
      }
     }
@@ -107,7 +107,7 @@ export function effects(scene,g,camera,cpu){
   grad.addColorStop(0,color);grad.addColorStop(.33,color+'89');grad.addColorStop(1,color+'00')
   g.fillStyle=grad;g.fillRect(-R,-R,2*R,2*R);g.restore()
  }
- function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true,own=false){
+ function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true,own=false,solid=false){
   const [X,,Z,a]=pose,W=g.canvas.width,H=g.canvas.height
   camera.updateMatrixWorld()
   const at=(u,y,v)=>project(X+cos(a)*u-sin(a)*v,y,Z+sin(a)*u+cos(a)*v)
@@ -149,6 +149,7 @@ export function effects(scene,g,camera,cpu){
     if(k>H*.83)continue
     const wet=weather==='rain',fade=1-b.age/.78
     if(b.dust){
+     if(solid)continue
      glow(hit,.33+b.age*1.55,wet?'#342315':'#5c412a',fade*(wet?.19:.45),.72)
     }else{
      const r=min(5,max(1,k*(wet?.044:.028)))
@@ -158,7 +159,7 @@ export function effects(scene,g,camera,cpu){
     }
    }
    g.globalAlpha=1
-   for(const p of own?[]:particles){
+   for(const p of own||solid?[]:particles){
     const screen=project(p.x,p.y,p.z)
     if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/2.8));continue}
     if(!screen)continue
