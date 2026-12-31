@@ -5,6 +5,7 @@ import {dash,carSheet,resultTiles} from './src/ui/Dash.js'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {HotEffects} from './src/visual/HotEffects.js'
 import {CarSignals,telltale} from './src/visual/CarSignals.js'
+import {GroundMarks} from './src/visual/GroundMarks.js'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
 import {pole,condition} from './impact.js'
@@ -617,6 +618,7 @@ function frameRate(now){
 }
 resetFrames()
 const hot=renderer.cpu?null:new HotEffects(scene)
+const ground=renderer.cpu?null:new GroundMarks(scene)
 const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics,hdBox.checked),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
 // SUDETY 2.0 lives in its own modules, loaded when that route is first chosen
@@ -629,7 +631,7 @@ function sudetyRoute(){
  const job=++sudetyJob
  import('./src/sudety/SudetyWorld.js').then(async({SudetyWorld})=>{
   if(job!==sudetyJob)return
-  const world=sudety=new SudetyWorld({scene,camera,renderer,settings:graphics,center,hidden:()=>[snow,vfx.strips,...winterFX.extras],extra:()=>[crash.art]})
+  const world=sudety=new SudetyWorld({scene,camera,renderer,settings:graphics,center,hidden:()=>[snow,vfx.strips,...winterFX.extras],extra:()=>[crash.art,...(ground?[ground.mesh]:[])]})
   await world.warm(winterFX.car)
   if(job===sudetyJob){world.ready=true;updateLights()}else world.dispose()
  }).catch(e=>{console.error('SUDETY 2.0',e);if(job===sudetyJob)sudety=null})
@@ -665,6 +667,28 @@ function drawSignals(own,pose,other,hidden,dark){
   if(rich&&s.bits&&o.visible)hot.blink(s.bits,[o.position.x,0,o.position.z,-o.rotation.y],o.userData.blinkers,o.position.y+(o.userData.drop||0),o.userData.sample.crash?.lamps||0,dark)
  }
  if(rich&&own.bits&&!hidden&&car.userData.ccg)hot.blink(own.bits,pose,car.userData.blinkers,(newSudety()?car.position.y:0)+(car.userData.drop||0),carState.crash?.lamps||0,dark)
+}
+// Wheels by number: 0, 1 left front and rear, 2, 3 right. A tyre of the wear
+// mode that has just burst is flat like one torn in a crash.
+const tyresOf=c=>{
+ const wear=c.rearWear||[0,0],hot=(c.rearTemp||[24,24]).map(q=>min(1,max(0,(q-75)/110)))
+ return {flat:(c.crash?.flat||0)|(c.fault==='left'?2:c.fault==='right'?8:0),wear:[0,wear[0],0,wear[1]],hot:[0,hot[0],0,hot[1]]}
+}
+// Coolant and torn rubber left on the road; read from the ride, shown only.
+const snowyRoad=(sky=weather())=>!trackMode&&sky!=='rain'
+function markRoad(own,c){
+ if(!ground)return
+ ground.tick()
+ ground.step('own',{...own,v:c.speed*(c.reverse?-1:1),slip:c.slip,flat:tyresOf(c).flat,leak:!!c.crash?.leak,off:c.sandMask||0,snowy:snowyRoad()})
+ const patrol=unit.car,q=patrol.userData.sample
+ if(q&&(patrol.visible||unit.time&&chasing()))ground.step('patrol',{x:patrol.position.x,z:patrol.position.z,yaw:-patrol.rotation.y,v:q.speed||0,slip:q.slip,flat:q.crash?.flat||0,leak:!!q.crash?.leak,off:0,snowy:snowyRoad()})
+}
+const standing=()=>{const p=lot||road(z,x);return {x:p[0],z:p[2],yaw:p[3]+angle}}
+function drawTyres(own,now,sky=weather(),pose=standing(),stop=!!brakeLights()){
+ const rich=richFX()
+ winterFX?.car.userData.rubber?.(rich?own:null)
+ for(const o of seen())o.userData.rubber?.(rich?{flat:o.userData.sample.crash?.flat||0}:null)
+ ground?.show(rich,now,snowyRoad(sky),sky==='night'||newSudety()&&sky!=='day'?{...pose,high,stop}:null)
 }
 function drawFlame(age,pose,hidden){
  if(!richFX())return
@@ -1040,7 +1064,7 @@ function resetRound(){
  short=checkpoint=false;base=shortLaps=trail.length=0
  z=startLine;shift=-z
  lot=null;untimed=false;lotDistance=0
- traffic.reset();unit.reset(chasing()&&!renderer.cpu);vfx.reset();intro=-1;runtime=turnSum=0
+ traffic.reset();unit.reset(chasing()&&!renderer.cpu);vfx.reset();ground?.reset();intro=-1;runtime=turnSum=0
  $('#finish').hidden=$('#opening').hidden=true
  document.body.classList.remove('intro')
  $('#pursuit').hidden=$('#challenge').hidden=true
@@ -1256,6 +1280,7 @@ function render(){
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(carState.fault||carState.crash?.dead||pit.active)signs.step(0,{dead:true})
  drawSignals({bits:signs.lit(),heat:signs.heat},[p[0],0,p[2],p[3]+angle],null,inside&&intro<0,weather()==='night'||newSudety()&&weather()!=='day')
+ drawTyres(tyresOf(carState))
  drawFlame(t-flameAt,[p[0],0,p[2],p[3]+angle],inside&&intro<0)
  if(sudety?.active&&!newSudety())sudety.leave()
  if(trackMode)return renderCircuit()
@@ -1480,7 +1505,8 @@ function otherFrame(){
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
  readSignals(c)
- cinema.sample({signs:{bits:signs.lit(),heat:signs.heat.slice()},skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+ markRoad({x:X,z:Z,yaw:bearing+angle},c)
+ cinema.sample({tyres:tyresOf(c),marksAt:ground?.clock,signs:{bits:signs.lit(),heat:signs.heat.slice()},skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
   sim:realistic?'Pro':easy?'Łatwa':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
@@ -1509,6 +1535,7 @@ function drawTake(ctx,p,place,frames,i){
   }
   crash.draw(area(),p.damageState,[p.X,0,p.Z,p.yaw],p.crash,true,true)
   const skyType=p.skyType??weather()
+  drawTyres(p.tyres||{flat:0},p.marksAt,skyType,{x:p.X,z:p.Z,yaw:p.yaw},!!p.stop)
   drawSignals(p.signs||{bits:0,heat:[0,0]},[p.X,0,p.Z,p.yaw],other?.signs,false,skyType==='night'||newSudety()&&skyType!=='day')
   drawFlame(p.flame??-1,[p.X,0,p.Z,p.yaw],false)
   if(fallbackCar)fallbackCar.userData.lights(skyType==='night')
@@ -1587,7 +1614,7 @@ function loop(now){
  if(pit.active){
   if(pit.sliding&&!document.hidden){
    accumulator+=dt
-   while(accumulator>=h){accumulator-=h;step(h)}
+   while(accumulator>=h){accumulator-=h;step(h);if(++parity%2===0)markRoad(standing(),carState)}
    render()
   }
   pit.frame(elapsedPit);requestAnimationFrame(loop);return

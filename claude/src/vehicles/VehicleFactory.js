@@ -520,8 +520,14 @@ export class VehicleFactory {
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
         const warped=motion.crash?.bent&(1<<i),puncture=motion.crash?.flat&(1<<i)
-        wheel.scale.y=puncture?.77:1
-        wheel.position.y=(puncture?.26:.326)+.034*(motion.jounce?.[i]||0)
+        const skin=tyreState&&tyres[i],empty=skin&&tyreState.flat>>i&1
+        wheel.scale.y=puncture&&!empty?.77:1
+        wheel.position.y=(puncture||empty?.26:.326)+.034*(motion.jounce?.[i]||0)
+        if(tyres[i]){
+          const a=motion.roll[i]
+          tyres[i].uDown.value.set(-Math.cos(a),-Math.sin(a),empty?1:0)
+          tyres[i].uWorn.value.set(skin&&tyreState.wear?.[i]||0,skin&&tyreState.hot?.[i]||0)
+        }
         const tilt=(i<2?-1:1)*(motion.setup?.[i%2?'rearCamber':'camber']||0)*Math.PI/180
         if (detailed) {
           wheel.rotation.order='YXZ'
@@ -552,7 +558,11 @@ export class VehicleFactory {
       })
       discs.forEach((m,i)=>glowDisc(m,heat?.[i]||0))
     }
-    sculpt?.({signals,discs,spots,model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
+    // Flat, worn and hot tyres by wheel, also only shown; null is the plain look.
+    const tyres=[]
+    let tyreState=null
+    car.userData.rubber=(s)=>{tyreState=s}
+    sculpt?.({signals,discs,tyres,spots,model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
     // Lenses rest dark until somebody switches the bar on.
     if(sculpt)car.userData.flash?.(true,false)
     if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }
