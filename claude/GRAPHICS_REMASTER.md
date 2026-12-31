@@ -1,6 +1,6 @@
 # #DRYFTEM – remaster graficzny
 
-Gałęzie `claude/remaster` (etapy 1–5) i `claude/team-policja` (etap 6), katalog `claude/`. Stan na 31.12.2026.
+Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6) i `claude/efekty` (etap 7), katalog `claude/`. Stan na 31.12.2026.
 Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista dalszych prac jest na końcu.
 
 ## 1. Audyt: co było wcześniej
@@ -24,10 +24,13 @@ Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista d
 | 4. Kabiny 3D na ASPALU | Osobne wnętrza aut, żywe zegary, lusterka z widokiem do tyłu (od HIGH), krople i wycieraczki |
 | 5. Dym, pył i mgła wodna | Chmury 3D oświetlone słońcem, reflektorami i lampami STOP, reagujące na poślizg, prędkość i wiatr |
 | 6. Team 01, Team 02 i radiowozy | Nadwozia E46 bez przedniego zderzaka: rama z giętych rur, intercooler z rurami, chłodnica, lampy z obręczami i wlotem powietrza, naklejki ułożone na blachach. Radiowóz w pościgu i radiowóz gracza: nowe nadwozie, belka LED, pas odblaskowy, anteny. Rozbite lampy i wyrwana rama trzymają się pogniecionego nadwozia |
+| 7. Efekty 3D | Iskry, płomienie z wydechu i ich blask na asfalcie; zderzak, lusterka, szkło, plastik i opony po uderzeniu; para z chłodnicy i kałuża płynu; dym, mgła wodna i śnieg spod kół patrolu i drugiego gracza; kamyki spod kół zasłaniane przez auto; dym 3D w powtórkach, także po przewinięciu. Rozbite lampy nie świecą |
 
 Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. Nowe nadwozia są w obu trybach.
 
 **Nie zmieniono:** fizyki, tuningu, punktacji, multiplayera, dźwięku, kariery, sterowania, zapisów, przebiegu tras ani kolizji. W `online-game.js` zmieniły się trzy wywołania rysujące obraz, a w etapie 6 jedno, które przy starcie pościgu wczytuje pełny model radiowozu. Ruch patrolu jest bez zmian.
+
+Etap 7 dodaje do zdarzeń kolizji prędkość i kierunek auta, a do klatek powtórki gaz, poślizg kół i chwilę strzału z wydechu. Są to dane tylko do rysowania; siły, szkody i zapisy się nie zmieniły.
 
 ## 3. Przed i po
 
@@ -55,6 +58,12 @@ Zdjęcia dymu pochodzą sprzed ostatniej korekty: w grze jest on nieco rzadszy i
 ![Team 02](docs/remaster/team-garaz.jpg)
 ![Radiowóz nocą](docs/remaster/radiowoz-noc.jpg)
 ![Radiowóz w Sudetach](docs/remaster/radiowoz-sudety.jpg)
+
+Efekty z etapu 7:
+
+| Płomienie | Iskry | Para |
+| --- | --- | --- |
+| ![Płomienie](docs/remaster/efekty-plomien.jpg) | ![Iskry](docs/remaster/efekty-iskry.jpg) | ![Para](docs/remaster/efekty-para.jpg) |
 
 ## 4. Pomiary
 
@@ -87,6 +96,16 @@ Etap 6, ASPAL w dzień, Team 02, okno 1920×1080, GPU / procesor w ms:
 
 Pierwszy start pościgu tworzy model radiowozu przez ok. 0,2 s (raz na wczytanie strony).
 
+Etap 7, czas GPU klatki na RTX 4070 Ti SUPER (ASPAL, dzień, E36 Compact, okno 1920×1080):
+
+| Profil | Auto sprawne | Auto z parą z chłodnicy |
+| --- | --- | --- |
+| LOW | 0,33 ms | 0,42 ms |
+| HIGH | 0,88 ms | 1,19 ms |
+| ULTRA | 1,53 ms | 2,00 ms |
+
+Pierwsze uderzenie nie kompiluje żadnego programu graficznego (ASPAL i Sudety).
+
 ## 5. Testy
 
 Sprawdzone, bez błędów JavaScriptu i shaderów:
@@ -111,11 +130,15 @@ Znane ograniczenia:
 - małe lusterko pościgu rysuje procesor, dlatego patrol ma w nim prosty model;
 - para i podniesiona maska po stłuczce to nadal stary, kanciasty efekt.
 
+Etap 7: płomienie w 9 autach; uderzenie na ASPALU i w Sudetach; para w dzień, w nocy i w Sudetach; pościg w dzień, w deszczu, w huraganie i w Sudetach (poślizg patrolu wymuszony tylko w teście); powtórka z przewijaniem; tryby opony, bączki i drift; tryb KLASYCZNA. Zapis tej samej jazdy w Sudetach (8 odcinków, te same klawisze) dał identyczne pozycje, prędkości i punkty jak przed zmianą.
+
+Etap 7, nie sprawdzono: dym drugiego gracza w prawdziwej jeździe online, iPad i iPhone, nagrywanie filmu, kariera, poślizg patrolu wywołany samą grą.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
 2. Regresja z listy „Nie sprawdzono".
-3. Dym 3D rywali i graczy online; płomienie, iskry, odłamki i para po stłuczce w 3D.
+3. Światło iskier i płomieni na nadwoziach, ślady rozlanego płynu za autem.
 4. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
 5. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
 6. Kamery i powtórki: bezwładność, głębia ostrości, koło, dron.

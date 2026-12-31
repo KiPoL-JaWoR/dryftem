@@ -25,8 +25,8 @@ const quality = {
 }
 
 export class SudetyWorld {
-  constructor({ scene, camera, renderer, settings, center, hidden }) {
-    Object.assign(this, { scene, camera, renderer, settings, center, hidden })
+  constructor({ scene, camera, renderer, settings, center, hidden, extra = () => [] }) {
+    Object.assign(this, { scene, camera, renderer, settings, center, hidden, extra })
     this.active = false
     this.built = false
     this.cells = new Map()
@@ -66,6 +66,8 @@ export class SudetyWorld {
     this.vehicles.wear(car)
     const list = [...this.group.children, ...this.cells.values()].map((o) => o.group || o)
     for (const o of list) parent.add(o)
+    // Wreckage shares its materials with these copies.
+    for (const o of this.extra()) parent.add(o.clone())
     const at = car.parent
     parent.add(car)
     for (const l of scene.children.filter((o) => o.isLight)) parent.add(l.clone())
@@ -179,7 +181,7 @@ export class SudetyWorld {
   // Ground height under the car, zero anywhere on the road.
   height(z, x) { return ground(z, x) }
 
-  draw({ X, z, x, yaw, inside, v, slip, t, high, brake, motion, car, others, unit, golf, weather, still, spec, rpm = 0, turn = 0, calm }) {
+  draw({ X, z, x, yaw, inside, v, slip, t, high, brake, motion, car, others, unit, golf, weather, still, spec, rpm = 0, turn = 0, calm, rivals = [] }) {
     const { light, camera, scene, renderer, post, q } = this, U = light.U, fx = this.settings.fx
     this.look(weather)
     const dt = this.last == null ? 0 : Math.min(0.05, Math.max(0, t - this.last))
@@ -248,7 +250,7 @@ export class SudetyWorld {
     this.weather.update(dt, camera, this.sky, U, pose, fx[8] ? q.flakes : 0, still)
     this.tracks.update(pose, motion, this.lift < 0.05 && !this.sky.rain)
     const chimneys = [...this.cells.values()].map((c) => c.lights.smoke).filter(Boolean)
-    this.particles.update(dt, pose, motion, U.uWind.value, this.sky, this.weather.gust, fx[8] || fx[13] ? q.particles : 0, chimneys, camera)
+    this.particles.update(dt, pose, motion, U.uWind.value, this.sky, this.weather.gust, fx[8] || fx[13] ? q.particles : 0, chimneys, camera, rivals)
 
     if (light.size > 0) {
       const casters = [...this.forest.casters, ...[...this.cells.values()].map((c) => c.caster)]

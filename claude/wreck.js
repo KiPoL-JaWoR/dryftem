@@ -16,7 +16,8 @@ export function bodyDamage(root,wheels,rear,sculpted){
   }
   marks=new T.Group();root.add(marks)
  }
- const cracked=new T.MeshBasicMaterial({color:0xbfe5ee}),dark=new T.MeshBasicMaterial({color:0x151b21})
+ // Shards of the remastered lamps take the light around them instead of glowing.
+ const cracked=sculpted?new T.MeshStandardMaterial({color:0xa9c3cb,roughness:.12,metalness:.1}):new T.MeshBasicMaterial({color:0xbfe5ee}),dark=new T.MeshBasicMaterial({color:0x151b21})
  // Push the working vertex v by every dent, measured from its undamaged place.
  function press(d,x,y,z){
   for(const [u,w,k] of d.dents||[]){

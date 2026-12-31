@@ -377,6 +377,9 @@ export class VehicleFactory {
     }
     const tips=new T.Group()
     car.add(tips)
+    // Where the flames leave the pipes.
+    tips.userData.at = (coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]).map((x) => [x, 0.18, rear + 0.04])
+    car.userData.tips = tips
     for (let x of coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]) {
       mesh(new T.CylinderGeometry(0.051, 0.051, 0.23, 18), silver, x, 0.18, rear - 0.08,tips).rotation.x =
         Math.PI / 2

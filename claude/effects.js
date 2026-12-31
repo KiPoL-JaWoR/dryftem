@@ -124,8 +124,10 @@ export function effects(scene,g,camera,cpu){
    const rear=id===5||id===0||id===4||id===6?2.08:id===3?2.41:2.37
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
+    // A smashed lamp gives no light: bits 1, 2 are front and rear left, 4, 8 right.
+    const broken=(c.crash?.lamps||0)>>(side<0?0:2)
     if(view>1.8){
-     if(!own&&(weather==='night'||c.brake>.1))glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
+     if(!own&&!(broken&2)&&(weather==='night'||c.brake>.1))glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
      if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
       const reach=burn*(c.setup?.turbo?5:3.4),h=.18+(c.setup?.height||0)/100
@@ -136,20 +138,19 @@ export function effects(scene,g,camera,cpu){
       glow(at(side*.53,h,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,h,rear+.27),.21,'#fff6b0',.98)
      }
     }
-    if(!own&&weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
+    if(!own&&!(broken&1)&&weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
      glow(at(side*.55,.66,-2.14),.85,'#d7eaff',.86)
      glow(at(side*.55,.66,-2.14),1.25,'#cfefff',.45,.048)
     }
    }
    g.globalCompositeOperation='source-over'
-   for(const b of grit){
+   for(const b of solid?[]:grit){
     const hit=project(b.x,b.y,b.z)
     if(!hit)continue
     const [x,y,k]=hit
     if(k>H*.83)continue
     const wet=weather==='rain',fade=1-b.age/.78
     if(b.dust){
-     if(solid)continue
      glow(hit,.33+b.age*1.55,wet?'#342315':'#5c412a',fade*(wet?.19:.45),.72)
     }else{
      const r=min(5,max(1,k*(wet?.044:.028)))
