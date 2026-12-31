@@ -6,7 +6,7 @@ const api='https://dryftem-top20.captivatingbug32.chatgpt.site/beta/profile'
 const recordKey='driver-beta-ticket-v1'
 let native
 try{native=window.localStorage}catch{}
-const allowed=/^(?:beta_(?:dryftem(?:Car|Pilot|Assist|Physics|Pad1|Radio|FX|Voice|Settings|_gfx_v1)|juryLevel|juryVoice|summer|steering|arrowLayout|ccg1_\d+|rozwałka_v1_\w+|aspal(?:920)?Lap(?:Pro)?|hdCar|fpsOn|vectors|loads|cabinG|introOn|sirenOn|fmStyle|fmLevel|fmHost|vipVolume)|dryftem_(?:beta_career_v1|aspal_story_1|master_best1|tune_\d+_[123]|damageLevel|damageDual|damage_(?:career_v1_)?\d+))$/
+const allowed=/^(?:beta_(?:dryftem(?:Car|Pilot|Assist|Physics|Pad1|Radio|FX|Voice|Settings|_gfx_v1)|juryLevel|juryVoice|summer|steering|arrowLayout|ccg1_\d+|rozwałka_v1_\w+|aspal(?:920)?Lap(?:Pro|Easy)?|hdCar|fpsOn|vectors|loads|cabinG|driftLook|introOn|sirenOn|fmStyle|fmLevel|fmHost|vipVolume)|dryftem_(?:beta_career_v1|aspal_story_1|master_best1|tune_\d+_[123]|damageLevel|damageDual|damage_(?:career_v1_)?\d+))$/
 function extract(source){
  return Object.fromEntries(Object.keys(source||{}).filter(k=>allowed.test(k)&&typeof source[k]==='string').map(k=>[k,source[k]]))
 }
@@ -115,7 +115,7 @@ async function play(){
  switcher.textContent=active?'Profil · '+active.nick+' · Wyloguj':'Gość · Zaloguj się'
  gate.close()
  try{
-  await import('./online-game.js?v=maniek1')
+  await import('./online-game.js?v=gust1')
   for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','../fabula/story.js?v=report1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   if(!gate.open)gate.showModal()

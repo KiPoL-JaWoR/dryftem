@@ -7,6 +7,12 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   ['Disco polo','Remiza na zakręcie','disco'],['Pop','Światła Bolkowa','pop']
  ]
  const tracks=styles.map(([genre,name,id])=>({name,genre,url:'fm/'+id+'.mp3'}))
+ const rapGenre='Gangsta Rap'
+ const rapOption=new Option(rapGenre+' · 18+',rapGenre)
+ const rapTracks=[1,2,3,4].map(n=>({
+  genre:rapGenre,name:'#DRYFTEM – Nie ma umowy, jest drift · Wersja '+n+(n<3?' (1 min)':''),
+  url:'fm/gangsta-'+n+'.mp3'
+ }))
  const read=(key,d)=>{try{return localStorage.getItem('beta_'+key)??d}catch{return d}}
  const save=(key,v)=>{try{localStorage.setItem('beta_'+key,v)}catch{}}
  let enabled=read('dryftemRadio','on')!=='off',ready=false,adult=false,mode=0
@@ -313,14 +319,22 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
   const old=classics.map(([id,name])=>({genre:'Klasyki gry',url:id+'.mp3',name}))
   old.push({genre:'Klasyki gry',name:'Serce',url:adult?'serce.mp3':'serce-clean.mp3'})
   try{if(JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done===9)old.push({genre:'Klasyki gry',url:'../fabula/song.mp3',name:'Dzierżawa przedłużona'})}catch{}
-  queue=value==='old'?old:value==='mix'?tracks.concat(old):tracks.filter(t=>t.genre===value)
-  pick=shuffle(queue)
+  const available=adult?tracks.concat(rapTracks):tracks
+  queue=value==='old'?old:value==='mix'?available.concat(old):available.filter(t=>t.genre===value)
+  // Start each rotation with a different song, keeping all tracks in the cycle.
+  let remaining=[]
+  pick=()=>{
+   if(!remaining.length){
+    const draw=shuffle(queue)
+    remaining=queue.map(()=>draw())
+    if(remaining.length>1&&remaining.at(-1).url===active?.url)remaining.unshift(remaining.pop())
+   }
+   return remaining.pop()
+  }
  }
  function next(){
   silence()
-  let item=pick()
-  if(item.url===active?.url&&queue.length>1)item=pick()
-  active=item;pending=true
+  active=pick();pending=true
   audio.src=active.url;show()
  }
  function sync(){
@@ -362,9 +376,14 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  by('fmNext').onclick=by('nextSong').onclick=by('fmSkip').onclick=()=>set(true,true)
  for(const id of ['adult','junior'])by(id).addEventListener('click',()=>{
   adult=id==='adult';ready=true
+  if(adult)filter.add(rapOption)
+  else rapOption.remove()
+  filter.value=read('fmStyle','mix')
+  if(!filter.value)filter.value='mix'
   if(enabled)connect()
+  errors=0
   tune()
-  if(!selected||active?.name==='Serce'){selected=true;next()}
+  if(!selected||!queue.some(t=>t.url===active?.url)){selected=true;next()}
   sync()
  })
  window.addEventListener('aspalWon',tune)

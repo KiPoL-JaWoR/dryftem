@@ -1,3 +1,5 @@
+import {hurricane,stormTraffic,gust} from './hurricane.js?v=gust1'
+const traffic=stormTraffic()
 import {career} from './career.js?v=maniek1'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {makeCrash} from './crash.js'
@@ -6,17 +8,17 @@ import {pole,condition} from './impact.js'
 import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
-import {wheelView} from './countersteer.js?v=d3e925846e'
-import {online} from './duo.js?v=j1'
+import {wheelView} from './countersteer.js?v=easy1'
+import {online} from './duo.js?v=gust1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
 import {replay} from './replay.js?v=467a4a72ce'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
-import {createCabin,seatOffset} from './cabin.js'
+import {createCabin,seatOffset,turnHead} from './cabin.js'
 import {starterId,repaired,settings,install,spec,modified} from './customs.js'
-import {beginRun,endRun} from './records.js?v=master1'
+import {beginRun,endRun} from './records.js?v=easy1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
@@ -25,7 +27,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=clean1"
+import {stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=gust1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -181,12 +183,13 @@ function returnCareer(){
 }
 $('#careerOpen').onclick=()=>{if(mode===0&&!duo?.active)season.open()}
  let carState=chassis(),assist=true,laps=0,accumulator=0
+let easy=false
 const aid=$('#assist')
 try{assist=localStorage.beta_dryftemAssist!=='off'}catch{}
 function showAid(){
  aid.setAttribute('aria-pressed',String(assist))
  aid.textContent='ASYSTA '+(assist?'WŁ.':'WYŁ.')
- aid.title=assist?'H · Wyłącz automatyczną kontrę i stabilizację':'H · Włącz automatyczną kontrę i stabilizację'
+ aid.title=easy?(assist?'H · Wyłącz stabilizację poślizgu':'H · Włącz stabilizację poślizgu'):assist?'H · Wyłącz automatyczną kontrę i stabilizację':'H · Włącz automatyczną kontrę i stabilizację'
 }
 aid.onclick=()=>{
  assist=!assist;showAid()
@@ -324,7 +327,7 @@ function state(m){
  $('#masterRestart').hidden=m!==1||!(ranked||tyres)
  $('#masterRestart').textContent=tyres?'↻ USTAW OPONY':'↻ RESTART'
  $('#masterRestart').setAttribute('aria-label',tyres?'Ustaw opony i auto od nowa':'Restart przejazdu od zera')
- if(m===1&&mode!==2&&ranked&&!season.active)beginRun(route,'drift',realistic,modified(settings(activeCar)))
+ if(m===1&&mode!==2&&ranked&&!season.active)beginRun(route,'drift',realistic,modified(settings(activeCar)),easy)
  centerSlider();pedals.clear()
  document.body.classList.toggle('paused',m===2)
  $('#garageBadge').hidden=$('#creator').hidden=m!==0
@@ -352,9 +355,10 @@ function openSetup(){
  describe();showSkills();setup.showModal()
 }
 let realistic=false
-try{realistic=localStorage.beta_dryftemPhysics==='pro'}catch{}
-const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG')
+try{const preset=localStorage.beta_dryftemPhysics;realistic=preset==='pro';easy=preset==='easy'}catch{}
+const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG'),driftLook=$('#driftLook')
 function refreshPower(){
+ showAid()
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const s=settings(activeCar),stats=spec(s,tunes[activeCar],tune)
@@ -362,17 +366,18 @@ function refreshPower(){
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
  $('#warpPower').hidden=!golf
- $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+stats.hp+' KM · '+tune.feel
- $('#classicDrive').setAttribute('aria-pressed',String(!realistic))
+ $('#carTune').textContent=golf?'VW Golf IV · 12,75 EW · Suwak ↑ gaz ↓ hamulec':models[activeCar].name+' · '+stats.hp+' KM · '+(easy?'Trzymaj skręt i dawkuj gaz':tune.feel)
+ $('#easyDrive').setAttribute('aria-pressed',String(easy))
+ $('#classicDrive').setAttribute('aria-pressed',String(!realistic&&!easy))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
  document.querySelectorAll('#garage button').forEach((button,id)=>{
   button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':(models[id].team?(id===7?"Fiolet":"Czerń"):models[id].owner)+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
-for(const button of [$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
- realistic=button.id==='proDrive'
- try{localStorage.beta_dryftemPhysics=realistic?'pro':'classic'}catch{}
+for(const button of [$('#easyDrive'),$('#classicDrive'),$('#proDrive')])button.onclick=()=>{
+ realistic=button.id==='proDrive';easy=button.id==='easyDrive'
+ try{localStorage.beta_dryftemPhysics=realistic?'pro':easy?'easy':'classic'}catch{}
  refreshPower();selectRoute(route)
 }
 function openCustoms(){
@@ -534,7 +539,14 @@ document.querySelectorAll('#pad [data-k]').forEach(b=>{
  }
 })
 window.oncontextmenu=e=>e.preventDefault()
-$('#lights').onclick=e=>{high=!high;e.currentTarget.classList.toggle('on',high)}
+function updateLights(){
+ const button=$('#lights'),night=weather()==='night'
+ if(!night)high=false
+ button.hidden=button.disabled=!night
+ button.classList.toggle('on',high)
+ button.setAttribute('aria-pressed',String(high))
+}
+$('#lights').onclick=()=>{high=!high;updateLights()}
 let renderer
 try{renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:true,alpha:true})}catch(e){renderer=software()}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.06,280)
@@ -617,7 +629,7 @@ function selectRoute(id,reset=true){
   }
   stage=stages.get(id)
   if(stage.mesh)stage.mesh.visible=true
-  lapKey=(original?'aspal920Lap':'aspalLap')+(realistic?'Pro':'')
+  lapKey=(original?'aspal920Lap':'aspalLap')+(realistic?'Pro':easy?'Easy':'')
   lapBest=0
   try{lapBest=Number(localStorage['beta_'+lapKey])||0}catch{}
   $('#preview div').textContent=lapLength+' M  /  BETON  /  12 M'
@@ -782,6 +794,7 @@ function followView(car,change,dt){
   const slip=car.slip*clamp((PI-abs(car.slip))/(PI-1.62),0,1)*clamp(car.speed/2,0,1)
   car.viewSlip=slip
  }else car.viewSlip=car.slip
+ turnHead(car,dt,driftLook.checked)
  car.cam-=change
  const cameraError=delta(car.heading-car.viewSlip*.75,car.cam)
  car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.viewCircle)**3
@@ -920,7 +933,7 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [vectors,loads,cabinG,introBox,$('#sirenOn')]){
+for(const box of [vectors,loads,cabinG,driftLook,introBox,$('#sirenOn')]){
  try{const saved=localStorage['beta_'+box.id];box.checked=box===cabinG?saved==='on':saved!=='off'}catch{}
  box.onchange=()=>{try{localStorage['beta_'+box.id]=box.checked?'on':'off'}catch{}}
 }
@@ -928,6 +941,7 @@ function describe(){
  if(race.value==='night'&&!sky.disabled){sky.dataset.before=sky.value;sky.value='night'}
  if(race.value!=='night'&&sky.disabled)sky.value=sky.dataset.before||'default'
  sky.disabled=race.value==='night'
+ updateLights()
 
  $('#info').textContent=chasing()?'Uciekaj 60 s lub zyskaj 105 m przewagi. Nie daj się zatrzymać!':
  race.value==='tyres'?'ASPAL Oryginalny · Rozbij stertę na placu! Bez punktów i limitu czasu. Ustaw opony ponownie przyciskiem lub klawiszem T.':
@@ -938,8 +952,8 @@ function describe(){
  $('#lotChoice').hidden=!accessible||race.value==='tyres'
  if(trackMode&&race.value==='free')$('#info').textContent='Z asystą trzymaj gaz po wejściu w drift. Skręt pogłębia kąt, odpuszczenie gazu prostuje auto. G na mapie to garaż.'
  if(trackMode)mapDraw($('#routeMap'),startLine,0,0,null,false,route==='original'&&race.value==='drift')
- $('#rule').textContent=$('#info').textContent
- if(renderer.cpu) $('#world').style.filter=({night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
+ $('#rule').textContent=weather()==='hurricane'?'Sucha przyczepność. Uwaga na nisko latające wiewiórki!':$('#info').textContent
+ if(renderer.cpu) $('#world').style.filter=({hurricane:'brightness(.97) saturate(.83)',night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 lotStart.onchange=sky.onchange=describe
 race.onchange=()=>{
@@ -953,7 +967,7 @@ function resetRound(){
  short=checkpoint=false;base=shortLaps=trail.length=0
  z=startLine;shift=-z
  lot=null;untimed=false;lotDistance=0
- unit.reset();vfx.reset();intro=-1;runtime=turnSum=0
+ traffic.reset();unit.reset();vfx.reset();intro=-1;runtime=turnSum=0
  $('#finish').hidden=$('#opening').hidden=true
  document.body.classList.remove('intro')
  $('#pursuit').hidden=$('#challenge').hidden=true
@@ -1004,6 +1018,10 @@ function driveFrame(dt){
   return
  }
  runtime+=dt
+ if(weather()==='hurricane'){
+  stormAudio(gust(runtime))
+  traffic.update(runtime,squirrelCall)
+ }
  const carPose=lot?lot.slice():road(z,x);carPose[3]+=angle
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW')
  const note=exhaustState(car,Number(gas)||0,dt)
@@ -1038,7 +1056,9 @@ function drawEffects(X,Z,a){
  const opening=intro>=0
  if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
  if(opening)film(camera,X,Z,a,intro,W<H)
- if(fallbackCar)fallbackCar.userData.lights(!opening||intro>.8)
+ const lit=weather()==='night'&&(!opening||intro>.8)
+ if(fallbackCar)fallbackCar.userData.lights(lit)
+ unit.car.userData.lights(lit)
  if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),unit,opening&&intro<.8)
 }
 // Body-frame force vectors, shown in a small top-down inset.
@@ -1078,16 +1098,23 @@ function cabinLoads(){
  camera.rotation.x+=clamp(carState.longG||0,-1.4,1.4)*.016
 }
 const cockpit=createCabin(),touchControls=matchMedia('(any-pointer:coarse), (max-width:760px)')
+// Positive view yaw looks left in Three.js. Manual look takes priority.
+function headYaw(){
+ const manual=gp.look
+ return (carState.headYaw||0)*(1-abs(manual))-manual*1.25
+}
 function driverView(X,Z,heading,bob=0){
  const offset=seatOffset(carState)
  camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
 }
 function overlay(X,Z,a){
  const cabin=inside&&intro<0
+ const windy=weather()==='hurricane'&&mode===1
+ const air=windy?()=>hurricane(g,W,H,runtime):null
  if(cabin){
   const paint=carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')
-  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches)
- }else g.clearRect(0,0,W,H)
+  cockpit(g,W,H,wheelView(carState,realistic),activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar,$('#pilot').value,t,realistic,high,paint,touchControls.matches,headYaw(),air)
+ }else {g.clearRect(0,0,W,H);air?.()}
  vfx.paint([X,0,Z,a],carState,unit.car.visible?unit:null,weather(),cabin,intro,t,activeCar,!renderer.cpu&&graphics.next,fx[8])
  if(cleanView)return
  if(mode===1&&realistic&&loads.checked&&intro<0)drawLoads(g,carState,W,H)
@@ -1105,14 +1132,13 @@ function renderCircuit(){
  frameSpin(yaw+angle,spin)
  camera.rotation.set(-.19-.24*spin,-heading,-vel*.002,'YXZ')
  if(inside){
- driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+(carState.viewSlip??carState.slip)*.13,-vel*.003,'YXZ')
+ driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+headYaw(),-vel*.003,'YXZ')
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
  drawEffects(X,Z,yaw+angle)
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
- if(inside)camera.rotation.y-=gp.look*1.25
  cabinLoads()
  if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic))
  else renderer.render(scene,camera)
@@ -1145,7 +1171,7 @@ function render(){
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(trackMode)return renderCircuit()
  updateChunks()
- let X=center(z)+x,dir=Math.atan(slope(z))+angle-(carState.viewSlip??carState.slip)*.13
+ let X=center(z)+x,dir=Math.atan(slope(z))+angle-headYaw()
  driverView(X,-z,Math.atan(slope(z))+angle,.009*sin(z*2))
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
@@ -1167,7 +1193,7 @@ function render(){
  drawEffects(X,-z,Math.atan(slope(z))+angle)
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
- if(inside)camera.rotation.y-=gp.look*1.25
+
  cabinLoads()
  if(winterFX)winterFX.draw(X,z,Math.atan(slope(z))+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,false,wheelView(carState,realistic))
  else renderer.render(scene,camera)
@@ -1210,8 +1236,9 @@ function step(dt){
  car.replayGrip=groundGrip
  car.padAssist=gp.strength
  car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
+ car.easy=easy
  car.turnInput=input
- integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode,groundGrip*(broken?.flat?.58:1),activeCar,realistic,clutch)
+ integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode||surface==='hurricane',groundGrip*(broken?.flat?.58:1),activeCar,realistic,clutch)
  crash.mechanics(car,dt,damageId())
  car.driveLoss=priorSpeed===0?0:abs(priorSpeed)-car.speed
  const afterDrive=car.speed
@@ -1357,9 +1384,9 @@ function otherFrame(){
 }
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
- cinema.sample({otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+ cinema.sample({skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
-  sim:realistic?'Pro':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
+  sim:realistic?'Pro':easy?'Łatwa':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
   roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
   smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})
@@ -1382,12 +1409,15 @@ function drawTake(ctx,p,place,frames,i){
    obj.userData.update(other.motion,other.motion.brake,true)
   }
   crash.draw(area(),p.damageState,[p.X,0,p.Z,p.yaw],p.crash,true,true)
+  const skyType=p.skyType??weather()
+  if(fallbackCar)fallbackCar.userData.lights(skyType==='night')
   if(winterFX){
    if(!trackMode)updateChunks()
-   winterFX.look(weather()==='default'?(trackMode?'day':'snow'):weather(),unit,false)
+   winterFX.look(skyType==='default'?(trackMode?'day':'snow'):skyType,unit,false)
    winterFX.draw(p.X,-p.Z,p.yaw,false,p.speed,p.steering,p.slip,p.time,p.high,p.stop,snow,trackMode,carState)
   }else renderer.render(scene,camera)
   ctx.fillStyle='#21395a';ctx.fillRect(0,0,w,h);ctx.drawImage(world,0,0,w,h)
+  if(skyType==='hurricane')hurricane(ctx,w,h,p.airTime)
  }finally{
   if(obj)[obj.position.x,obj.position.z,obj.rotation.y,obj.visible]=restoreCar
   ;[W,H,z,x,lot,angle,inside,carState,unit.car.visible]=saved
@@ -1528,13 +1558,14 @@ function software(){
  let range=high?100:45
  let lamp=ctx.createRadialGradient(W/2,hy+F*.2,0,W/2,hy+F*.2,F*.65)
  lamp.addColorStop(0,'#e1e4df');lamp.addColorStop(1,'#476182')
- ctx.fillStyle=lamp;ctx.fillRect(0,hy+F*.013,W,H)
+ const night=weather()==='night'
+ ctx.fillStyle=night?lamp:'#8193aa';ctx.fillRect(0,hy+F*.013,W,H)
  const viewSign=cos(yaw-Math.atan(slope(z)))>=0?1:-1
  for(let i=100;i>=-12;i--){
  let s=Math.floor(z)+i*viewSign
  let l=proj(s,-4.6,0),r=proj(s,4.6,0),a=proj(s+1,-4.6,0),d=proj(s+1,4.6,0)
  if(max(a[3],d[3])<=0)continue
- let f=clamp(1-i/range,0,1),h=Math.round(46+f*97)
+ let f=night?clamp(1-i/range,0,1):.53,h=Math.round(46+f*97)
  let col='rgb('+h+','+(h+18)+','+(h+37)+')'
  paint(col,l,r,d,a);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke()
  for(let u of [-3,-1.35,1.35,3])paint('#162d4938',proj(s,u-.25,0),proj(s,u+.25,0),proj(s+1,u+.25,0),proj(s+1,u-.25,0))
@@ -1571,7 +1602,7 @@ function software(){
  drawFallbackCar(ctx,fallbackCar)
  }
  ctx.fillStyle='#effaffaa'
- for(let i=0;i<flakes.length;i+=3){
+ if(weather()!=='hurricane')for(let i=0;i<flakes.length;i+=3){
  let dx=flakes[i]-X,d=(-flakes[i+2]-cz)*cs+dx*sn
  if(d<1)continue
  let k=F/d

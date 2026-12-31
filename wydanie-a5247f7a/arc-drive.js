@@ -38,6 +38,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  }
  if(c.reverse){
   if(real)c.tyres=null
+  if(c.easy)c.arcPower=0
   c.wheelV=c.rpm=c.gear=undefined
   const stop=hand||throttle
   const accel=stop?-(2.4+(dry?4.6:1.6)*(throttle?1:pressure)):braking?braking*(dry?3.2:2.1):-2.4
@@ -65,14 +66,15 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const kick=c.kick/.24
  // Smoothly restore the rear contact patch off power on asphalt only.
  const road=dry?limit((gripScale-.60)/.15,0,1):0
- const coast=.5*road*(1-c.gas)*(1-c.lock)*(1-c.brake)
+ const easy=!!c.easy
+ const coast=(easy?1-.85*abs(input):1)*.5*road*(1-c.gas)*(1-c.lock)*(1-c.brake)
  const sliding=coast*limit((abs(beta)-.025)*9,0,1)
  const mu=(dry?1.09:.51)*gripScale*(1+road*(.075+.1*(1-gripScale)))
  const loadF=limit(b/L-(.49+s.height/100)*(c.pitchAx??c.ax)/(g*L),.30,.73)
  const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
- const tight=donut(c,h,input,clutch?0:throttle,braking,hand)
+ const tight=!easy&&donut(c,h,input,clutch?0:throttle,braking,hand)
  if(tight)c.spinSide=c.driveDir
  c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
  const strength=(c.padAssist??1)*(s.counter??100)/100
@@ -80,15 +82,19 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const steerRange=.105+.52/(1+(v/10)**2)
  const opposite=beta*input<0
  let wheel=input*tune.rack*(steerRange+(opposite?min(.48,abs(beta)*.94):0))
- if(assist){
+ if(easy){
+  // Direct rack. Speed limits steering at road speeds, never pedal position.
+  const range=.12+.48/(1+(max(0,v-7)/7)**2)
+  wheel=input*tune.rack*range
+ }else if(assist){
   // Countersteer reacts to body slip and yaw, never to the road centreline.
   wheel=wheel*(1-correction*(opposite?.47:.54))-correction*(beta*.93+r*.077)
  }
- if(assist)wheel+=strength*(arcSteer(c,wheel,input,a,false)-wheel)
+ if(!easy&&assist)wheel+=strength*(arcSteer(c,wheel,input,a,false)-wheel)
  wheel+=(input*.57-wheel)*c.circle
  const rackLimit=s.steerDeg*Math.PI/180
- c.steering=mix(c.steering,limit(wheel,-rackLimit,rackLimit),((opposite||!input?12+coast*5:7.6)+correction*19)*tune.rack,h)
- if(assist&&c.circle<.2&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
+ c.steering=mix(c.steering,limit(wheel,-rackLimit,rackLimit),easy?13:((opposite||!input?12+coast*5:7.6)+correction*19)*tune.rack,h)
+ if(!easy&&assist&&c.circle<.2&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
  c.steering=limit(c.steering,-rackLimit,rackLimit)
  r=c.yaw
  const steer=c.steering, longitudinal=max(2.6,v*cos(beta)),side=-v*sin(beta)
@@ -120,12 +126,20 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  c.pitchAx=mix(c.pitchAx??0,c.ax,18+3*s.spring,h)
  const turn=(fy*cos(beta)+fx*sin(beta))/(mass*max(v,2.6))
  let yawAcc=(a*frontSide-b*fyR)/inertia-(.32+sliding*(r*beta>0?3.5:.65))*r
- if(assist){
+ if(easy){
+  // Dampen excess rotation without moving the rack. Let momentum carry a
+  // short lift, and respond immediately to a change in steering direction.
+  const pace=limit((v-2)/4,0,1)
+  const target=limit(v*Math.tan(steer)/L,-1.7,1.7)
+  const yawHelp=assist?strength:0
+  yawAcc+=(target-r)*(4+3*yawHelp)*pace
+  yawAcc-=beta*(3+4*yawHelp)*pace
+ }else if(assist){
   const target=input*.56*(opposite?.5:1)*min(1,v/8)
   yawAcc+=correction*(1-c.gas)*((target-r)*3.2-2.2*beta)
  }
  r+=yawAcc*h
- const low=limit((6-v)/3,0,1),kinematic=v*Math.tan(steer)/L
+ const low=easy?limit((4-v)/2,0,1):limit((6-v)/3,0,1),kinematic=v*Math.tan(steer)/L
  r=mix(r,kinematic,low*23,h)
  beta=mix(beta+(r-turn)*h,-atan2(b*kinematic,max(v,1)),low*18,h)
  // Blend the saturated rear tyres into a tight power slide, keeping momentum
@@ -139,7 +153,24 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const follow=1-exp(-h*5.5)
  r+=(c.yaw+(yawTarget-c.yaw)*follow-r)*grip
  beta+=(c.slip+(slideTarget-c.slip)*follow-beta)*grip
- c.speed=limit(v+accel*h*(1-grip)+spinAccel*h*grip,0,48)
+ let net=accel*(1-grip)+spinAccel*grip
+ if(easy){
+  // Carry a powered arc through short lifts. Brake, clutch and loss of
+  // steering release it immediately. No residual propulsion off throttle.
+  const effort=limit(abs(steer)/.45,0,1)*limit((v-1)/2,0,1)*limit((18-v)/6,0,1)
+  const power=clutch||braking||hand?0:Number(throttle)
+  c.arcPower=mix(c.arcPower||0,power,power?8:2.7,h)
+  const arc=effort*(hand||braking||clutch?0:limit(c.arcPower*2.7,0,1))
+  const help=assist?strength:0
+  const side=sign(steer)
+  const curve=side*min(1.95,v*.29,(dry?12:8)*gripScale/max(v,1))*min(1,abs(steer)/.65)
+  const slide=side*(.14+(.66-.07*help)*c.arcPower)*min(1,abs(steer)/.5)
+  r+=(mix(c.yaw,curve,5+2*help,h)-r)*arc
+  beta+=(mix(c.slip,slide,4+help,h)-beta)*arc
+  net+=(min(drive/mass,4.5, longitudinalLimit/mass)*(throttle?1:0)-.034*v*v-.22-net)*arc
+  if(!throttle)net=min(net,-.22)
+ }
+ c.speed=easy?limit(v+net*h,0,48):limit(v+accel*h*(1-grip)+spinAccel*h*grip,0,48)
  if(c.speed<.15){r=0;beta=0}
  c.yaw=limit(r,-3.6,3.6)
  c.slip=limit(beta,-1.62,1.62)

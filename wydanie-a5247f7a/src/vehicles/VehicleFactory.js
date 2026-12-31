@@ -469,7 +469,9 @@ export class VehicleFactory {
         b.color.set(!red && on ? 0x72deff : 0x062580)
       }
     }
+    let lampsOn=false
     car.userData.lights = (on) => {
+      lampsOn=on
       white.emissiveIntensity = on ? 3 : 0
       white.color.set(on ? 0xfff6df : 0x3e4853)
     }
@@ -519,9 +521,9 @@ export class VehicleFactory {
           wheel.children[0].rotation.x = -motion.roll[i]
         } else wheel.rotation.set(-motion.roll[i], -motion.wheelAngles[i], tilt, 'YZX')
       })
-      red.emissiveIntensity = brake ? 3 : 0.4
+      red.emissiveIntensity = brake ? 3 : lampsOn ? 0.4 : 0
       reverse.emissiveIntensity = motion.reverse ? 1.5 : 0
-      red.color.set(brake ? 0xff7350 : 0xff2511)
+      red.color.set(brake ? 0xff7350 : lampsOn ? 0xff2511 : 0x791827)
       paint.roughness = rough ? (enhanced ? .156-.042*wet : .18) : .38
       paint.envMapIntensity=enhanced?1.34+.18*wet:1.18
       if(paint.isMeshPhysicalMaterial)paint.clearcoatRoughness=enhanced?.058:.085

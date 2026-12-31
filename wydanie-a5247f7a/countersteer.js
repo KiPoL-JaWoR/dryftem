@@ -6,6 +6,7 @@ function ramp(x,a,b){
 }
 const views=new WeakMap()
 export function wheelView(car,pro){
+ if(car.easy)return car
  const slip=Math.abs(car.slip)
  // During a transition follow lateral travel even through the dead zone.
  const crossing=ramp(car.transferTime||0,0,.15)

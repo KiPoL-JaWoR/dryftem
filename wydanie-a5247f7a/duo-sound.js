@@ -144,7 +144,7 @@ function stopVoice(){
 }
 async function shout(preview=false,cop=false){
  if(preview)endJudge()
- else if(jurySource)return
+ else if(jurySource||talk?.rodent)return
  stopVoice()
  const status=$('#setup').open?$('#line'):$('#voiceInfo')
  const mac=!cop&&pilot.value==='maciek'
@@ -310,6 +310,7 @@ export function soundState(mode){
  if(playing&&voice)elapsed+=now-stamp
  stamp=now
  playing=mode===1
+ if(airGain)airGain.gain.setTargetAtTime(0,ac.currentTime,.015)
 
  if(!playing){
   stopVoice()
@@ -513,3 +514,34 @@ export function crashSound(k,glass,scrape){
  if(glass)for(let i=0;i<7;i++)burst(3400+Math.random()*4500,.23,.15,i*.046)
 }
 
+
+// Reuse the engine audio context. The wind follows the same gusts as the leaves.
+let airFilter,airGain,squirrel
+export function stormAudio(strength){
+ if(!ac||!playing)return
+ if(voice&&!squirrel)squirrel=clip('squirrel')
+ if(!fx)return
+ if(!airGain){
+  const wind=ac.createBufferSource(),noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate)
+  const samples=noise.getChannelData(0)
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  airFilter=ac.createBiquadFilter();airFilter.type='bandpass';airFilter.Q.value=.82
+  airGain=ac.createGain();airGain.gain.value=0
+  wind.buffer=noise;wind.loop=true
+  wind.connect(airFilter).connect(airGain).connect(master);wind.start()
+ }
+ ramp(airFilter.frequency,190+610*strength,.16)
+ ramp(airGain.gain,(.11+.30*strength)*(talk?.38:1),.13)
+}
+export async function squirrelCall(index){
+ if(!voice||!playing||!ac||talk||jurySource||cbActive)return
+ const job=talk={preview:false,rodent:true}
+ const buffer=await (squirrel??=clip('squirrel'))
+ if(job!==talk)return
+ if(!buffer||!playing||!voice||jurySource){if(!buffer)squirrel=null;stopVoice();return}
+ const src=job.player=ac.createBufferSource()
+ const gain=ac.createGain();gain.gain.value=.71
+ src.buffer=buffer;src.connect(gain).connect(driveMix)
+ src.onended=()=>{src.disconnect();gain.disconnect();if(talk===job){job.player=null;stopVoice()}}
+ volume();src.start(0,index*3.7/1.44,3.54/1.44)
+}
