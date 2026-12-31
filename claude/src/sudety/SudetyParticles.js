@@ -79,10 +79,10 @@ void main(){
       const churn = min(1, spin * 0.9) * (gas > 0.2 ? 1 : 0.2)
       const work = max(slide, churn, min(0.3, v / 90))
       if (dry && work > 0.02) {
-        for (let i = this.rate(DUST, dt, amount * (6 + 74 * work)); i--;) {
+        for (let i = this.rate(DUST, dt, amount * (6 + 62 * work)); i--;) {
           const side = random() < 0.5 ? -1 : 1, [px, pz] = at(side * (0.78 + 0.1 * random()), 1.45), push = 0.6 + 2.6 * churn
           this.add(DUST, px, y + 0.14, pz, sin(travel) * v * 0.34 - S * push + (random() - 0.5) * 1.6, 0.5 + random() * (0.7 + 1.5 * work), -cos(travel) * v * 0.34 + C * push + (random() - 0.5) * 1.6,
-            0.26 + 0.3 * random() + 0.3 * work, 1.1 + 1.5 * random(), 0.1 + 0.36 * work)
+            0.26 + 0.3 * random() + 0.3 * work, 1 + 1.3 * random(), (0.06 + 0.2 * work) * (0.4 + 0.6 * min(1, v / 11)))
         }
         for (let i = this.rate(CRUMB, dt, amount * 150 * max(slide * 0.8, churn)); i--;) {
           const side = random() < 0.5 ? -1 : 1, [px, pz] = at(side * (0.75 + 0.16 * random()), 1.5), kick = 1.5 + random() * 5.5 * max(churn, slide * 0.7)

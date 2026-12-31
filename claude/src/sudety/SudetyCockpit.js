@@ -447,6 +447,7 @@ void main(){vec2 p=u;vec3 c;
     this.card = keep(new T.MeshStandardMaterial({ map: keep(picture(card)), alphaTest: 0.4, roughness: 0.8, side: T.DoubleSide }))
     const note = new T.Mesh(new T.PlaneGeometry(0.15, 0.0536), this.card)
     own.push(note.geometry); note.position.set(0.06 * side, -0.181, -0.7); note.rotation.set(-0.35, -0.4 * side, 0, 'YXZ'); this.body.add(note)
+    this.note = note; this.side = side
   }
 
   // Returns false while this car still needs the drawn cockpit.
@@ -479,6 +480,10 @@ void main(){vec2 p=u;vec3 c;
     cam.quaternion.copy(body.invert()).multiply(camera.quaternion)
 
     this.turn.rotation.z = -turn
+    // A tall screen shows only the driver's half: bring both keepsakes there.
+    const tall = camera.aspect < 0.9, q = this.side
+    this.hang.position.x = tall ? this.D + 0.125 * q : 0.02 * q
+    if (tall) this.note.position.set(this.D + 0.07 * q, -0.122, -0.66); else this.note.position.set(0.06 * q, -0.181, -0.7)
     const ease = (h, v) => { h.at = h.at === undefined ? v : h.at + (v - h.at) * (1 - Math.exp(-dt * 22)); h.rotation.z = -(START + SWEEP * min(1.02, max(0, h.at))) }
     const { hands } = this
     ease(hands.speed, (speed * 3.6) / this.end); ease(hands.rpm, rpm / 8000)
