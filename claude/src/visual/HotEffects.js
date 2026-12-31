@@ -1,4 +1,5 @@
 import * as T from '../../three.js'
+import { hotLight } from '../vehicles/Finish.js'
 
 const { sin, cos, abs, min, max, exp, sqrt } = Math
 const STREAK = 0, FIRE = 1, HALO = 2, POOL = 3
@@ -67,7 +68,30 @@ void main(){
     mesh.renderOrder = 7
     scene.add(mesh)
   }
-  clear() { this.n = 0; this.mesh.visible = false }
+  clear() {
+    this.n = 0; this.mesh.visible = false
+    for (const c of hotLight.uHotC.value) c.set(0, 0, 0)
+  }
+  // Light on the bodywork: 0 the flames, 1 the strongest contact.
+  shine(i, x, y, z, r, g, b) {
+    const c = hotLight.uHotC.value[i]
+    if (r <= c.x) return
+    c.set(r, g, b); hotLight.uHotP.value[i].set(x, y, z)
+  }
+  // Glow of burning indicators round the lenses and, after dark, on the road.
+  // spots: centres of the lenses in the axes of the car.
+  blink(bits, [X, , Z, yaw], spots, lift, broken, dark) {
+    const S = sin(yaw), C = cos(yaw)
+    for (const [a, y, b] of spots || []) {
+      const s = a < 0 ? -1 : 1, end = b > 0 ? 1 : -1, flank = abs(b) < 1.5
+      if (!(bits & (s < 0 ? 1 : 2)) || (!flank && broken & (1 << ((s > 0 ? 2 : 0) + (end > 0 ? 1 : 0))))) continue
+      const x = a + 0.05 * s, z = b + (flank ? 0 : 0.07 * end), k = (dark ? 0.3 : 0.1) * (flank ? 0.6 : 1)
+      this.put(HALO, X + C * x - S * z, y + lift, Z + S * x + C * z, flank ? 0.1 : 0.27, 0, 0, 0, k, k * 0.36, k * 0.04, 0)
+      if (!dark || flank) continue
+      const u = a + 0.3 * s, w = b + 0.5 * end
+      this.put(POOL, X + C * u - S * w, lift + 0.035, Z + S * u + C * w, 1.15, 0, 0, 0, 0.09, 0.034, 0.004, 0)
+    }
+  }
   put(kind, x, y, z, w, X, Y, Z, r, g, b, seed) {
     if (this.n >= this.max) return
     const i = this.n++ * 4, { a: { array: A }, b: { array: B }, c: { array: C } } = this
@@ -108,6 +132,8 @@ void main(){
     if (flash > 0.01) {
       this.put(POOL, e.cx, 0.035, e.cz, 1.5, 0, 0, 0, flash * 1.1, flash * 0.55, flash * 0.17, 0)
       this.put(HALO, e.cx, 0.4, e.cz, 0.55, 0, 0, 0, flash * 0.7, flash * 0.36, flash * 0.12, 0)
+      // The burst hangs just outside the panel it came from.
+      this.shine(1, e.cx + e.nx * 0.25, 0.45, e.cz + e.nz * 0.25, flash * 3, flash * 1.5, flash * 0.5)
     }
   }
 
@@ -122,6 +148,9 @@ void main(){
       const near = groups.find((g) => abs(g[0] - x) < 0.2)
       if (near) { near[0] = (near[0] + x) / 2; near[3] = 1 } else groups.push([x, y * tips.scale.y + tips.position.y + lift, z, 0])
     }
+    // Both sides of a double exhaust make one light behind the bumper.
+    const cx = groups.reduce((q, g) => q + g[0], 0) / (groups.length || 1), cz = (groups[0]?.[2] ?? 2.3) + 0.3
+    this.shine(0, X + C * cx - S * cz, 0.24 + lift, Z + S * cx + C * cz, 2.6 * power, 1.05 * power, 0.28 * power)
     const reach = (turbo ? 0.95 : 0.62) * (0.45 + 0.75 * sin(min(1, u * 1.7) * 1.57))
     for (const [x, y, z, twin] of groups) {
       const spot = (d, up) => [X + C * x - S * (z + d), y + up, Z + S * x + C * (z + d)]

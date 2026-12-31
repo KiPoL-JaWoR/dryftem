@@ -68,9 +68,16 @@ const STYLES = {
   sport: { n: 7, w: [0.04, 0.026], dish: 0.05, lip: 0.022 },
 }
 
-export function dressWheels({ model, wheels }, spec, { chrome, gap }) {
+export function dressWheels({ model, wheels, discs }, spec, { chrome, gap }) {
   const style = STYLES[spec.rim] || STYLES.twin, face = lettering(), rubber = rubberSkin()
-  const iron = new T.MeshStandardMaterial({ color: 0x8d9195, metalness: 0.85, roughness: 0.34 }), hat = new T.MeshStandardMaterial({ color: 0x3c3835, metalness: 0.5, roughness: 0.7 })
+  // Each axle has its own discs: they do not heat up alike.
+  const irons = [0, 1].map((i) => {
+    const m = new T.MeshStandardMaterial({ color: 0x8d9195, metalness: 0.85, roughness: 0.34 })
+    m.hot = true
+    if (discs) discs[i] = m
+    return m
+  })
+  const hat = new T.MeshStandardMaterial({ color: 0x3c3835, metalness: 0.5, roughness: 0.7 })
   const inner = new T.MeshStandardMaterial({ color: 0x2b2d30, metalness: 0.6, roughness: 0.6 })
   for (const wheel of wheels) {
     const side = Math.sign(wheel.position.x), rearAxle = wheel.position.z > 0
@@ -124,7 +131,7 @@ export function dressWheels({ model, wheels }, spec, { chrome, gap }) {
     S.rod(gap, [side * (x0 - 0.004), 0.183, 0.03], [side * (x0 + 0.018), 0.176, 0.03], 0.0036)
     // Ventilated disc: friction ring, slots, hat
     const xd = -0.02, disc = rearAxle ? 0.148 : 0.158
-    lathe(iron, [[0.088, xd + 0.012], [disc - 0.002, xd + 0.012], [disc, xd + 0.01], [disc, xd - 0.01], [disc - 0.002, xd - 0.012], [0.088, xd - 0.012]], 56)
+    lathe(irons[+rearAxle], [[0.088, xd + 0.012], [disc - 0.002, xd + 0.012], [disc, xd + 0.01], [disc, xd - 0.01], [disc - 0.002, xd - 0.012], [0.088, xd - 0.012]], 56)
     lathe(hat, [[0.09, xd + 0.0125], [0.088, xd + 0.02], [0.07, xd + 0.022], [0.001, xd + 0.022]], 32)
     for (let j = 0; j < 12; j++) {
       const a = (j / 12) * PI * 2

@@ -60,6 +60,13 @@ const A = new T.Vector3(), Bv = new T.Vector3(), C = new T.Vector3()
 export class Sculptor {
   constructor(route) { this.route = route }
   add(geo, m) {
+    // Indicators burn side by side: the left lens has a material of its own.
+    if (m.left) {
+      geo.computeBoundingBox()
+      const c = geo.boundingBox.getCenter(new T.Vector3())
+      m.spots?.push([c.x, c.y, c.z])
+      if (c.x < 0) m = m.left
+    }
     if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()])
     const o = new T.Mesh(geo, m)
     this.route(m).add(o)

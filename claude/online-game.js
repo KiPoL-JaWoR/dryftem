@@ -4,6 +4,7 @@ import {career} from './career.js?v=maniek1'
 import {dash,carSheet,resultTiles} from './src/ui/Dash.js'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {HotEffects} from './src/visual/HotEffects.js'
+import {CarSignals,telltale} from './src/visual/CarSignals.js'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
 import {pole,condition} from './impact.js'
@@ -639,6 +640,32 @@ const airyFX=()=>richFX()&&(trackMode||newSudety())
 // A patrol car hidden right in front of the camera still burns its tyres.
 const rivals=still=>[unit.car,duo.partner].filter(o=>o?.userData.sample&&(o.visible||!still&&o===unit.car&&unit.time&&chasing())).map(o=>({x:o.position.x,z:o.position.z,yaw:-o.rotation.y,v:o.userData.sample.speed||0,car:o.userData.sample,motion:o.userData.sample}))
 let flameAt=-9
+// Indicators, hazard lights and hot discs. Shown only: nothing here reaches the ride.
+const signs=new CarSignals(),others=new Map()
+const signsOf=o=>others.get(o)||others.set(o,new CarSignals()).get(o)
+const seen=()=>[unit.car,duo.partner].filter(o=>o?.userData.sample)
+function readSignals(c){
+ const hand=!!(keys.Space||heldPedal('Space'))
+ if(c.resetCar){signs.reset();for(const s of others.values())s.reset()}
+ const now=performance.now()
+ signs.step(1/60,{speed:c.speed,steer:(c.wheelAngles[0]+c.wheelAngles[2])/2,slip:c.slip,drifting:!!c.drifting,hand,foot:!hand&&!!brakeLights(),reverse:c.reverse,dead:!!c.crash?.dead,hit:Number(/(\d+) km\/h/.exec(c.hitRecord||'')?.[1])||0},now)
+ for(const o of seen()){
+  const q=o.userData.sample
+  signsOf(o).step(1/60,{speed:q.speed,steer:o===unit.car?0:(q.wheelAngles[0]+q.wheelAngles[2])/2,slip:q.slip,drifting:!!q.drifting,foot:!!q.brake,reverse:q.reverse},now)
+ }
+}
+const shownOn=(o)=>{const s=signsOf(o);return {bits:o===unit.car?0:s.lit(),heat:s.heat}}
+function drawSignals(own,pose,other,hidden,dark){
+ const car=winterFX?.car,rich=richFX()
+ telltale.bits=rich?own.bits:0
+ car?.userData.signal?.(rich?own.bits:0,rich?own.heat:null)
+ for(const o of seen()){
+  const s=other||shownOn(o)
+  o.userData.signal?.(rich?s.bits:0,rich?s.heat:null)
+  if(rich&&s.bits&&o.visible)hot.blink(s.bits,[o.position.x,0,o.position.z,-o.rotation.y],o.userData.blinkers,o.position.y+(o.userData.drop||0),o.userData.sample.crash?.lamps||0,dark)
+ }
+ if(rich&&own.bits&&!hidden&&car.userData.ccg)hot.blink(own.bits,pose,car.userData.blinkers,(newSudety()?car.position.y:0)+(car.userData.drop||0),carState.crash?.lamps||0,dark)
+}
 function drawFlame(age,pose,hidden){
  if(!richFX())return
  const car=winterFX.car
@@ -1227,6 +1254,8 @@ function render(){
  carState.crash=crash.enabled()?condition(damageId()):null
  const p=lot||road(z,x)
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
+ if(carState.fault||carState.crash?.dead||pit.active)signs.step(0,{dead:true})
+ drawSignals({bits:signs.lit(),heat:signs.heat},[p[0],0,p[2],p[3]+angle],null,inside&&intro<0,weather()==='night'||newSudety()&&weather()!=='day')
  drawFlame(t-flameAt,[p[0],0,p[2],p[3]+angle],inside&&intro<0)
  if(sudety?.active&&!newSudety())sudety.leave()
  if(trackMode)return renderCircuit()
@@ -1445,11 +1474,13 @@ const cinema=replay(drawTake,()=>{shotSize='';resize()},replayAudio,()=>!rendere
 function otherFrame(){
  const obj=duo.partner||(chasing()&&unit.car.visible?unit.car:null)
  if(!obj||!obj.userData.sample)return null
- return {obj,X:obj.position.x,Z:obj.position.z,rotation:obj.rotation.y,motion:obj.userData.sample}
+ const s=shownOn(obj)
+ return {obj,X:obj.position.x,Z:obj.position.z,rotation:obj.rotation.y,motion:obj.userData.sample,signs:{bits:s.bits,heat:s.heat.slice()}}
 }
 function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
- cinema.sample({skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+ readSignals(c)
+ cinema.sample({signs:{bits:signs.lit(),heat:signs.heat.slice()},skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
   sim:realistic?'Pro':easy?'Łatwa':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
@@ -1477,8 +1508,9 @@ function drawTake(ctx,p,place,frames,i){
    obj.userData.update(other.motion,other.motion.brake,true)
   }
   crash.draw(area(),p.damageState,[p.X,0,p.Z,p.yaw],p.crash,true,true)
-  drawFlame(p.flame??-1,[p.X,0,p.Z,p.yaw],false)
   const skyType=p.skyType??weather()
+  drawSignals(p.signs||{bits:0,heat:[0,0]},[p.X,0,p.Z,p.yaw],other?.signs,false,skyType==='night'||newSudety()&&skyType!=='day')
+  drawFlame(p.flame??-1,[p.X,0,p.Z,p.yaw],false)
   if(fallbackCar)fallbackCar.userData.lights(skyType==='night')
   if(winterFX){
    if(!trackMode)updateChunks()
