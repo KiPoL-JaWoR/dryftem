@@ -1,9 +1,8 @@
 import {condition} from './impact.js'
-import {coachwork} from './coachwork.js'
 import {renderStudio} from './studioRaster.js'
 import * as T from './three.js'
 import {VehicleFactory} from './src/vehicles/VehicleFactory.js'
-import {models} from './coupe.js'
+import {models,coachwork} from './coupe.js'
 import {chassis} from './drift.js'
 
 const {sin,cos,min,max,PI,hypot}=Math

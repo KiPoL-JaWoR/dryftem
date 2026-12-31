@@ -432,6 +432,7 @@ export class VehicleFactory {
     g.fillStyle = gr
     g.fillRect(0, 0, 128, 128)
     let map = new T.CanvasTexture(c)
+    const glows = []
     for (let s of [-1, 1]) {
       let sp = new T.Sprite(
         new T.SpriteMaterial({
@@ -442,8 +443,9 @@ export class VehicleFactory {
           depthWrite: false,
         }),
       )
-      sp.position.set(0.61 * s, 0.646, rear + 0.033)
-      sp.scale.set(0.96, 0.41, 1)
+      sp.position.set(0.61 * s, 0.68, rear + 0.09)
+      sp.scale.set(0.8, 0.34, 1)
+      glows.push(sp.material)
       car.add(sp)
     }
     if (model.police) {
@@ -523,13 +525,15 @@ export class VehicleFactory {
       })
       red.emissiveIntensity = brake ? 3 : lampsOn ? 0.4 : 0
       reverse.emissiveIntensity = motion.reverse ? 1.5 : 0
+      // Lamps bloom only while they burn.
+      for (const m of glows) m.opacity = brake ? .34 : lampsOn ? .2 : 0
       red.color.set(brake ? 0xff7350 : lampsOn ? 0xff2511 : 0x791827)
       paint.roughness = rough ? (enhanced ? .156-.042*wet : .18) : .38
       paint.envMapIntensity=enhanced?1.34+.18*wet:1.18
       if(paint.isMeshPhysicalMaterial)paint.clearcoatRoughness=enhanced?.058:.085
     }
-    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,lamps:onTrack?{red,white,reverse}:null})
-    if (onTrack && sculpt) for (const wheel of wheels) batch(wheel.children[0])
+    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,lamps:onTrack?{red,white,reverse}:null})
+    if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
     const deform=bodyDamage(car,wheels,rear)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
