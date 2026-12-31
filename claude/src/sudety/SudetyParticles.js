@@ -3,7 +3,7 @@ import { noiseGLSL, beamGLSL } from './SudetyLighting.js'
 import { airGLSL, softGLSL } from './SudetyWeather.js'
 
 const { sin, cos, abs, min, max, random, PI, hypot, atan2, exp } = Math
-const DUST = 0, CRUMB = 1, VAPOUR = 2, DRIFT = 3, SMOKE = 4
+const DUST = 0, CRUMB = 1, VAPOUR = 2, DRIFT = 3, SMOKE = 4, STEAM = 5
 
 // One pool for everything airborne except the snowfall itself. Nothing is
 // allocated while driving: the oldest puff is reused.
@@ -55,7 +55,7 @@ void main(){
     })
     this.mesh = new T.Mesh(geo, this.material)
     this.mesh.frustumCulled = false
-    this.emit = [0, 0, 0, 0, 0]
+    this.emit = [0, 0, 0, 0, 0, 0, 0]
   }
   add(kind, x, y, z, dx, dy, dz, size, life, alpha) {
     const o = this.next * 12, s = this.state
@@ -69,7 +69,7 @@ void main(){
     const n = Math.floor(this.emit[i]); this.emit[i] -= n
     return min(n, 12)
   }
-  update(dt, pose, car, wind, sky, gust, amount, chimneys, camera) {
+  update(dt, pose, car, wind, sky, gust, amount, chimneys, camera, others = []) {
     const s = this.state, { x, y, z, yaw } = pose, S = sin(yaw), C = cos(yaw), v = car.speed || 0
     const slip = min(1.4, abs(car.slip || 0)), travel = yaw - (car.slip || 0) + (car.reverse ? PI : 0)
     const gas = car.gas || 0, spin = max(0, car.spin || 0), dry = !sky.rain
@@ -89,6 +89,17 @@ void main(){
           this.add(CRUMB, px, y + 0.08, pz, sin(travel) * v * 0.55 - S * kick + (random() - 0.5) * 2.4, 0.8 + random() * 3.2, -cos(travel) * v * 0.55 + C * kick + (random() - 0.5) * 2.4, 0.011 + 0.026 * random() ** 3, 0.9, 0.9)
         }
       }
+      // Powder thrown up by the patrol and the second player.
+      for (const o of others) {
+        const m = o.motion, w = m.speed || 0, d = hypot(o.x - x, o.z - z)
+        if (!dry || w < 3 || d > 90) continue
+        const a = o.yaw, Sa = sin(a), Ca = cos(a), go = a - (m.slip || 0) + (m.reverse ? PI : 0), force = min(1, (m.drifting ? 0.65 : 0.12) + w / 80)
+        for (let i = this.rate(6, dt, amount * (6 + 46 * force)); i--;) {
+          const u = (random() < 0.5 ? -1 : 1) * (0.78 + 0.1 * random())
+          this.add(DUST, o.x + Ca * u - Sa * 1.45, 0.14, o.z + Sa * u + Ca * 1.45, sin(go) * w * 0.34 + (random() - 0.5) * 1.6, 0.5 + random() * (0.7 + 1.3 * force), -cos(go) * w * 0.34 + (random() - 0.5) * 1.6,
+            0.26 + 0.3 * random() + 0.3 * force, 1 + 1.3 * random(), (0.06 + 0.2 * force) * (0.4 + 0.6 * min(1, w / 11)))
+        }
+      }
       // Exhaust condenses in the frost, more at idle than at speed.
       for (let i = this.rate(VAPOUR, dt, (6 + 13 * gas) * min(1, amount) * (1 - min(0.75, v / 34))); i--;) {
         const [px, pz] = at(-0.49, 2.16), out = 0.5 + 1.4 * gas
@@ -102,6 +113,11 @@ void main(){
       }
       for (const [cx, cy, cz] of chimneys) if (hypot(cx - x, cz - z) < 130 && random() < dt * 3.5)
         this.add(SMOKE, cx, cy, cz, wind.x * 0.4, 0.9, wind.z * 0.4, 0.35, 5, 0.3)
+    }
+    // Coolant boiling over after a hard hit, drawn even with snow effects off.
+    if (dt > 0 && car.crash?.leak) for (let i = this.rate(STEAM, dt, (16 + 14 * min(1, amount)) * (car.crash.dead ? 1.5 : 1)); i--;) {
+      const low = random() < 0.3, [px, pz] = at((random() - 0.5) * 1.15, low ? -2.02 : -1.25 - 0.55 * random())
+      this.add(STEAM, px, y + (low ? 0.5 : 0.92), pz, sin(travel) * v * 0.55 + (random() - 0.5) * 0.6, (0.9 + 1.1 * random()) * (1 - min(0.6, v / 30)) + 0.3, -cos(travel) * v * 0.55 + (random() - 0.5) * 0.6, 0.12 + 0.1 * random(), 1.4 + 1.5 * random(), 0.42 + 0.2 * random())
     }
     const A = this.a.array, B = this.b.array
     let last = 0
@@ -117,7 +133,7 @@ void main(){
         const drag = exp(-dt * (kind === DUST ? 1.9 : 1.1)), blow = (1 - drag) * (kind === DRIFT ? 1.3 : 0.55)
         s[o + 3] = s[o + 3] * drag + wind.x * blow; s[o + 5] = s[o + 5] * drag + wind.z * blow
         if (kind === DUST) s[o + 4] = s[o + 4] * drag - 0.22 * dt
-        s[o + 6] += dt * [0.95, 0, 0.62, 0.35, 0.75][kind]
+        s[o + 6] += dt * [0.95, 0, 0.62, 0.35, 0.75, 0.85][kind]
       }
       s[o] += s[o + 3] * dt; s[o + 1] = max(0.015, s[o + 1] + s[o + 4] * dt); s[o + 2] += s[o + 5] * dt
       A[k] = s[o]; A[k + 1] = s[o + 1]; A[k + 2] = s[o + 2]; A[k + 3] = s[o + 6]

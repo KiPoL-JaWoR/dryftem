@@ -339,6 +339,7 @@ function exhaust({ tips, rear, model }, spec, { chrome, gap }) {
   for (const o of [...tips.children]) { tips.remove(o); o.geometry.dispose() }
   const S = new Sculptor(() => tips), soot = new T.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 1, side: T.BackSide }), steel = chrome.clone()
   steel.color.set(0xb9b4ab); steel.roughness = 0.24; steel.side = T.DoubleSide
+  tips.userData.at = spec.pipes.map((x) => [x, 0.202, rear - 0.018])
   for (const x of spec.pipes) {
     const r = spec.pipe, prof = (l) => new T.LatheGeometry(l.map((p) => new T.Vector2(...p)), 36).rotateX(PI / 2)
     const put = (m, g) => { g.translate(x, 0.202, rear - 0.052); S.add(g, m) }

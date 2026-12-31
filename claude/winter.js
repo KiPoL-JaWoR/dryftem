@@ -353,7 +353,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     apply(U.norm.value)
     car.traverse((o) => apply(o.material?.map))
   }
-  let storm=false, warm=null, sky='day', cabin=null, asked=false, seated=false
+  let storm=false, warm=null, sky='day', cabin=null, asked=false, seated=false, primed=null
   // Modelled cockpit: fetched the first time somebody sits in the car.
   function seat(inside, view, state) {
     if (!inside || !view || !settings.next) { cabin?.update({ inside: false, t: state.t }); return false }
@@ -371,6 +371,14 @@ export function winter(scene, camera, renderer, settings, hd) {
     lighting,
     env,
     postFx,
+    // Other cars that burn their tyres, set by the game before each frame.
+    rivals: [],
+    // Fills the air with what was there before a replay jumped to this moment.
+    prime(time, history) {
+      if (!primed || !settings.next || (smoke.last != null && time >= smoke.last && time - smoke.last <= 0.6)) return
+      smoke.reset()
+      for (const q of history()) smoke.update({ ...primed, ...q })
+    },
     look(weather, unit, dark) {
       storm=weather==='hurricane'
       sky=storm?'rain':weather
@@ -454,7 +462,7 @@ export function winter(scene, camera, renderer, settings, hd) {
       }
       postFx.smoke = smoke
       postFx.smoking = track && settings.next
-      if (postFx.smoking) smoke.update({ t, x: X, z: -z, yaw, v, car: motion, amount: fx[13] && motion.setup?.smoke !== false ? settings.state.particles : 0, wet: U.wet.value, storm, sun: lighting.sunLight, night: sky === 'night', brake, lamps: U.lightOn.value, inside })
+      if (postFx.smoking) smoke.update(primed = { t, x: X, z: -z, yaw, v, car: motion, amount: fx[13] && motion.setup?.smoke !== false ? settings.state.particles : 0, wet: U.wet.value, storm, sun: lighting.sunLight, night: sky === 'night', brake, lamps: U.lightOn.value, inside, others: this.rivals })
       else if (smoke.alive) { smoke.reset(); smoke.alive = false }
       seated = track && seat(inside, view, { motion, v, high, t })
       postFx.cabin = seated ? cabin : null

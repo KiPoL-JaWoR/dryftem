@@ -2,6 +2,7 @@ import {hurricane,stormTraffic,gust} from './hurricane.js?v=gust1'
 const traffic=stormTraffic()
 import {career} from './career.js?v=maniek1'
 import {tyreYard} from './tyre-yard.js?v=1'
+import {HotEffects} from './src/visual/HotEffects.js'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
 import {pole,condition} from './impact.js'
@@ -9,7 +10,7 @@ import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=easy1'
-import {online} from './duo.js?v=gust1'
+import {online} from './duo.js?v=e1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -612,6 +613,7 @@ function frameRate(now){
  since=now;count=0
 }
 resetFrames()
+const hot=renderer.cpu?null:new HotEffects(scene)
 const winterFX=renderer.cpu?null:winter(scene,camera,renderer,graphics,hdBox.checked),material=winterFX?.material
 const stages=new Map(),routeIds=['original','aspal','sudety']
 // SUDETY 2.0 lives in its own modules, loaded when that route is first chosen
@@ -624,15 +626,27 @@ function sudetyRoute(){
  const job=++sudetyJob
  import('./src/sudety/SudetyWorld.js').then(async({SudetyWorld})=>{
   if(job!==sudetyJob)return
-  const world=sudety=new SudetyWorld({scene,camera,renderer,settings:graphics,center,hidden:()=>[snow,vfx.strips,...winterFX.extras]})
+  const world=sudety=new SudetyWorld({scene,camera,renderer,settings:graphics,center,hidden:()=>[snow,vfx.strips,...winterFX.extras],extra:()=>[crash.art]})
   await world.warm(winterFX.car)
   if(job===sudetyJob){world.ready=true;updateLights()}else world.dispose()
  }).catch(e=>{console.error('SUDETY 2.0',e);if(job===sudetyJob)sudety=null})
 }
+// Sparks, flames and wreckage of the remastered graphics; older settings keep theirs.
+const richFX=()=>!!hot&&graphics.next
+const airyFX=()=>richFX()&&(trackMode||newSudety())
+// A patrol car hidden right in front of the camera still burns its tyres.
+const rivals=still=>[unit.car,duo.partner].filter(o=>o?.userData.sample&&(o.visible||!still&&o===unit.car&&unit.time&&chasing())).map(o=>({x:o.position.x,z:o.position.z,yaw:-o.rotation.y,v:o.userData.sample.speed||0,car:o.userData.sample,motion:o.userData.sample}))
+let flameAt=-9
+function drawFlame(age,pose,hidden){
+ if(!richFX())return
+ const car=winterFX.car
+ if(!hidden)hot.flame(age,pose,car.userData.tips,newSudety()?car.position.y:0,!!carState.setup?.turbo)
+ hot.commit()
+}
 function drawSudety(pose){
  sudety.enter()
  sudety.sync([...chunks].map(([n,m])=>[n,m.userData]))
- sudety.draw({car:winterFX.car,unit,others:[unit.car,duo.partner].filter(Boolean),golf:!!models[activeCar].golf,x,...pose})
+ sudety.draw({car:winterFX.car,unit,others:[unit.car,duo.partner].filter(Boolean),rivals:rivals(pose.still),golf:!!models[activeCar].golf,x,...pose})
 }
 function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
@@ -1048,7 +1062,8 @@ function driveFrame(dt){
  const note=exhaustState(car,Number(gas)||0,dt)
  if(note.pop)bang(car,note.lift)
  const fire=car.setup.flame&&note.pop
- vfx.update(dt,carPose,car,fx[13]&&car.setup.smoke?graphics.state.particles:0,fire,false)
+ if(fire)flameAt=t
+  vfx.update(dt,carPose,car,fx[13]&&car.setup.smoke?graphics.state.particles:0,fire&&!richFX(),false)
  const police=chasing()
  if(police){
   const result=unit.update(dt,z+shift,x,v,lot)
@@ -1168,6 +1183,7 @@ function renderCircuit(){
  if(mode===1)crash.shake(camera,carState)
  camera.rotation.x-=gp.pitch*(inside?.34:.24)
  cabinLoads()
+ if(winterFX)winterFX.rivals=rivals()
  if(winterFX)winterFX.draw(X,-Z,yaw+angle,inside&&intro<0,v,steer,carState.slip,t,high,brakeLights(),snow,true,wheelView(carState,realistic),{spec:cabinSpec(),rpm:revs(carState),turn:wheelTurn(wheelView(carState,realistic)),calm:calmView.checked||!mode,x})
  else renderer.render(scene,camera)
  overlay(X,Z,yaw+angle)
@@ -1184,7 +1200,7 @@ function renderCircuit(){
   $('#clock').textContent='ROZWAŁKA'
   $('#pb').textContent='PLAC  ·  '+Math.round(Math.hypot(X-141,Z+23))+' m'
  }
- if(duo.active)duo.paint(cleanView)
+ if(duo.active)duo.paint(cleanView,airyFX())
  }
 }
 function updateChunks(){
@@ -1199,6 +1215,7 @@ function render(){
  carState.crash=crash.enabled()?condition(damageId()):null
  const p=lot||road(z,x)
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
+ drawFlame(t-flameAt,[p[0],0,p[2],p[3]+angle],inside&&intro<0)
  if(sudety?.active&&!newSudety())sudety.leave()
  if(trackMode)return renderCircuit()
  updateChunks()
@@ -1421,6 +1438,7 @@ function capturePose(){
   sim:realistic?'Pro':easy?'Łatwa':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
   roll:[...c.roll],wheelAngles:[...c.wheelAngles],reverse:c.reverse,high,stop:!!brakeLights(),sandMask:c.sandMask,
+  flame:t-flameAt<.2?t-flameAt:-1,gas:c.gas||0,spin:c.spin||0,lock:c.lock||0,circle:c.circle||0,drifting:!!c.drifting,
   smoke:fx[13]&&c.setup.smoke&&!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&v>3)})
  carState.hitRecord=null;carState.accRoad=carState.accDrive=0;carState.resetCar=false
 }
@@ -1441,6 +1459,7 @@ function drawTake(ctx,p,place,frames,i){
    obj.userData.update(other.motion,other.motion.brake,true)
   }
   crash.draw(area(),p.damageState,[p.X,0,p.Z,p.yaw],p.crash,true,true)
+  drawFlame(p.flame??-1,[p.X,0,p.Z,p.yaw],false)
   const skyType=p.skyType??weather()
   if(fallbackCar)fallbackCar.userData.lights(skyType==='night')
   if(winterFX){
@@ -1448,7 +1467,9 @@ function drawTake(ctx,p,place,frames,i){
    if(newSudety())drawSudety({X:p.X,z:-p.Z,x:p.X-center(-p.Z),yaw:p.yaw,inside:false,v:p.speed,slip:p.slip,t:p.time,high:p.high,brake:p.stop,motion:carState,weather:skyType,still:true})
    else{
    winterFX.look(skyType==='default'?(trackMode?'day':'snow'):skyType,unit,false)
-   winterFX.draw(p.X,-p.Z,p.yaw,false,p.speed,p.steering,p.slip,p.time,p.high,p.stop,snow,trackMode,carState)
+    winterFX.rivals=rivals(true)
+    if(trackMode)winterFX.prime(p.time,()=>frames.slice(max(0,i-150),i).filter((q,n)=>n%3===0&&q.segment===p.segment).map(q=>({t:q.time,x:q.X,z:q.Z,yaw:q.yaw,v:q.speed,car:{...q,crash:q.crash},brake:q.stop,others:q.otherFrame?[{x:q.otherFrame.X,z:q.otherFrame.Z,yaw:-q.otherFrame.rotation,v:q.otherFrame.motion.speed||0,car:q.otherFrame.motion}]:[]})))
+    winterFX.draw(p.X,-p.Z,p.yaw,false,p.speed,p.steering,p.slip,p.time,p.high,p.stop,snow,trackMode,carState)
    }
   }else renderer.render(scene,camera)
   ctx.fillStyle='#21395a';ctx.fillRect(0,0,w,h);ctx.drawImage(world,0,0,w,h)
@@ -1463,7 +1484,7 @@ function drawTake(ctx,p,place,frames,i){
  for(let n=i-4;n>=0&&n>i-85;n-=4){
   const q=frames[n],age=p.time-q.time
   if(q.segment!==p.segment)break
-  if(!q.smoke||p.closeUp||newSudety())continue
+  if(!q.smoke||p.closeUp||airyFX())continue
   for(const side of [-.8,.8]){
    v3.set(q.X+side*cos(q.yaw)-1.4*sin(q.yaw)+age*.7,.29+age*.64,q.Z+side*sin(q.yaw)+1.4*cos(q.yaw)).project(camera)
    if(v3.z<0||v3.z>=1||abs(v3.x)>2||abs(v3.y)>2)continue
@@ -1477,7 +1498,7 @@ function drawTake(ctx,p,place,frames,i){
  p.car=models[activeCar].name+'   /   '+($('#rankName').value.trim()||$('#pilot').selectedOptions[0]?.textContent.split(' ·')[0]||'KiPoL')
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pit.active)last=performance.now()})
-const crash=makeCrash(scene,renderer.cpu,(...args)=>gamepad.buzz(...args))
+const crash=makeCrash(scene,renderer.cpu,(...args)=>gamepad.buzz(...args),hot,richFX,airyFX)
 const rescue=tow(()=>{
  if(season.active){returnCareer();last=performance.now();return}
  if(duo.active){

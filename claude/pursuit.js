@@ -58,7 +58,9 @@ export function patrol(scene,road,draw,canvas){
   state.vx=sin(yaw)*speed;state.vz=-cos(yaw)*speed;car.position.set(X,0,Z);car.rotation.y=-yaw-Math.atan2(steer,max(speed,5))*.65
   motion.roll=motion.roll.map(a=>a+speed*dt/.326)
   motion.wheelAngles[0]=motion.wheelAngles[2]=clamp(turn*.45+steer*.08,-.45,.45)
-  car.userData.sample={...motion,wheelAngles:motion.wheelAngles.slice(),brake:target<speed-2}
+  // Shown only: how far the body points away from its path, for the tyre smoke.
+  const drift=Math.atan2(steer,max(speed,5))*.65
+  car.userData.sample={...motion,wheelAngles:motion.wheelAngles.slice(),brake:target<speed-2,speed,slip:drift,drifting:slide>0&&speed>4,lock:target<speed-9&&speed>7?1:0}
   car.userData.update(motion,target<speed-2,true)
   const dist=Math.hypot(X-p[0],Z-p[2])
   const red=state.red=(elapsed%.8)<.4,flash=elapsed%.2<.135
