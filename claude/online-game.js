@@ -1,6 +1,7 @@
 import {hurricane,stormTraffic,gust} from './hurricane.js?v=gust1'
 const traffic=stormTraffic()
 import {career} from './career.js?v=maniek1'
+import {dash,carSheet,resultTiles} from './src/ui/Dash.js'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {HotEffects} from './src/visual/HotEffects.js'
 import {makeCrash} from './crash.js'
@@ -1407,9 +1408,12 @@ function step(dt){
   judge.check(lapLength,z,[X,Z,yaw+angle,v,car.slip],activeCar,performance.now(),short)
  }else judge.breakRun()
 }
+const dial=dash()
+carSheet();resultTiles()
 function showTelemetry(){
  const car=carState
  meter()
+ dial(revs(car),inside)
  const el=$('#condition')
  el.textContent=car.setup?.wear?'LT '+Math.floor(car.rearTemp?.[0]??24)+'° · PT '+Math.floor(car.rearTemp?.[1]??24)+'° · '+Math.ceil(100-100*(car.wear||0))+'% / '+Math.floor(car.water??82)+'°C płyn':modified(car.setup)?'TRENING':''
  if(season.active)el.textContent='KARIERA'
