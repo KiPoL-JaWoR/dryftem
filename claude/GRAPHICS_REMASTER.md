@@ -1,6 +1,6 @@
 # #DRYFTEM – remaster graficzny
 
-Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6) i `claude/efekty` (etap 7), katalog `claude/`. Stan na 31.12.2026.
+Gałęzie `claude/remaster` (etapy 1–5), `claude/team-policja` (etap 6), `claude/efekty` (etap 7) i `claude/menu-hud` (etap 8), katalog `claude/`. Stan na 31.12.2026.
 Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista dalszych prac jest na końcu.
 
 ## 1. Audyt: co było wcześniej
@@ -25,6 +25,7 @@ Zrobiona jest **część pokazowa**. Cały remaster nie jest ukończony; lista d
 | 5. Dym, pył i mgła wodna | Chmury 3D oświetlone słońcem, reflektorami i lampami STOP, reagujące na poślizg, prędkość i wiatr |
 | 6. Team 01, Team 02 i radiowozy | Nadwozia E46 bez przedniego zderzaka: rama z giętych rur, intercooler z rurami, chłodnica, lampy z obręczami i wlotem powietrza, naklejki ułożone na blachach. Radiowóz w pościgu i radiowóz gracza: nowe nadwozie, belka LED, pas odblaskowy, anteny. Rozbite lampy i wyrwana rama trzymają się pogniecionego nadwozia |
 | 7. Efekty 3D | Iskry, płomienie z wydechu i ich blask na asfalcie; zderzak, lusterka, szkło, plastik i opony po uderzeniu; para z chłodnicy i kałuża płynu; dym, mgła wodna i śnieg spod kół patrolu i drugiego gracza; kamyki spod kół zasłaniane przez auto; dym 3D w powtórkach, także po przewinięciu. Rozbite lampy nie świecą |
+| 8. Menu i HUD | Jeden styl menu, HUD-u, okien i wyniku (`src/ui/ui.css`); auta w pasku na dole i karta wybranego auta; prędkościomierz z obrotami; szeroka skala poślizgu z polem 36–52°, najwyżej punktowanym przez jury; okno startu w dwóch kolumnach; osobne rozmiary dla 1440p, tabletu i telefonu |
 
 Tryb **KLASYCZNA** nadal pokazuje poprzednie otoczenie, kabinę 2D i stary dym. Nowe nadwozia są w obu trybach.
 
@@ -64,6 +65,13 @@ Efekty z etapu 7:
 | Płomienie | Iskry | Para |
 | --- | --- | --- |
 | ![Płomienie](docs/remaster/efekty-plomien.jpg) | ![Iskry](docs/remaster/efekty-iskry.jpg) | ![Para](docs/remaster/efekty-para.jpg) |
+
+Menu i HUD z etapu 8:
+
+| | Przed | Po |
+| --- | --- | --- |
+| Menu | ![Menu przed](docs/remaster/menu-przed.jpg) | ![Menu po](docs/remaster/menu-po.jpg) |
+| HUD | ![HUD przed](docs/remaster/hud-przed.jpg) | ![HUD po](docs/remaster/hud-po.jpg) |
 
 ## 4. Pomiary
 
@@ -134,6 +142,10 @@ Etap 7: płomienie w 9 autach; uderzenie na ASPALU i w Sudetach; para w dzień, 
 
 Etap 7, nie sprawdzono: dym drugiego gracza w prawdziwej jeździe online, iPad i iPhone, nagrywanie filmu, kariera, poślizg patrolu wywołany samą grą.
 
+Etap 8: menu i jazda w oknach 1920×1080, 2560×1440, 1280×720, 1024×768, 844×390, 390×844 i 360×640, samo menu w 768×1024, z automatycznym szukaniem nachodzących na siebie elementów; pauza, kabina, pościg do końca, wynik, opcje, kariera, okno online i tryb realistyczny. Bez błędów, 120 FPS w 1920×1080.
+
+Etap 8, nie sprawdzono: prawdziwy iPad i iPhone (układ dotykowy tylko w emulacji), pauza w prawdziwym pokoju online, zawody DUAL, CB radio, Safari i Firefox. Garaż 3D, powtórki, fabuła i telefon Ziomka mają dawny wygląd.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
@@ -142,7 +154,7 @@ Etap 7, nie sprawdzono: dym drugiego gracza w prawdziwej jeździe online, iPad i
 4. Rozgrzane tarcze, zużycie i uszkodzenie opon na podstawie istniejących danych.
 5. Kierunkowskazy, światła awaryjne i asymetryczny snop świateł na ASPALU.
 6. Kamery i powtórki: bezwładność, głębia ostrości, koło, dron.
-7. Menu, HUD, wybór auta i ekran wyników.
+7. Nowy styl także w garażu 3D, powtórkach i fabule.
 8. Postacie 3D i animacje w garażu.
 9. Płynne przejścia pory dnia i pogody.
 10. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
