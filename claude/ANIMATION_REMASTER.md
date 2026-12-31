@@ -86,7 +86,7 @@ Zdjęcia: `docs/animacje/aspal-porownanie.jpg` (po lewej przed, po prawej po), `
 - Minigry: otwierane skrytki, przechylające się okno z poziomicą i pianką, składana skrzynia, tarcza z klockiem i zegarem, ekran zdolności kredytowej, argumenty dla policjanta, wskaźnik nerwów Wójta. Każda ma wejście, reakcję na sukces i pomyłkę oraz obraz wygranej i przegranej.
 - Finał: auto z góry, dym i ślady gumy, odbijane pachołki, tłukące się okno, kibice, podgląd Wójta za kierownicą. Potem pieczęć, wspólny okrzyk, napisy i rozmowa telefoniczna.
 - Bez zmian: teksty, nagrania, kolejność, czasy, punkty, nagrody i klucz zapisu `dryftem_aspal_story_1`. W `drive.js` usunięto tylko rysowanie i listę punktów śladu.
-- `fabula/art.js` (stare rysunki) usunięto z `claude/`, bo nic już z niego nie korzysta. Oryginał zostaje w `beta/`.
+- `fabula/art.js` (stare rysunki) usunięto z `claude/`, bo nic już z niego nie korzysta. Oryginał zostaje w głównym katalogu `fabula/`.
 
 Pomiary (ten sam komputer, płótno 2160×1215, ekran 120 Hz): sceny 75–117 klatek na sekundę, minigry 114–120, menu 67, finał 118. W emulacji 375×812 minigra z hamulcami: 120.
 
