@@ -9,6 +9,11 @@ const tyres=new Map([
 const stock={rearTyre:'',turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
  frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
+// Szerszeń Mańka. Zero spring offset corresponds to 50% in the garage.
+export const starterId=4
+const maniekSetup={rearTyre:'',handPower:100,counter:100,steerDeg:70,diffLock:100,
+ frontBar:1.9,pressure:2.5,camber:7,rearCamber:0,spring:0,frontGrip:130,
+ turbo:true,v8:true,lsd:true,hydro:true,angle:true,light:true,height:-5,rhd:false}
 const parts=['rearTyre','frontBar','steerDeg','diffLock','camber','rearCamber','counter','turbo','lsd','hydro','angle','v8','light','frontGrip','spring','pressure','height']
 const cache=new Map()
 const ranges={frontGrip:[80,150],spring:[-2,2],pressure:[1.5,4.5],height:[-5,2],frontBar:[1.5,3.5],steerDeg:[35,70],diffLock:[0,100],camber:[0,10],rearCamber:[0,10],counter:[0,100],handPower:[10,100]}
@@ -26,7 +31,7 @@ export function settings(id){
  if(!cache.has(id)){
   let data
   try{data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))}catch{}
-  const s=decode(data)
+  const s=decode(data??(id===starterId?maniekSetup:null))
   cache.set(id,s)
  }
  return cache.get(id)
@@ -120,6 +125,7 @@ export function install(dialog,id,name,base,build,apply,preview){
  </section></div>
  <div data-page="4">
  <div class="ccSlots"><select aria-label="Zestaw dla tego auta" id="ccSlot"><option value="1">Zestaw 1</option><option value="2">Zestaw 2</option><option value="3">Zestaw 3</option></select><button type="button" id="ccLoad">Wczytaj</button><button type="button" id="ccSave">Zapisz</button></div>
+ ${id===starterId?'<button type="button" id="ccManiek" style="width:100%">Nastawy Mańka · V8 Turbo</button>':''}
  <small id="ccInfo" role="status"></small>
  <section>
  <label style="grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px">Opony tylne
@@ -194,6 +200,10 @@ export function install(dialog,id,name,base,build,apply,preview){
  function refresh(){
   try{load.disabled=!localStorage.getItem(slotKey())}catch{load.disabled=true}
   info.textContent=load.disabled?'Wolne miejsce · zapis obejmuje całe auto.':'Zajęte miejsce · Zapisz zastąpi ten zestaw.'
+ }
+ if(id===starterId)f.querySelector('#ccManiek').onclick=()=>{
+  Object.assign(s,maniekSetup);f.dataset.dirty='1';fill()
+  info.textContent='Nastawy Mańka wczytane. Zatwierdź przyciskiem Zamontuj.'
  }
  slot.onchange=refresh
  refresh()

@@ -1,4 +1,4 @@
-import {career} from './career.js?v=season1'
+import {career} from './career.js?v=maniek1'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
@@ -15,7 +15,7 @@ import {replay} from './replay.js?v=467a4a72ce'
 import {prepareBoost,activate,push,meter,boosted,showSkills} from './smash.js'
 import {showroom} from './showroom.js'
 import {createCabin,seatOffset} from './cabin.js'
-import {repaired,settings,install,spec,modified} from './customs.js'
+import {starterId,repaired,settings,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=master1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
@@ -651,7 +651,7 @@ function reflectUI(){
  if(graphics.inside!==inside)graphics.set('inside',inside)
 }
 const choose=renderer.cpu?garage(null):null
-let fallbackCar,activeCar=0
+let fallbackCar,activeCar=starterId
 function loadBody(id){
  if(choose)fallbackCar=choose(id,hdBox.checked)
  else winterFX.select(id,hdBox.checked)
@@ -685,6 +685,11 @@ window.addEventListener('aspalCar',e=>{
 })
 $('#duoOpen').addEventListener('click',()=>{if(activeCar>=9)selectCar(activeCar===9?1:0)},true)
 selectCar(activeCar,false);refreshPower()
+try{
+ if(activeCar===starterId&&!localStorage.beta_dryftemPilot){
+  const driver=$('#pilot');driver.value='maniek';driver.onchange()
+ }
+}catch{}
 $('#view').onclick=()=>{inside=!inside;reflectUI()}
 $('#optionsBtn').onclick=()=>{resume=mode===1;if(resume)state(2);panel.showModal()}
 panel.onclose=()=>{

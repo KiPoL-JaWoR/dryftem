@@ -3,7 +3,7 @@ import {condition,repair,summary} from './impact.js'
 const key='dryftem_beta_career_v1'
 const cash=x=>x.toLocaleString('pl-PL')+' zł'
 const cars=[
- [0,'E36 Compact',150,0,0],[3,'E36 Touring',192,1,1450],[6,'E36 Kameleon',250,2,2100],
+ [0,'E36 Compact',190,0,0],[3,'E36 Touring',192,1,1450],[6,'E36 Kameleon',250,2,2100],
  [1,'E46 Coupé',310,3,3000],[4,'Szerszeń Mańka',320,4,3500],[2,'E46 ZUZMAT',420,5,4400]
 ]
 // Rival scores are fixed targets. Each heat also checks the actual jury card.
@@ -145,8 +145,8 @@ export function career(launch){
  return {open,get active(){return !!heat},get key(){return damageKey(d.car)},
   get target(){const e=events[heat.index];return e[0]+' · '+goal(e)},
   setup(base){
-   const p=vehicle(d).parts
-   return {...base,rearTyre:p.includes('pro')?'pro':p.includes('fresh')?'fresh':'river',diffLock:p.includes('lsd')?80:40,steerDeg:p.includes('angle')?53:40,turbo:p.includes('turbo'),careerHP:carInfo(d)[2]*(1-vehicle(d).gear*.0025)}
+   const p=vehicle(d).parts,starter=d.car===0
+   return {...base,rearTyre:p.includes('pro')?'pro':p.includes('fresh')?'fresh':'river',diffLock:p.includes('lsd')?80:starter?70:40,steerDeg:p.includes('angle')?53:starter?48:40,turbo:p.includes('turbo'),careerHP:carInfo(d)[2]*(1-vehicle(d).gear*.0025)}
   },
   finish(score,marks,done){
    if(!heat||heat.settled)return ''
