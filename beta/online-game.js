@@ -353,7 +353,7 @@ function openSetup(){
 }
 let realistic=false
 try{realistic=localStorage.beta_dryftemPhysics==='pro'}catch{}
-const vectors=$('#vectors'),loads=$('#loads')
+const vectors=$('#vectors'),loads=$('#loads'),cabinG=$('#cabinG')
 function refreshPower(){
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
@@ -763,12 +763,29 @@ function resize(){
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
 window.onresize=()=>{if(!$("#cinema").open)resize()};resize()
-// Keep the centre of the power slide in view without moving the chassis.
-function frameSpin(worldYaw){
+// PRO also counts incidental spins for scoring. Frame only deliberate donuts,
+// using the Classic launch signal and entry/exit rates at the physics timestep.
+function followView(car,change,dt){
+ const tight=car.spinningInPlace&&!car.reverse
+ const prev=car.viewCircle||0
+ car.viewCircle=realistic
+  ?prev+((tight?1:0)-prev)*(1-exp(-dt*(tight?5:10)))
+  :car.circle
+ // PRO slip wraps at +/- pi, and is unreliable at a standstill.
+ // Preserve normal drift angles, fading out the look-ahead when sliding backwards.
+ if(realistic){
+  const slip=car.slip*clamp((PI-abs(car.slip))/(PI-1.62),0,1)*clamp(car.speed/2,0,1)
+  car.viewSlip=slip
+ }else car.viewSlip=car.slip
+ car.cam-=change
+ const cameraError=delta(car.heading-car.viewSlip*.75,car.cam)
+ car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.viewCircle)**3
+}
+function frameSpin(worldYaw,spin){
  const c=carState
- if(inside||c.circle<.001)return
+ if(inside||spin<.001)return
  const tangent=worldYaw-c.slip
- const radius=c.circle**2*clamp(v*c.yaw/(c.yaw*c.yaw+.35),-2,2)
+ const radius=spin**2*clamp(v*c.yaw/(c.yaw*c.yaw+.35),-2,2)
  camera.position.x+=radius*cos(tangent)
  camera.position.z+=radius*sin(tangent)
 }
@@ -898,8 +915,8 @@ function patrolRoad(s,u){
 }
 const road=(s,u)=>trackMode?lane(s,u):[center(s)+u,0,-s,Math.atan(slope(s))]
 const unit=patrol(scene,patrolRoad,drawFallbackCar,$('#mirror')),vfx=effects(scene,g,camera,renderer.cpu)
-for(const box of [vectors,loads,introBox,$('#sirenOn')]){
- try{box.checked=localStorage['beta_'+box.id]!=='off'}catch{}
+for(const box of [vectors,loads,cabinG,introBox,$('#sirenOn')]){
+ try{const saved=localStorage['beta_'+box.id];box.checked=box===cabinG?saved==='on':saved!=='off'}catch{}
  box.onchange=()=>{try{localStorage['beta_'+box.id]=box.checked?'on':'off'}catch{}}
 }
 function describe(){
@@ -1051,7 +1068,7 @@ function cabinLoads(){
   const rpm=revs(carState)
   camera.rotation.x+=sin(t*103)*.003*clamp((rpm-5100)/1800,0,1)
  }
- if(!inside||!realistic||!loads.checked||mode!==1||intro>=0)return
+ if(!inside||!realistic||!cabinG.checked||mode!==1||intro>=0)return
  camera.rotation.z+=clamp(carState.latG||0,-1.4,1.4)*.022
  camera.rotation.x+=clamp(carState.longG||0,-1.4,1.4)*.016
 }
@@ -1073,16 +1090,17 @@ function overlay(X,Z,a){
 }
 
 function renderCircuit(){
+ const spin=carState.viewCircle||0
  if(race.value==='tyres'&&!renderer.cpu)yard.paint()
  stage.animateFlags(t)
  const [X,,Z,yaw]=lot||lane(z,x),heading=yaw+carState.cam+gp.look*2.7
- let back=(W<H?6.6:5.7)+carState.circle*1.15
+ let back=(W<H?6.6:5.7)+spin*1.15
  camera.rotation.order='YXZ'
- camera.position.set(X-back*sin(heading),2.65+carState.circle*2.15,Z+back*cos(heading))
- frameSpin(yaw+angle)
- camera.rotation.set(-.19-.24*carState.circle,-heading,-vel*.002,'YXZ')
+ camera.position.set(X-back*sin(heading),2.65+spin*2.15,Z+back*cos(heading))
+ frameSpin(yaw+angle,spin)
+ camera.rotation.set(-.19-.24*spin,-heading,-vel*.002,'YXZ')
  if(inside){
- driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+carState.slip*.13,-vel*.003,'YXZ')
+ driverView(X,Z,yaw+angle);camera.rotation.set(-.058,-yaw-angle+(carState.viewSlip??carState.slip)*.13,-vel*.003,'YXZ')
  }else if(!mode&&W>H){
  camera.position.set(X+5.25,1.63,Z+2.55);camera.lookAt(X-.7,.98,Z+.68)
  }
@@ -1116,19 +1134,20 @@ function updateChunks(){
  for(let [j,m] of chunks)if(j<n-5||j>n+5){scene.remove(m);m.traverse(o=>o.geometry?.dispose());chunks.delete(j)}
 }
 function render(){
+ const spin=carState.viewCircle||0
  carState.crash=crash.enabled()?condition(damageId()):null
  const p=lot||road(z,x)
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(trackMode)return renderCircuit()
  updateChunks()
- let X=center(z)+x,dir=Math.atan(slope(z))+angle-carState.slip*.13
+ let X=center(z)+x,dir=Math.atan(slope(z))+angle-(carState.viewSlip??carState.slip)*.13
  driverView(X,-z,Math.atan(slope(z))+angle,.009*sin(z*2))
  camera.rotation.order='YXZ';camera.rotation.set(-.054,-dir,-vel*.004)
  if(!inside){
- let back=(W<H?6.6:5.7)+carState.circle*1.15,heading=Math.atan(slope(z))+carState.cam+gp.look*2.7
- camera.position.set(X-back*sin(heading),2.48+carState.circle*2.15+.012*sin(z*2),-z+back*cos(heading))
- frameSpin(Math.atan(slope(z))+angle)
- camera.rotation.set(-.178-.24*carState.circle,-heading,-vel*.002,'YXZ')
+ let back=(W<H?6.6:5.7)+spin*1.15,heading=Math.atan(slope(z))+carState.cam+gp.look*2.7
+ camera.position.set(X-back*sin(heading),2.48+spin*2.15+.012*sin(z*2),-z+back*cos(heading))
+ frameSpin(Math.atan(slope(z))+angle,spin)
+ camera.rotation.set(-.178-.24*spin,-heading,-vel*.002,'YXZ')
  if(!mode&&W>H){
  camera.position.set(X-4.1,1.42,-z+4.05);camera.lookAt(X-1.42,1.02,-z-1.21)
  }
@@ -1247,10 +1266,7 @@ function step(dt){
  }
  const change=delta(lot?0:roadAngle(z),road)
  car.heading-=change
- // Hold the view during a donut, then smoothly follow the car again.
- car.cam-=change
- const cameraError=delta(car.heading-car.slip*.75,car.cam)
- car.cam+=clamp(cameraError,-.36,.36)*(1-exp(-dt*9))*(1-car.circle)**3
+ followView(car,change,dt)
  if(trackMode){
   sampleGround(car,dt)
   car.speed*=exp(-dt*.105*car.sand)
