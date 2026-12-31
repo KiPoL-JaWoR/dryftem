@@ -177,7 +177,7 @@ export class SudetyProps {
 
   // Mountain cottage: rendered stone ground floor, log upper floor, steep roof.
   cottage(kit, center, { s, side, h }, lights, lamp) {
-    const u = side * 31, y = ground(s, u) - 0.35, x = center(s) + u, a = side > 0 ? -PI / 2 : PI / 2
+    const u = side * 24, y = ground(s, u) - 0.35, x = center(s) + u, a = side > 0 ? -PI / 2 : PI / 2
     kit.at(x, y, -s, a + (h - 0.6) * 0.5)
     const stone = [0.26, 0.245, 0.23], log = [0.115, 0.07, 0.042], trim = [0.5, 0.47, 0.42], W = 9.4, D = 7, E = 2.7
     kit.box(0, -2.5, 0, W, E + 2.5, D, stone)

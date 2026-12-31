@@ -153,8 +153,8 @@ export class SudetyWorld {
       land.renderOrder = 1
       const props = this.props.build(n, center, posts, trees)
       group.add(land, props.group)
-      const homes = [n - 1, n, n + 1].map(house).filter(Boolean)
-      const keep = (s, u) => homes.some((h) => Math.abs(h.s - s) < 11 && u * h.side > 4 && u * h.side < 39)
+      const homes = [n - 1, n, n + 1, n + 2].map(house).filter(Boolean)
+      const keep = (s, u) => homes.some((h) => { const d = h.s - s, e = u * h.side; return d > -11 && d < 52 && e > 4 && e < 40 - Math.max(0, d - 11) * 0.5 })
       this.cells.set(n, { n, group, caster: props.caster, lights: props.lights, ...this.forest.plant(n, trees, center, keep) })
       this.group.add(group)
       changed = true
@@ -233,10 +233,10 @@ export class SudetyWorld {
 
     if (light.size > 0) {
       const casters = [...this.forest.casters, ...[...this.cells.values()].map((c) => c.caster)]
-      const sun = U.uKeyC.value.x > 0.1 ? this.vehicles.casters(car) : []
+      const bodies = [car, ...others].flatMap((o) => this.vehicles.casters(o))
       const seen = car.visible
       car.visible = true
-      light.shadows(scene, [...casters, ...sun], new T.Vector3(X + Math.sin(yaw) * 14, 0, -z - Math.cos(yaw) * 14))
+      light.shadows(scene, [...casters, ...bodies], new T.Vector3(X + Math.sin(yaw) * 14, 0, -z - Math.cos(yaw) * 14))
       car.visible = seen
     }
     post.U.uSpeed.value = v / 43
