@@ -107,7 +107,7 @@ export function effects(scene,g,camera,cpu){
   grad.addColorStop(0,color);grad.addColorStop(.33,color+'89');grad.addColorStop(1,color+'00')
   g.fillStyle=grad;g.fillRect(-R,-R,2*R,2*R);g.restore()
  }
- function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true){
+ function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true,own=false){
   const [X,,Z,a]=pose,W=g.canvas.width,H=g.canvas.height
   camera.updateMatrixWorld()
   const at=(u,y,v)=>project(X+cos(a)*u-sin(a)*v,y,Z+sin(a)*u+cos(a)*v)
@@ -125,7 +125,7 @@ export function effects(scene,g,camera,cpu){
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
     if(view>1.8){
-     if(weather==='night'||c.brake>.1)glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
+     if(!own&&(weather==='night'||c.brake>.1))glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
      if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
       const reach=burn*(c.setup?.turbo?5:3.4),h=.18+(c.setup?.height||0)/100
@@ -136,7 +136,7 @@ export function effects(scene,g,camera,cpu){
       glow(at(side*.53,h,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,h,rear+.27),.21,'#fff6b0',.98)
      }
     }
-    if(weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
+    if(!own&&weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
      glow(at(side*.55,.66,-2.14),.85,'#d7eaff',.86)
      glow(at(side*.55,.66,-2.14),1.25,'#cfefff',.45,.048)
     }
@@ -158,7 +158,7 @@ export function effects(scene,g,camera,cpu){
     }
    }
    g.globalAlpha=1
-   for(const p of particles){
+   for(const p of own?[]:particles){
     const screen=project(p.x,p.y,p.z)
     if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/2.8));continue}
     if(!screen)continue
@@ -181,6 +181,8 @@ export function effects(scene,g,camera,cpu){
    }
    g.globalAlpha=1
   }
+  // SUDETY 2.0 draws the lamps, snow and smoke in 3D.
+  if(own)return
   if(police){
    const color=police.red?'#ff1624':'#168aff',p=police.car.position
    glow(project(p.x,1.56,p.z),1.45,color,.76)
@@ -199,5 +201,5 @@ export function effects(scene,g,camera,cpu){
    g.stroke()
   }
  }
- return {reset,update,paint}
+ return {reset,update,paint,strips}
 }

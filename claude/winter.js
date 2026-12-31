@@ -307,6 +307,8 @@ export function winter(scene, camera, renderer, settings, hd) {
   }
   let storm=false, warm=null
   return {
+    get car() { return car },
+    extras: [spray, rain],
     material,
     lighting,
     env,
