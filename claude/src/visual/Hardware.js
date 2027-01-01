@@ -25,10 +25,12 @@ export function gpuName(raw) {
   if (angle) s = angle[1].split(', ')[1] || angle[1]
   return s.replace(/^ANGLE Metal Renderer: /, '').replace(/ ?\(0x[0-9a-f]+\)/gi, '').replace(/ (Direct3D|vs_|OpenGL|\/PCIe|Vulkan).*$/i, '').replace(/ ?\((R|TM)\)/gi, '').replace(/, or similar$/, '').trim()
 }
-export function guessProfile({ raw, webgl, touch }) {
+export function guessProfile({ raw, webgl, touch, cores = 0 }) {
   if (!webgl || /swiftshader|llvmpipe|basic render|software/i.test(raw)) return 'LOW'
   let p = touch ? 'LOW' : 'MEDIUM'
   if (/apple gpu|adreno.{0,6}[78]\d\d|mali-g[67]\d|immortalis|xclipse/i.test(raw)) p = touch ? 'MEDIUM' : 'HIGH'
+  // Safari hides the model. Among its touch devices eight cores mean an iPad with an M chip.
+  if (touch && /apple gpu/i.test(raw) && cores >= 8) p = 'HIGH'
   if (/intel.*(hd|uhd) graphics/i.test(raw)) p = 'LOW'
   if (/iris|radeon.*(vega|graphics)/i.test(raw)) p = 'MEDIUM'
   if (/gtx (10[6-8]|16)\d|rtx|arc.{0,6}[ab]\d|radeon.*rx|apple m\d/i.test(raw)) p = 'HIGH'
@@ -38,20 +40,52 @@ export function guessProfile({ raw, webgl, touch }) {
 // Phones stop at HIGH: more would only heat them up and drain the battery.
 export const ceiling = (h = hardware()) => (h.touch ? 'HIGH' : 'EXTREME')
 const place = () => hardware().raw + '|' + Math.round((screen.width * screen.height * (devicePixelRatio || 1) ** 2) / 1e5)
-export function measured() {
+// Results of the first version came out too low on tablets, hence the number.
+const METHOD = 2
+function result() {
   try {
     const d = JSON.parse(localStorage.getItem(RESULT))
-    return d?.place === place() && AUTO_ORDER.includes(d.profile) ? d.profile : null
+    return d?.method === METHOD && d.place === place() && AUTO_ORDER.includes(d.profile) ? d : null
   } catch { return null }
 }
-export function remember(profile) {
-  try { localStorage.setItem(RESULT, JSON.stringify({ place: place(), profile })) } catch {}
+export const measured = () => result()?.profile || null
+// limit: the best profile that did not turn out too slow on the road.
+export function remember(profile, limit = result()?.limit) {
+  try { localStorage.setItem(RESULT, JSON.stringify({ method: METHOD, place: place(), profile, limit })) } catch {}
+}
+export const limit = () => result()?.limit || ceiling()
+
+// Milliseconds per frame at the current settings. draw() queues a frame,
+// flush() waits for the card. New settings make the first frames slow (buffers,
+// shaders, a sleeping card), so those only count as warming up.
+export async function frameCost(draw, flush, rest, now = () => performance.now()) {
+  const time = (n) => { const from = now(); for (let i = 0; i < n; i++) draw(); flush(); return (now() - from) / n }
+  const end = now() + 500
+  let best = time(1)
+  for (let i = 1; i < 16 && (i < 4 || now() < end); i++) {
+    await rest()
+    const ms = time(1)
+    if (i >= 5 && ms > best * 0.9) break
+    best = Math.min(best, ms)
+    if (i >= 2 && best > 60) return best
+  }
+  // Like in a race: the next frame is prepared while the card draws.
+  for (let i = 0; i < 3; i++) { await rest(); best = Math.min(best, time(4)) }
+  return best
+}
+// What a drive says about AUTO. good: seconds at full speed and full size,
+// bad: seconds too slow even at the smallest size.
+export function afterDrive(profile, top, good, bad) {
+  const i = AUTO_ORDER.indexOf(profile), last = AUTO_ORDER.indexOf(top)
+  if (bad >= 6 && i > 0) return { profile: AUTO_ORDER[i - 1], limit: AUTO_ORDER[i - 1] }
+  if (good >= 20 && bad === 0 && i < last) return { profile: AUTO_ORDER[i + 1] }
+  return null
 }
 export const autoProfile = () => measured() || guessProfile(hardware())
 
 // Walks the profiles until a frame fits. cost(profile) gives milliseconds.
 // A race costs more than the menu, so the limits leave room below 16.7 ms.
-export async function findProfile(cost, start, top, { slow = 12, quick = 5.5, budget = 3500, now = () => performance.now() } = {}) {
+export async function findProfile(cost, start, top, { slow = 12, quick = 8, budget = 6000, now = () => performance.now() } = {}) {
   const end = now() + budget, last = AUTO_ORDER.indexOf(top)
   let i = Math.min(AUTO_ORDER.indexOf(start), last), way = 0
   for (;;) {
