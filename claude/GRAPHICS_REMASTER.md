@@ -243,6 +243,10 @@ Etap 15, wybór grafiki przy starcie (`src/ui/GraphicsPick.js`, `src/visual/Hard
 
 Etap 15, nie sprawdzono: pomiar na prawdziwej karcie graficznej i telefonie (test działał tylko z renderowaniem programowym, więc zawsze wybierał LOW), Safari i Firefox, logowanie na konto.
 
+Etap 16, skalowanie obrazu (`src/visual/Upscaler.js`): scena 3D w mniejszej rozdzielczości, wygładzenie schodków, powiększenie wzdłuż krawędzi (EASU) i wyostrzenie (RCAS). HUD zostaje w pełnej rozdzielczości. W opcjach rozdzielczość 3D 50–100%, przełącznik i siła wyostrzania. Gdy przy najniższej rozdzielczości dalej jest poniżej 48 FPS, wraca zwykłe rozciąganie. Sprawdzono w Chromium z renderowaniem programowym: ASPAL, Sudety z kabiną, powtórka i powrót z niej, 390×844; testy w `tests/upscaler.mjs`.
+
+Etap 16, nie sprawdzono: zysk FPS i koszt filtrów na prawdziwej karcie i telefonie, Safari i Firefox.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

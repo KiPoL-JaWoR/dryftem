@@ -216,8 +216,10 @@ export class PostFXPipeline {
       U.frame.value = this.lens.render(frame.texture, frame.depthTexture, camera, frame.width, frame.height, fx[10])
       U.speed.value = 0
     } else if (this.lens) { this.lens.dispose(); this.lens = null }
-    renderer.setRenderTarget(null)
+    // With upscaling the picture goes to a smaller buffer first.
+    renderer.setRenderTarget(renderer.output?.target ?? null)
     renderer.render(post, screen)
+    renderer.output?.present(true)
     U.frame.value = frame.texture
     U.speed.value = speed
   }

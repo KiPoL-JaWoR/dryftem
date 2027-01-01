@@ -74,6 +74,7 @@ const profiles = {
   ULTRA: preset('ULTRA', 1, 2048, 6, 0.5, 0.8, 3, 3, 8),
   EXTREME: preset('EXTREME', 1, 4096, 6, 0.5, 0.9, 4, 4, 16),
 }
+export const renderScales = [1, 0.77, 0.67, 0.59, 0.5]
 export const DefaultSettings = profiles.HIGH
 export class VisualSettings {
   constructor(coarse = false) {
@@ -91,6 +92,11 @@ export class VisualSettings {
     // Saves from before the chooser never asked, so they get the new default.
     this.pick = data.pick || (data.profile || legacy.profile != null ? 'manual' : 'auto')
     this.auto = data.pick ? !!data.auto : true
+    // Edge-aware enlarging with sharpening, and the share of the screen's
+    // resolution drawn in 3D (0: as the profile says).
+    this.upscale = data.upscale ?? true
+    this.sharp = data.sharp >= 0 && data.sharp <= 1 ? +data.sharp : 0.7
+    this.render = renderScales.includes(data.render) ? data.render : 0
     this.inside = !!(data.inside ?? legacy.inside)
     const old = ['LOW', 'HIGH', 'ULTRA'][legacy.profile] || (legacy.ultra ? 'ULTRA' : null)
     this.setProfile(
@@ -122,11 +128,17 @@ export class VisualSettings {
   getProfileConfig() {
     return profiles[this.state.profile]
   }
+  // Share of the screen's resolution before the automatic scaling.
+  get scale() {
+    return this.render || this.state.resolutionScale
+  }
   get(key) {
     return this.state[key]
   }
   set(key, value) {
-    if (key === 'auto' || key === 'next') this[key] = !!value
+    if (key === 'auto' || key === 'next' || key === 'upscale') this[key] = !!value
+    else if (key === 'sharp') this.sharp = Math.min(1, Math.max(0, +value || 0))
+    else if (key === 'render') this.render = renderScales.includes(+value) ? +value : 0
     else if (key === 'inside') this.inside = !!value
     else if (flags.includes(key)) this.state[key] = !!value
     else return
@@ -146,7 +158,7 @@ export class VisualSettings {
     s.bloomIntensity = s.bloom ? p.bloomIntensity || 0.45 : 0
     if (save)
       try {
-        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 3, pick: this.pick, next:this.next, auto:this.auto, inside: this.inside }))
+        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 3, pick: this.pick, next:this.next, auto:this.auto, upscale: this.upscale, sharp: this.sharp, render: this.render, inside: this.inside }))
       } catch {}
   }
 }

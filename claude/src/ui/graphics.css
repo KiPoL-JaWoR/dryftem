@@ -18,3 +18,9 @@
 #gfxPick button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:3px;background:var(--amber);color:#14100a;font:700 17px var(--face)}
 @media(max-width:480px){#gfxPick label{padding:8px 9px;gap:9px}#gfxPick .facts{margin-bottom:12px}}
 @media(max-height:480px){#gfxPick{width:min(860px,96vw);padding:12px 16px}#gfxPick .list{grid-template-columns:repeat(3,1fr)}#gfxPick h2{font-size:22px}#gfxPick .facts{margin:0 0 6px}#gfxPick .list{gap:6px;margin-bottom:4px}#gfxPick .list label{min-height:40px;padding:4px 10px}#gfxPick .list label:not(.auto) small{display:none}#gfxPick .lines{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#gfxPick label.line{padding:4px 0}#gfxPick button{min-height:44px;margin-top:4px}}
+/* Picture scaling in the options. */
+#settings #ngPanel #sharp{flex:none;width:130px;min-height:32px;margin:0;accent-color:var(--amber)}
+#settings #ngPanel #sharp:disabled{opacity:.4}
+#settings #ngPanel #sharpValue{margin-left:auto;color:var(--soft)}
+#settings #ngPanel #renderScale{min-height:40px;max-width:58%}
+#settings #ngPanel #compare{color:var(--text)}
