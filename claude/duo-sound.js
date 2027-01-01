@@ -1,4 +1,5 @@
 import {loading} from './src/ui/Loading.js'
+import {Voice} from './src/cartoon/Motion.js'
 import {EngineVoice,TurboVoice,soundKey,isTurbo,prepare} from './src/audio/EngineSound.js'
 import {BreakdownSound} from './src/audio/BreakdownSound.js'
 import {SEIZE} from './src/physics/Breakdown.js'
@@ -514,6 +515,10 @@ export function tryEngine(id,setup){
  })
 }
 
+// The recordings of the drawn scenes are also listened to, for the lips.
+let lips
+export const sceneLips=()=>lips||null
+function listen(src){try{lips??=new Voice(ac);lips.hear(src)}catch{}}
 let cupBuffer,cupSource,cupSequence=0
 export async function cupVoice(action,offset){
  if(action==='judge'){podiumActive=false;judgeCall(offset,true);return}
@@ -530,7 +535,7 @@ export async function cupVoice(action,offset){
   const buffer=await cupBuffer
   if(action!=='play'||seq!==cupSequence||!voice)return
   cupSource=ac.createBufferSource()
-  cupSource.buffer=buffer;cupSource.connect(ac.destination)
+  cupSource.buffer=buffer;cupSource.connect(ac.destination);listen(cupSource)
   cupSource.start(0,offset,4.96)
  }catch{cupBuffer=null}
 }
@@ -544,7 +549,7 @@ export async function serviceSound(offset=-1){
   startFX()
   if(!ac)return
   const buffer=await ac.decodeAudioData((await serviceBuffer).slice(0))
-  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);src.start(0,offset,4.98)
+  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);if(offset>=10)listen(src);src.start(0,offset,4.98)
  }catch{}
 }
 
@@ -558,7 +563,7 @@ export async function towVoice(index){
   towClip??=fetch('../beta/tow.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b))
   const buffer=await towClip
   if(index<0||!document.getElementById('tow').open)return
-  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);src.start(0,index*5,4.99)
+  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);listen(src);src.start(0,index*5,4.99)
  }catch{towClip=null}
 }
 let noise
