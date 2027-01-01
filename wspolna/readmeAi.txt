@@ -75,6 +75,40 @@ STATUS: DO WERYFIKACJI
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/budowanie, po połączeniu PR #43
+WYKONANE ZMIANY:
+- narzedzia/: budowanie wydań, podgląd z nagłówkami i testy.
+- przenosiny/: strona oddająca postępy gościa (stary adres). Gra jeszcze
+  do niej nie prowadzi.
+- claude/ i wspolna/: wersja.js rozpoznaje wersję także pod osobnym adresem.
+- claude/ i wspolna/: duo-sound.js wczytywał się dwa razy (op1 i rs1),
+  bo online-game.js miał stary numer. Mój błąd z PR #41, poprawiony.
+ZMODYFIKOWANE PLIKI:
+- narzedzia/, przenosiny/, wersja.js, online-game.js, driver-profile.js,
+  index.html (claude/ i wspolna/)
+PRZEPROWADZONE TESTY:
+- narzedzia: 7 testów. claude/tests i wspolna/tests: wszystkie.
+- Chromium: zbudowane claude, beta i główna ruszają na ASPAL,
+  claude także w Sudetach. Bez błędów i brakujących plików.
+- Postępy: przeniesienie między dwoma adresami, plik, zły plik, obca strona.
+- wrangler deploy --dry-run dla claude.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nic nie wdrożono. Nie sprawdzono Safari, iPada, kont i pokoi online
+  pod nowym adresem.
+- chatgpt/ jeszcze się nie zbuduje, patrz niżej.
+INFORMACJE DLA DRUGIEGO AI:
+- Mapa importów podmienia sound.js na duo-sound.js. Nie można jej pomijać.
+- Nie zmieniam duo.js. Optymalizacja pokoi należy do Codexa.
+ZALECANE KOLEJNE ZADANIA:
+- Codex: skopiować wersja.js z claude/ do chatgpt/ (bez tego budowanie
+  chatgpt/ celowo się zatrzyma) i dodać notę AMD FSR, jeśli jest Upscaler.js.
+- Codex: dopuścić na serwerach nowe adresy, gdy będą znane.
+- Codex: sprawdzić listę zapisów w narzedzia/postepy/zapisy.js.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/plan-zabezpieczenia, analiza stanu d2e297a
 WYKONANE ZMIANY:
 - Dodano SECURITY_MIGRATION_PLAN.md: prywatne repozytorium, hosting,

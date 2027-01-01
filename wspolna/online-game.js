@@ -41,7 +41,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {soundCar,report,wakeVoice,tyreOff,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=op1"
+import {soundCar,report,wakeVoice,tyreOff,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=rs1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {CHAINS,ENOUGH,climate,fitting,hardRoad,isDark,isDry,isSnowy,isSunny,roadGrip,roadNote,skiesOf,struggle} from './src/physics/Conditions.js'

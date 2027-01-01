@@ -1,8 +1,9 @@
 // Izolacja wersji roboczych. Ten sam plik działa w claude/, chatgpt/ i wspolna/.
 // W beta/ i w wersji głównej nic nie robi, więc można kopiować cały kod bez zmian.
+// Pod osobnym adresem nie ma katalogu, więc nazwę wpisuje budowanie: <script data-wersja="claude">.
 ;(()=>{
  const names={claude:'CLAUDE',chatgpt:'CHATGPT',wspolna:'WSPÓLNA'}
- const id=location.pathname.split('/').slice(-2)[0]
+ const id=document.currentScript?.dataset.wersja||location.pathname.split('/').slice(-2)[0]
  const name=names[id]
  if(!name)return
 
