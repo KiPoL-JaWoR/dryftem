@@ -235,6 +235,10 @@ Etap 13, ekran ładowania (`src/ui/Loading.js`, grafiki w `loading/`): pojawia s
 
 Etap 13, nie sprawdzono: prawdziwy telefon i karta graficzna, logowanie na konto, Safari i Firefox. Poza ekranem ładowania zostają szejdery Kameleona i Team 01 oraz moduły Sudetów i kabiny 3D.
 
+Etap 14, dźwięk silników i wydechy (`src/audio/`, `src/vehicles/Exhausts.js`): brzmienie liczone z kolejności zapłonu osobno dla każdego auta (R6, R4, swap V8, turbo), pięć wydechów w zakładce Tuning, próba silnika w garażu. Wydech zmienia dźwięk i wygląd, nie moc ani klasę rankingu. Sprawdzono: testy w `tests/engine-sound.mjs`, garaż i jazdę w Chromium.
+
+Etap 14, nie sprawdzono: brzmienie na słuch, prawdziwy telefon, Safari, jazda online. Pokój online nie przesyła rodzaju wydechu, więc partner zawsze brzmi jak z wydechem sportowym.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

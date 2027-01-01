@@ -40,7 +40,7 @@ export function exhaustState(c,throttle,dt){
 // The same shape gates the firing pulses and pulls the pitch down during cuts.
 export function makeCut(ctx,osc,output){
  const gate=ctx.createGain(),depth=ctx.createGain(),pitch=ctx.createGain()
- gate.connect(output);depth.connect(gate.gain);depth.connect(pitch);pitch.connect(osc.detune)
+ gate.connect(output);depth.connect(gate.gain);depth.connect(pitch);pitch.connect(osc)
  depth.gain.value=0;pitch.gain.value=94
  const n=Math.round(ctx.sampleRate*.126),b=ctx.createBuffer(1,n,ctx.sampleRate)
  const data=b.getChannelData(0)
