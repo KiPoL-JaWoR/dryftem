@@ -409,6 +409,10 @@ export function winter(scene, camera, renderer, settings, hd) {
       postFx.setSize(w, h)
       sampling()
     },
+    compile() {
+      warm = !!scene.environment
+      postFx.compile(scene, camera)
+    },
     draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion, view = null) {
       car.position.set(X, 0, -z)
       car.rotation.y = -yaw
@@ -456,10 +460,7 @@ export function winter(scene, camera, renderer, settings, hd) {
       }
 
       // Reflections on or off is the only setting that changes the car programs.
-      if (warm !== !!scene.environment) {
-        warm = !!scene.environment
-        postFx.compile(scene, camera)
-      }
+      if (warm !== !!scene.environment) this.compile()
       postFx.smoke = smoke
       postFx.smoking = track && settings.next
       if (postFx.smoking) smoke.update(primed = { t, x: X, z: -z, yaw, v, car: motion, amount: fx[13] && motion.setup?.smoke !== false ? settings.state.particles : 0, wet: U.wet.value, storm, sun: lighting.sunLight, night: sky === 'night', brake, lamps: U.lightOn.value, inside, others: this.rivals })
