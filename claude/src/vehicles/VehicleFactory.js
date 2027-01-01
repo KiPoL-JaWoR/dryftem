@@ -524,10 +524,11 @@ export class VehicleFactory {
         const warped=motion.crash?.bent&(1<<i),puncture=motion.crash?.flat&(1<<i)
         const skin=tyreState&&tyres[i],empty=skin&&tyreState.flat>>i&1
         wheel.scale.y=puncture&&!empty?.77:1
-        wheel.position.y=(puncture||empty?.26:.326)+.034*(motion.jounce?.[i]||0)
+        const ground=(puncture||empty)&&(tyreState?.rims?.[i]??motion.fail?.rims?.[i])||0
+        wheel.position.y=(puncture||empty?.26-.1*ground:.326)+.034*(motion.jounce?.[i]||0)
         if(tyres[i]){
           const a=motion.roll[i]
-          tyres[i].uDown.value.set(-Math.cos(a),-Math.sin(a),empty?1:0)
+          tyres[i].uDown.value.set(-Math.cos(a),-Math.sin(a),empty?1+ground:0)
           tyres[i].uWorn.value.set(skin&&tyreState.wear?.[i]||0,skin&&tyreState.hot?.[i]||0)
         }
         const tilt=(i<2?-1:1)*(motion.setup?.[i%2?'rearCamber':'camber']||0)*Math.PI/180

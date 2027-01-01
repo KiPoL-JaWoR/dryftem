@@ -259,6 +259,10 @@ Etap 18, nie sprawdzono: FPS na iPadzie po zmianie, dym w powtórce, w deszczu i
 
 Etap 19, AUTO bez zjazdu na LOW: po jeździe poziom spada najwyżej o jeden względem pomiaru, dopiero po 10 s wolnej jazdy, a płynna jazda go przywraca. Stare wyniki są mierzone od nowa. Nie sprawdzono na iPadzie.
 
+Etap 20, awarie z wyborem (`src/physics/Breakdown.js`, `src/audio/BreakdownSound.js`, `src/ui/Trouble.js`): pytanie o naprawę przed jazdą uszkodzonym autem, a po przebiciu opony lub zagotowaniu wody wybór między garażem Ziomka a dalszą jazdą. Silnik zaciera się minutę i staje. Przebite koło ściąga auto na swoją stronę, felga iskrzy i się ściera, a po starciu dwóch felg auto mieli w miejscu. Działa w EASY, CLASSIC i PRO, testy w `tests/breakdown.mjs`. Przyciskiem „Wezwij Ziomka” można naprawić auto w każdej chwili awarii.
+
+Etap 20, nie sprawdzono: brzmienie na słuch, iPad, jazda online i kariera.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

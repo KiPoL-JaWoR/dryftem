@@ -41,6 +41,36 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/awarie, na podstawie gh-pages 2acd237
+WYKONANE ZMIANY:
+- Przed jazdą uszkodzonym autem gra pyta o naprawę.
+- Przebita opona i zagotowana woda: wybór między garażem Ziomka a jazdą
+  dalej. Silnik zaciera się 60 s i staje, felgi iskrzą i się ścierają.
+  Po starciu dwóch felg auto mieli w miejscu.
+- Każde przebite koło działa osobno we wszystkich trzech trybach jazdy.
+ZMODYFIKOWANE PLIKI:
+- nowe w claude/: src/physics/Breakdown.js, src/audio/BreakdownSound.js,
+  src/ui/Trouble.js, src/ui/trouble.css, tests/breakdown.mjs
+- claude/: online-game.js, arc-drive.js, arc-pro.js, crash.js, crashArt.js,
+  customs.js, exhaust.js, impact.js, service.js, duo-sound.js, cabin.js,
+  index.html, driver-profile.js, GRAPHICS_REMASTER.md, src/aspal/TyreSmoke.js,
+  src/sudety/SudetyParticles.js, src/vehicles/VehicleFactory.js,
+  src/vehicles/Wheels.js, src/visual/HotEffects.js
+PRZEPROWADZONE TESTY:
+- Wszystkie 8 testów z claude/tests przechodzi.
+- Sprawne auto: 324 000 kroków fizyki, 0 różnic względem 2acd237.
+- Chromium z renderowaniem programowym, ze skróconym czasem awarii.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Niesprawdzone: dźwięki na słuch, iPad, jazda online, kariera.
+- W pokoju online i w karierze nie ma pytania przed startem.
+INFORMACJE DLA DRUGIEGO AI:
+- Stan awarii jest w carState.fail. exhaust.js ma teraz ?v=brk1 we
+  wszystkich importach i musi być wszędzie taki sam.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/auto-bez-zjazdu (gh-pages b6caf08 + PR #30)
 WYKONANE ZMIANY:
 - Połączone: lżejszy dym z PR #31 i poprawki z PR #30.

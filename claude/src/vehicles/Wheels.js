@@ -46,7 +46,7 @@ vTy=position;
 if(uDown.z>0.){
  // An empty tyre lies on the road and spills over the rim, the rim stays round.
  float h=dot(position.yz,uDown.xy),r=length(position.yz);
- transformed.yz-=uDown.xy*max(0.,h-.26);
+ transformed.yz-=uDown.xy*max(0.,h-(.36-.1*uDown.z));
  transformed.x*=1.+.42*smoothstep(.12,.27,h)*smoothstep(.22,.27,r)*(1.-.45*smoothstep(.3,.327,r));
 }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
