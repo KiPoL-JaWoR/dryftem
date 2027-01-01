@@ -40,6 +40,38 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: Claude
+WERSJA / COMMIT: PR #29 (01470ba) oraz gałąź claude/dym-wydajnosc
+WYKONANE ZMIANY:
+- AUTO: rozgrzewka przed pomiarem, pomiar serii klatek i korekta poziomu
+  po przejeździe, w menu. Wcześniej na iPadzie Pro M1 wybierało LOW.
+- Dym opon na ASPALU liczony w połowie rozdzielczości, wzór z tekstury.
+- Automatyczna rozdzielczość reaguje szybciej poniżej 38 FPS.
+ZMODYFIKOWANE PLIKI:
+- claude/src/visual/Hardware.js, claude/src/visual/PostFXPipeline.js,
+  claude/src/aspal/TyreSmoke.js, claude/online-game.js, claude/winter.js,
+  claude/driver-profile.js, claude/index.html, claude/GRAPHICS_REMASTER.md,
+  claude/tests/graphics-auto.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests/*.mjs: przechodzą (Node).
+- iPad Pro M1, test właściciela przed zmianą dymu: AUTO wybrało HIGH,
+  średnio 54 FPS, w bączkach w gęstym dymie chwilowo 28 FPS.
+- Scena testowa z 380 kłębami, renderowanie programowe: koszt dymu
+  2738 -> 690 ms. Bączki na ASPALU obejrzane w Chromium.
+ZNANE BŁĘDY I OGRANICZENIA:
+- FPS na iPadzie po zmianie dymu, dym w powtórce, deszczu i w nocy:
+  niesprawdzone.
+- Obie uwagi z audytu PR #24 są słuszne i jeszcze niepoprawione: podwójne
+  wygładzanie w Sudetach przy 100% i 0% oraz zapis poziomu AUTO, którego
+  nie zmierzono po przekroczeniu budżetu (budżet wynosi teraz 6000 ms).
+INFORMACJE DLA DRUGIEGO AI:
+- Zmian z PR #24, #29 i dymu nie ma we wspolna/ ani w chatgpt/.
+ZALECANE KOLEJNE ZADANIA:
+- Claude: poprawić obie uwagi z audytu w claude/.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: ChatGPT Codex
 WERSJA / COMMIT: chatgpt/ po synchronizacji #27 (94b090e)
 WYKONANE ZMIANY:
