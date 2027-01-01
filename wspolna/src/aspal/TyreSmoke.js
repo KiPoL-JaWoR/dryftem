@@ -209,9 +209,11 @@ void main(){
           sin(travel) * v * drag - S * push + (random() - 0.5) * 1.5, lift * (0.5 + random()), -cos(travel) * v * drag + C * push + (random() - 0.5) * 1.5, size * (0.8 + 0.5 * random()), life * (0.75 + 0.5 * random()), alpha * thin)
       }
       const side = () => (random() < 0.5 ? -1 : 1)
+      // A rear rim without its tyre has nothing left that could smoke.
+      const gone = car.lostTyres ?? car.fail?.bare ?? 0, rubber = [-1, 1].filter((s) => !(gone & (s < 0 ? 2 : 8)))
       if (!car.sandMask && (slide || burn)) {
         const load = min(1, 0.3 + slip * 0.85 + (car.lock || 0) * 0.3 + (car.circle || 0) * 0.45 + (burn ? 0.35 : 0))
-        if (!wet) for (let i = this.count(SMOKE, dt, many * (26 + 62 * load)); i--;) puff(SMOKE, side(), 1.5, 0.34 + 0.2 * load, 1.7 + 1.9 * load, 0.18 + 0.34 * load, 0.45 + 0.75 * load, 0.3, 0.5 + 2.2 * min(1, spin))
+        if (!wet && rubber.length) for (let i = this.count(SMOKE, dt, many * 0.5 * rubber.length * (26 + 62 * load)); i--;) puff(SMOKE, rubber[Math.floor(random() * rubber.length)], 1.5, 0.34 + 0.2 * load, 1.7 + 1.9 * load, 0.18 + 0.34 * load, 0.45 + 0.75 * load, 0.3, 0.5 + 2.2 * min(1, spin))
       }
       // Stones and clods fly on their own arcs, hidden by the car like anything solid.
       if (car.sandMask && v > 0.6) {

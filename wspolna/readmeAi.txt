@@ -41,6 +41,33 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/temperatury-hud, na podstawie gh-pages 3d85ed6
+WYKONANE ZMIANY (claude/ i wspolna/, te same):
+- Goła felga z tyłu nie dymi. Dymi tylko koło, które ma oponę.
+- Przed jazdą z menu pytanie o zniszczenia opon i silnika. Zapisuje ustawienie
+  „Zużycie" danego auta. Kariera i pojedynek nie pytają.
+- Opony i silnik wytrzymują w słońcu około 2 razy dłużej, w chłodzie i zimą dłużej.
+  Silnik stygnie poniżej obrotów odcinki, opony stygną bez poślizgu.
+- HUD: temperatury od zielonego do czerwonego, do 200% wielkości, z wykrzyknikiem.
+- Awaria nie zatrzymuje jazdy. Kontrolka pulsuje, a jej dotknięcie otwiera naprawę.
+- Obrotomierz ze skalą modelu, doładowanie przy turbo, kontrolka ręcznego.
+ZMODYFIKOWANE PLIKI:
+- online-game.js, customs.js, effects.js, index.html, driver-profile.js,
+  src/ui/Gauges.js, gauges.css, Dash.js, ui.css, trouble.css,
+  src/physics/Conditions.js, TyreSmoke.js, SudetyParticles.js, tests/heat.mjs
+PRZEPROWADZONE TESTY:
+- Wszystkie testy w obu katalogach, w tym nowy heat.mjs.
+- Chromium bez karty graficznej: telefon pion i poziom, tablet, PC, kabina,
+  przegrzanie w jeździe, naprawa z kontrolki, start kariery.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono iPada, pada ani gry online z kontrolkami awarii.
+- Kontrolkę naprawy otwiera dotyk lub mysz, nie ma skrótu na klawiaturze.
+- Skale obrotomierzy dobrane do serii auta, nie skopiowane z konkretnego zestawu zegarów.
+- Zegary w kabinie 3D mają nadal wspólną skalę do 8.
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/sudety-tryby, na podstawie gh-pages 974670c
 WYKONANE ZMIANY:
 - claude/: w Sudetach są tylko dwa tryby jazdy, „Swobodna jazda w zakrętach”
