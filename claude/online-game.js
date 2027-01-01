@@ -401,13 +401,34 @@ function openCustoms(){
   pick.title='Podczas pojedynku tuning dotyczy aktualnego auta'
   return
  }
- pick.onchange=()=>{
+ // Asked inside the garage: some phone browsers and in-app views block
+ // confirm(), and the list then silently jumped back to the previous car.
+ const form=dialog.querySelector('form'),ask=document.createElement('div')
+ ask.className='ccSwitch';ask.hidden=true;ask.setAttribute('role','alertdialog');ask.setAttribute('aria-label','Niezamontowane zmiany')
+ ask.innerHTML='<p></p><button type="button" data-do="mount">Zamontuj i zmień</button><button type="button" data-do="drop">Odrzuć i zmień</button><button type="button" data-do="stay">Zostań</button>'
+ form.append(ask)
+ const go=()=>{
   const id=Number(pick.value)
-  if(dialog.querySelector('form').dataset.dirty&&!confirm('Zmienić auto i odrzucić niezapisane zmiany?')){
-   pick.value=String(activeCar);return
-  }
   dialog.addEventListener('close',()=>{selectCar(id,false);openCustoms()},{once:true})
-  dialog.close()
+ }
+ pick.onchange=()=>{
+  if(pick.value===String(activeCar)){ask.hidden=true;return}
+  if(!form.dataset.dirty){go();dialog.close();return}
+  ask.querySelector('p').textContent='Masz niezamontowane zmiany w '+models[activeCar].name+'. Co z nimi zrobić?'
+  ask.hidden=false
+  ask.querySelector('button').focus()
+ }
+ ask.onclick=e=>{
+  const act=e.target.dataset.do
+  if(!act)return
+  ask.hidden=true
+  if(act==='stay'){pick.value=String(activeCar);return}
+  go()
+  if(act==='drop'){dialog.close();return}
+  // Mounting is switched off while the saved setup is being compared.
+  const compare=dialog.querySelector('.ccCompare')
+  if(compare.getAttribute('aria-pressed')==='true')compare.click()
+  form.requestSubmit()
  }
 
 }
