@@ -16,4 +16,10 @@ export const CAST = {
     sh: 32, belly: 13, tall: 1, jaw: 7, nose: [1, 1.2], brows: 1.1, beard: 'none', hat: 'bald', glasses: 'clear', hold: 'papers', lines: 1, temper: ['suspicion', 'anger', 'doubt', 'smirk', 'awkward'], nervous: 0.1 },
   P: { name: 'POLICJA', skin: '#e8ab84', hair: '#4a3526', eye: '#4c6a8c', shirt: '#27477e', trim: '#dcf23c', trousers: '#1a2438', wear: 'uniform',
     sh: 32, belly: 5, tall: 1.04, jaw: 5, nose: [1, 1.05], brows: 1.15, beard: 'moustache', hat: 'peak', cap: '#182544', badge: '#e8c04a', hold: 'notes', lines: 0.6, temper: ['suspicion', 'doubt', 'calm', 'smirk', 'surprise'], nervous: 0 },
+  // The reporter: black jacket, open white shirt, swept-back hair and beard
+  K: { name: '', skin: '#ecae8a', hair: '#54301f', eye: '#5f7f88', shirt: '#23242f', trim: '#f3f5fa', trousers: '#27344d', wear: 'blazer',
+    sh: 32, belly: 5, tall: 1.04, jaw: 4, nose: [1, 1], brows: 1.15, beard: 'full', hat: 'none', style: 'swept', hold: 'mic', lines: 0.45, temper: ['joy', 'smirk', 'surprise', 'doubt', 'laugh'], nervous: 0 },
+  // The waiter never says a word; his moustache does the talking
+  N: { name: 'KELNER', skin: '#efb898', hair: '#1c1a22', eye: '#5a4632', shirt: '#eef1f7', trim: '#1e2030', trousers: '#181a26', wear: 'waiter',
+    sh: 27, belly: 0, tall: 1.05, jaw: -2, nose: [1.3, 0.8], brows: 0.8, beard: 'moustache', hat: 'none', style: 'swept', hold: 'tray', lines: 0.5, temper: ['calm', 'suspicion', 'smirk'], nervous: 0 },
 }

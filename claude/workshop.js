@@ -4,6 +4,7 @@ import * as T from './three.js'
 import {garage} from './coupe.js'
 import {Yard} from './src/cartoon/Yard.js'
 import {Voice} from './src/cartoon/Motion.js'
+import {Report,Track} from './src/cartoon/Report.js'
 const $=s=>document.querySelector(s)
 const order=['ZSM','MZS','ZMS','SMZ','ZSM','MZS','SZM'].map(row=>row+'U')
 const starts={U:[.02,6.1,12.05,18.13,24.16,30.15,36.15],Z:[.25,6.21,12.16,18.18,24.28,30.45,36.5],
@@ -206,7 +207,7 @@ export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
  const arena=$('#arena')
  let back,frame=0,last=-1
- reportUI(panel,()=>back??=background(drawCar))
+ reportUI(panel)
  const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
  const reaction=$('#phoneReaction'),voiceURL='../beta/ziomek-reaction.mp3?v=clean1'
  let voiceContext,voiceBuffer,voiceSource,manualVoice,session=0
@@ -571,10 +572,12 @@ const newsLines=[
  [56,'K','Krzysztof Stanowski','No, no, chłopaki! To wyście to wszystko na własnej krwawicy wysprzątali?'],
  [62,'K','Krzysztof Stanowski','A drukarka mi mówi, że skończył się czarny. Przecież tu jest ze trzy hektary czarnego!']
 ]
-function reportUI(panel,backgroundFrame){
+function reportUI(panel){
  const dialog=$('#report'),letter=$('#torLetter'),film=$('#reportFilm'),ctx=film.getContext('2d')
  const song=$('#reportAudio'),timeline=$('#reportTime'),pause=$('#reportPause'),mail=$('#envelope')
  let paused=false,raf=0,prior=-1,failed=false,stamp=0,position=0
+ const show=new Report({logo,exhaust},yard),track=new Track();show.shown=yardPhoto
+ let painted=0,beat=0,longest=0
  const running=()=>dialog.open&&!letter.open&&!document.hidden&&!paused
  function draw(t){
   let n=newsLines.length-1;while(n>0&&newsLines[n][0]>t)n--
@@ -587,12 +590,16 @@ function reportUI(panel,backgroundFrame){
    mail.hidden=n<6||n>=8
   }
   timeline.value=t
-  drawReport(ctx,backgroundFrame(),t,n,k,t-start)
+  show.fit(film);show.frame(ctx,t,{n,k,voice:track.read(t)})
  }
  function update(){
   if(!dialog.open)return
   const now=performance.now()
-  if(running()){
+  if(beat)longest=Math.max(longest,now-beat)
+  beat=now
+  // Sound leads, pictures follow: 60 a second, 30 when drawing takes long
+  if(running()&&now-painted>=(show.heavy?31:15)){
+   show.pace(longest);longest=0;painted=now
    position=failed?Math.min(70,position+(now-stamp)/1000):Math.min(70,song.currentTime)
    draw(position)
    if(position>=70||song.ended){paused=true;sync()}
@@ -615,7 +622,8 @@ function reportUI(panel,backgroundFrame){
  $('#newsVisit').onclick=()=>{
   if(!active||!panel.open||!$('#arena').hidden||$('#hang').hidden)return
   audio.suspend();radio.pause()
-  dialog.showModal();prior=-1
+  dialog.showModal();prior=-1;beat=0;longest=0
+  show.prepare();track.load(audio,song.getAttribute('src'))
   if(song.error){failed=false;song.load()}
   replay();update()
  }
@@ -627,105 +635,10 @@ function reportUI(panel,backgroundFrame){
  $('#closeLetter').onclick=()=>letter.close()
  letter.addEventListener('close',()=>{if(dialog.open)sync()})
  dialog.addEventListener('close',()=>{
-  cancelAnimationFrame(raf);song.pause()
+  cancelAnimationFrame(raf);song.pause();show.release()
   if(active&&panel.open&&!document.hidden){audio.resume();radio.play().catch(()=>{})}
  })
  for(const d of [dialog,letter])for(const ev of ['keydown','keyup'])d.addEventListener(ev,e=>e.stopPropagation())
  document.addEventListener('visibilitychange',()=>{if(dialog.open)sync()})
  window.addEventListener('pagehide',()=>{if(dialog.open){letter.close();dialog.close()}})
-}
-function drawReport(g,back,t,n,k,local){
- const {box,glow,word,line,grad,oval}=tools(g)
- const office=n>=6,fire=t>=44,progress=Math.min(1,local/1.7)
- const pulse=Math.sin(t*7),gold='#ffca55',ice='#80ffea'
- const crew=(id,x,y,size,dir,walk=false)=>{
-  const [,,,shirt,cap]=cast[id]
-  g.save();g.translate(x,y);g.scale(size,size)
-  if(n===3&&id!=='K')g.rotate(dir*.095)
-  group(g,t,0,0,id,shirt,cap,dir,{news:true,talking:id===k,walk})
-  g.restore()
- }
- g.save()
- if(!office){
-  g.drawImage(back,0,0)
-  box(0,0,1440,810,grad(0,810,'#0000','#050d20a8'))
-  const zoom=n===4?1+.35*progress:n===3?1.19:1
-  const focus=n===3?900:395
-  g.translate(focus,405);g.scale(zoom,zoom);g.translate(-focus,-405)
-  crew('A',1190,618,1.56,-1)
-  crew('S',660,610,1.56,n===1?1:-1)
-  crew('Z',887,680,1.98,-1)
-  crew('K',n===0?-95+456*progress:361,671,2.1,1,n===0&&progress<1)
-  if(n===3){word(860,229,'…',75,'#eef5ff');box(0,0,1440,810,'#16245335')}
-  if(n===4&&local<1)word(496,229,'?!',66+8*pulse,gold)
- }else{
-  box(0,0,1440,810,grad(0,810,'#112346','#070e1e'))
-  for(let i=0;i<1440;i+=48)box(i,0,2,810,'#05142988')
-  for(const x of [70,1040]){
-   box(x,92,334,294,ink);box(x+9,101,316,276,grad(90,265,'#10204c','#fb7565'))
-   for(let i=0;i<13;i++){
-    const a=x+10+i*24,h=35+65*Math.abs(Math.sin(i*5))
-    box(a,376-h,24,h,'#101937')
-    for(let j=0;j<3;j++)box(a+5,380-h+j*12,6,6,j%2?'#e49545':'#486191')
-   }
-   box(x+155,95,10,282,ink)
-  }
-  glow(695,117,470,180,'#00ffff24')
-  word(710,137,'ZUZMAT',78,ice);word(710,182,'BIURO  /  SKRZYNIE AUTOMATYCZNE',19,'#aec7db')
-  crew('A',1265,618,1.62,-1)
-  crew('K',202,691,2.16,1)
-  crew('M',1052,657,1.91,-1)
-  box(341,509,828,270,'#132439');box(332,497,846,33,'#945534');box(332,497,846,7,'#faca85')
-  for(let i=0;i<6;i++)box(350,550+i*36,800,3,'#0a1428')
-  box(646,409,49,82,ink);box(593,485,153,12,'#405271')
-  box(494,232,352,222,ink);box(505,244,330,196,grad(244,196,'#0b4670','#0b1c42'))
-  word(670,285,'POCZTA  /  MACIEK',21,ice);word(670,319,'1 NOWA WIADOMOŚĆ',15,'#fff')
-  glow(668,372,179,73,'#ffd85d30')
-  if(n>=8)word(670,382,'BŁĄD  200',35,gold)
-  const tilt=Math.sin(t*3)*.06
-  const drift=Math.min(1,Math.max(0,(t-45.5)/4.3))
-  const px=928-369*drift,py=452+209*Math.sin(drift*1.83)
-  if(fire)for(let i=0;i<17;i++){
-   const h=((t*92+i*32)%390)
-   oval(px+47+Math.sin(h*.024+t)*h*.19,py-h,15+h*.19,23+h*.16,'#cbd7e927')
-  }
-  if(drift)for(const d of [-43,43])for(let i=0;i<drift;i+=.013)box(928-369*i+d,499+209*Math.sin(i*1.83),9,7,'#060912')
-  g.save();g.translate(px,py);g.rotate(drift*.48+(fire?Math.sin(50*t)*.03:tilt))
-  const feed=Math.min(1,Math.max(0,(t-38)/2))
-  box(-59,-39-feed*125,118,147,'#fff9de')
-  if(feed>.7){word(0,-17-feed*125,'FAKTURA',16,'#991c24');word(0,7-feed*125,'AUTOMAT',13,ink)}
-  box(-91,-50,182,93,ink);box(-83,-45,166,77,'#8eabc4');box(-74,-16,148,29,ink)
-  box(51,-36,17,9,fire?'#fa2237':ice)
-  if(fire)glow(58,-32,68,49,'#ff4400aa')
-  if(n>=8&&n<10){box(-57,0,114,106,'#fff');word(0,39,'200',36,ink);word(0,71,'PKT',22,ink)}
-  g.restore()
-  if(n>=10){
-   const q=Math.min(1,(t-54)/2),ease=q*q*(3-2*q)
-   g.save()
-   g.translate(px+(826-px)*ease,py+(384-py)*ease)
-   g.rotate(.48*(1-ease)-.025*ease)
-   const size=.116+.92*ease
-   g.scale(size,size)
-   g.beginPath();g.rect(-480,-305,960,610*Math.min(1,q*2.7));g.clip()
-   g.shadowColor='#0009';g.shadowBlur=26;g.shadowOffsetY=14
-   box(-473,-299,946,598,'#fdf7e5');g.shadowColor='transparent'
-   if(yardPhoto.width)g.drawImage(yardPhoto,-451,-278,902,512)
-   word(0,275,'ASPAL    /    ZDJĘCIE Z MATERIAŁU ZERO.PL',24,ink)
-   g.restore()
-   if(t>62){
-    box(532,714,563,62,'#151826')
-    word(814,755,'BRAK CZARNEGO TUSZU',30,'#ffb840')
-   }
-  }
-  if(n===9){box(350,256,740,190,'#061428f5');word(720,329,'DRUKARKA • 200 / 200',49,gold);word(720,401,'LINIA 100    KĄT 50    STYL 50',32,ice)}
- }
- g.restore()
- const caption=office?'ZUZMAT   /   BIURO MAĆKA':'U ZIOMKA   /   TOMASZOWO'
- box(36,28,410,52,'#06152bea');box(36,28,8,52,gold);word(242,62,caption,23,'#fff')
- box(1175,28,232,52,'#08132bea');oval(1203,54,9,9,pulse>0?'#ff5362':'#9b2939');word(1304,62,'SATYRA   18+',22,'#fff')
- if(k==='C'){box(459,683,522,62,ink);word(720,724,'GŁOS ZZA KAMERY',27,ice)}
- if((n===0||n===3 )&&local>.1){
-  const x=n===3?869:651
-  box(x-121,194,242,43,'#fff7e2');word(x,223,n===3?'CZAS UCIEKA…':'TO ON!',23,ink)
- }
 }
