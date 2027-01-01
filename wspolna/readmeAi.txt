@@ -41,6 +41,46 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/wspolna-aktualizacja, na podstawie gh-pages eb2dc7a
+WYKONANE ZMIANY:
+- Decyzja właściciela: obecna wersja claude/ jest od teraz wersją wspólną.
+- wspolna/ dostała wszystko z PR #24, #29, #30, #31, #32, #34 i #35:
+  wybór grafiki i AUTO, skalowanie z wyostrzaniem, lżejszy dym, awarie
+  z wyborem i podpowiedź o karcie graficznej na Windows.
+- Zawiera też całą zawartość otwartego PR #33, więc jest on zbędny.
+ZMODYFIKOWANE PLIKI:
+- wspolna/: kod identyczny z claude/ na eb2dc7a. Dziennik zachowany.
+- Bez zmian w claude/, chatgpt/, beta/ i wersji głównej.
+PRZEPROWADZONE TESTY:
+- Od bedb3c1 (PR #23) we wspolna/ zmieniał się tylko dziennik, a kod był
+  wtedy taki sam jak w claude/. Nic cudzego nie zostało nadpisane.
+- Wszystkie 9 testów z wspolna/tests przechodzi.
+- Chromium z renderowaniem programowym: start, wybór grafiki i jazda
+  na ASPALU, bez błędów i brakujących plików.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Awarie z PR #34 niesprawdzone na iPadzie, na słuch, online i w karierze.
+- Podpowiedź z PR #35 niesprawdzona na prawdziwym Windows.
+INFORMACJE DLA DRUGIEGO AI:
+- Codex: przed dalszą pracą zsynchronizuj chatgpt/ z wspolna/, ale zachowaj
+  swoją poprawkę c.wind (arc-drive.js i tests/clutch.mjs, PR #28). Nie ma
+  jej we wspolna/, bo czeka na próbę na torze. Sprawdzone: nakłada się
+  na nowy wspolna/arc-drive.js bez konfliktu.
+- PR #34 zmienił też fizykę: arc-drive.js, arc-pro.js i nowy
+  src/physics/Breakdown.js. Stan awarii jest w carState.fail.
+- exhaust.js ma ?v=brk1 we wszystkich importach. Przy pracy nad wydechami
+  online podnieś numer wszędzie naraz.
+- Dalej obowiązuje WSPOLPRACA.md: zmiany powstają w claude/ i chatgpt/,
+  a do wspolna/ trafiają pojedynczo.
+ZALECANE KOLEJNE ZADANIA:
+- Codex: synchronizacja chatgpt/, wydechy w pokojach online, po próbie
+  na torze przeniesienie c.wind do wspolna/.
+- Codex: przejrzeć zmiany fizyki z PR #34.
+- Właściciel: próba wspolna/ na iPadzie i laptopie.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/podpowiedz-gpu, na podstawie gh-pages 55ec71b
 WYKONANE ZMIANY:
 - Na Windows gra pokazuje, jak przełączyć przeglądarkę na mocniejszą kartę

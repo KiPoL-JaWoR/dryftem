@@ -3,6 +3,38 @@ import * as T from '../../three.js'
 const { sin, cos, abs, min, max, random, exp, floor, PI } = Math
 const SMOKE = 0, DUST = 1, MIST = 2, STEAM = 3, GRAIN = 4
 
+// The billows come from a texture baked once: computing them for every pixel of
+// hundreds of overlapping puffs halved the frame rate in thick smoke.
+// r: billows, g and b: their slope, a: slow swirls. Repeats every 16 units.
+let billows
+function bakeBillows() {
+  if (billows) return billows
+  const size = 256, span = 16, cells = new Float32Array(128 * 128), rough = new Float32Array(size * size), data = new Uint8Array(size * size * 4)
+  let seed = 7
+  for (let i = 0; i < cells.length; i++) { seed = (seed * 16807) % 2147483647; cells[i] = seed / 2147483647 }
+  const noise = (x, y, period) => {
+    const X = floor(x), Y = floor(y), u = x - X, v = y - Y, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
+    const at = (i, j) => cells[((j % period) << 7) + (i % period)]
+    return (at(X, Y) * (1 - a) + at(X + 1, Y) * a) * (1 - b) + (at(X, Y + 1) * (1 - a) + at(X + 1, Y + 1) * a) * b
+  }
+  const unit = span / size, step = Math.round(0.35 / unit)
+  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++) {
+    const x = i * unit, y = j * unit
+    rough[k] = noise(x, y, 16) * 0.52 + noise(x * 2 + 7, y * 2 + 7, 32) * 0.3 + noise(x * 4 + 3, y * 4 + 3, 64) * 0.18
+    data[k * 4 + 3] = noise(x + 5, y + 11, 16) * 255
+  }
+  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++) {
+    data[k * 4] = rough[k] * 255
+    data[k * 4 + 1] = (rough[j * size + ((i + step) % size)] - rough[k]) * 127 + 128
+    data[k * 4 + 2] = (rough[((j + step) % size) * size + i] - rough[k]) * 127 + 128
+  }
+  billows = new T.DataTexture(data, size, size)
+  billows.wrapS = billows.wrapT = T.RepeatWrapping
+  billows.magFilter = T.LinearFilter; billows.minFilter = T.LinearMipmapLinearFilter
+  billows.generateMipmaps = true; billows.needsUpdate = true
+  return billows
+}
+
 // Tyre smoke, dust and spray of ASPAL as lit volumes standing in the scene.
 // It only reads the slip that the physics reports. The pool is fixed, so
 // nothing is allocated while driving.
@@ -18,18 +50,18 @@ export class TyreSmoke {
     this.a = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(T.DynamicDrawUsage)
     this.b = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(T.DynamicDrawUsage)
     geo.setAttribute('a', this.a); geo.setAttribute('b', this.b)
-    this.light = { uSun: { value: new T.Vector3() }, uSunD: { value: new T.Vector3(0, 1, 0) }, uAir: { value: new T.Vector3() }, uCar: { value: new T.Vector3() }, uNose: { value: new T.Vector3() }, uHead: { value: 0 }, uTail: { value: 0 }, uInside: { value: 0 } }
+    this.light = { uBillow: { value: bakeBillows() }, uDepth: { value: null }, uSmall: { value: new T.Vector3() }, uLens: { value: new T.Vector2() }, uSun: { value: new T.Vector3() }, uSunD: { value: new T.Vector3(0, 1, 0) }, uAir: { value: new T.Vector3() }, uCar: { value: new T.Vector3() }, uNose: { value: new T.Vector3() }, uHead: { value: 0 }, uTail: { value: 0 }, uInside: { value: 0 } }
     this.mesh = new T.Mesh(geo, new T.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.light,
       // The alpha of the frame keeps how much of the world still shows through.
       blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
-      vertexShader: `uniform vec3 uCar;uniform float uInside;attribute vec4 a,b;varying vec2 q,seed;varying vec3 at,right,up;varying float age,alpha,kind,wide;
+      vertexShader: `uniform vec3 uCar;uniform float uInside;attribute vec4 a,b;varying vec2 q,seed;varying vec3 at,right,up;varying float age,alpha,kind,wide,far;
 void main(){
  if(b.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  float s=sin(b.y),k=cos(b.y);
  vec3 e=(viewMatrix*vec4(a.xyz,1.)).xyz;
  right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
- e.xy+=position.xy*a.w*vec2(1.,.82);
+ e.xy+=position.xy*a.w*vec2(1.,.82);far=-e.z;
  at=a.xyz+(right*position.x+up*position.y*.82)*a.w;
  q=position.xy;seed=vec2(b.y*5.3,b.y*2.1)+vec2(k,s)*.2;age=b.w;kind=b.z;wide=a.w;
  // Puffs right in front of the lens dissolve instead of filling the screen.
@@ -42,23 +74,27 @@ void main(){
  if(kind>3.5)alpha=b.x;
  gl_Position=projectionMatrix*vec4(e,1.);
 }`,
-      fragmentShader: `varying vec2 q,seed;varying vec3 at,right,up;varying float age,alpha,kind,wide;
-uniform vec3 uSun,uSunD,uAir,uCar,uNose;uniform float uHead,uTail;
-float h(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-float n(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+1.),u.x),u.y);}
-float curl(vec2 p){return n(p)*.52+n(p*2.1+7.)*.3+n(p*4.4+3.)*.18;}
+      fragmentShader: `varying vec2 q,seed;varying vec3 at,right,up;varying float age,alpha,kind,wide,far;
+uniform vec3 uSun,uSunD,uAir,uCar,uNose;uniform float uHead,uTail;uniform sampler2D uBillow,uDepth;uniform vec3 uSmall;uniform vec2 uLens;
 void main(){
  float r=dot(q,q);if(r>1.)discard;
- vec2 p=q*(1.5+.5*wide)+seed*9.;
- p+=vec2(n(p*.8+age*1.7),n(p*.8+9.-age*1.3))*.9;
+ // The small buffer has no depth of its own: compare with the finished scene.
+ float room=1.;
+ if(uSmall.z>.5){
+  float solid=uLens.y/(texture2D(uDepth,gl_FragCoord.xy/uSmall.xy).r*2.-1.+uLens.x);
+  room=clamp((solid-far)*5.+.5,0.,1.);if(room<=0.)discard;
+ }
  if(kind>3.5){gl_FragColor=vec4(vec3(.2,.165,.125)*(1.+.4*sin(seed.x*3.))*(uAir*.7+uSun*.3),alpha*smoothstep(1.,.6,r));return;}
- float d=curl(p),body=pow(1.-r,1.1);
+ vec2 p=q*(1.5+.5*wide)+seed*9.;
+ p+=vec2(texture2D(uBillow,(p*.8+age*1.7)/16.).a,texture2D(uBillow,(p*.8+9.-age*1.3)/16.).a)*.9;
+ vec3 b=texture2D(uBillow,p/16.).rgb;
+ float d=b.r,body=pow(1.-r,1.1);
  // Old smoke is eaten away from the edges, so puffs merge into one cloud.
- float a=alpha*body*smoothstep(.2+.22*age,.74+.12*age,d+.34*body);
+ float a=room*alpha*body*smoothstep(.2+.22*age,.74+.12*age,d+.34*body);
  a*=smoothstep(.0,.16+.2*wide,at.y);
  if(a<.004)discard;
  // Bulging normal with the noise relief on top.
- float e=.35,gx=curl(p+vec2(e,0.))-d,gy=curl(p+vec2(0.,e))-d;
+ float gx=b.g*2.-1.,gy=b.b*2.-1.;
  vec3 N=normalize(right*(q.x-gx*3.2)+up*(q.y-gy*3.2)+cross(right,up)*sqrt(max(.05,1.-r)));
  vec3 ray=normalize(at-cameraPosition);
  float through=pow(max(0.,dot(ray,uSunD)),6.);
@@ -75,6 +111,46 @@ void main(){
     this.mesh.visible = false
     this.mesh.renderOrder = 6
     this.U = U
+  }
+  // Smoke is soft, so a quarter of the pixels is enough. In thick smoke every
+  // pixel is covered by dozens of puffs, which makes this the heaviest part of
+  // the picture. Stones are too small for it and stay in the full picture.
+  prepareSmall(frame) {
+    const w = Math.ceil(frame.width / 2), h = Math.ceil(frame.height / 2)
+    if (!this.small) {
+      this.small = new T.WebGLRenderTarget(w, h, { type: frame.texture.type, depthBuffer: false })
+      const copy = new T.ShaderMaterial({
+        uniforms: { uSmoke: { value: this.small.texture } }, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+        // The small picture holds light, its alpha what still shows through.
+        blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.SrcAlphaFactor,
+        vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: 'varying vec2 u;uniform sampler2D uSmoke;void main(){gl_FragColor=texture2D(uSmoke,u);}',
+      })
+      this.copy = new T.Mesh(new T.PlaneGeometry(2, 2), copy)
+      this.copy.frustumCulled = false
+    }
+    if (this.small.width !== w || this.small.height !== h) this.small.setSize(w, h)
+  }
+  // Linked while the game loads, not in the first slide.
+  compile(renderer, frame, camera) {
+    this.prepareSmall(frame)
+    renderer.setRenderTarget(this.small); renderer.compile(this.mesh, camera)
+    renderer.setRenderTarget(frame); renderer.compile(this.copy, camera)
+  }
+  drawSmall(renderer, frame, camera) {
+    this.prepareSmall(frame)
+    const { width: w, height: h } = this.small, L = this.light
+    const P = camera.projectionMatrix.elements, auto = renderer.autoClear, alpha = renderer.getClearAlpha(), color = renderer.getClearColor(new T.Color())
+    L.uDepth.value = frame.depthTexture; L.uSmall.value.set(w, h, 1); L.uLens.value.set(P[10], P[14])
+    this.mesh.visible = true
+    renderer.autoClear = false
+    renderer.setRenderTarget(this.small)
+    renderer.setClearColor(0, 1); renderer.clear(true, false, false); renderer.setClearColor(color, alpha)
+    renderer.render(this.mesh, camera)
+    L.uDepth.value = null; L.uSmall.value.z = 0
+    renderer.setRenderTarget(frame)
+    renderer.render(this.copy, camera)
+    renderer.autoClear = auto
   }
   reset() { this.S.fill(0); this.mesh.visible = false; this.last = null }
   add(kind, x, y, z, dx, dy, dz, size, life, alpha) {
@@ -109,13 +185,13 @@ void main(){
       // The patrol and the second player burn their tyres in the same air.
       for (const o of others) if (abs(o.x - x) + abs(o.z - z) < 110) this.emit(dt, { ...o, wet, amount, share: 0.6 })
     }
-    if (dt && car.crash?.leak) this.boil(dt, x, z, yaw, v, car, amount)
+    if (dt && (car.crash?.leak || car.fail?.boil != null)) this.boil(dt, x, z, yaw, v, car, amount)
     this.advance(dt, wind)
   }
   // Coolant boiling over: out of the grille and along the gap of the bonnet.
   boil(dt, x, z, yaw, v, car, amount) {
     const C = cos(yaw), S = sin(yaw), travel = yaw - (car.slip || 0) + (car.reverse ? PI : 0), calm = 1 - min(0.6, v / 30)
-    for (let i = this.count(STEAM, dt, (13 + 7 * max(1, amount)) * (car.crash.dead ? 1.5 : 1)); i--;) {
+    for (let i = this.count(STEAM, dt, (13 + 7 * max(1, amount)) * (car.crash?.dead || car.fail?.boil != null ? 1.5 : 1)); i--;) {
       const u = (random() - 0.5) * 1.15, low = random() < 0.3, w = low ? -2.02 : -1.25 - 0.55 * random()
       this.add(STEAM, x + C * u - S * w, low ? 0.5 : 0.92, z + S * u + C * w, sin(travel) * v * 0.55 + (random() - 0.5) * 0.6, (0.9 + 1.1 * random()) * calm + 0.3, -cos(travel) * v * 0.55 + (random() - 0.5) * 0.6,
         0.1 + 0.1 * random(), 1.3 + 1.5 * random(), 0.3 + 0.2 * random())
@@ -154,13 +230,14 @@ void main(){
   }
   advance(dt, wind) {
     const A = this.a.array, B = this.b.array, s = this.S
-    let last = 0
+    let last = 0, grains = 0
     for (let i = 0; i < this.max; i++) {
       const o = i * 12, k = i * 4
       if (!s[o + 8]) { B[k] = 0; continue }
       const age = (s[o + 7] += dt), u = age / s[o + 8], kind = s[o + 10]
       if (u >= 1) { s[o + 8] = 0; B[k] = 0; continue }
       if (kind === GRAIN) {
+        grains++
         s[o + 4] -= 9.6 * dt
         s[o] += s[o + 3] * dt; s[o + 1] += s[o + 4] * dt; s[o + 2] += s[o + 5] * dt
         if (s[o + 1] < 0.015) { s[o + 1] = 0.015; s[o + 4] = 0; s[o + 3] *= 0.6; s[o + 5] *= 0.6 }
@@ -181,6 +258,7 @@ void main(){
     }
     this.mesh.geometry.instanceCount = last
     this.alive = last > 0
+    this.grains = grains
     this.a.needsUpdate = this.b.needsUpdate = true
   }
 }

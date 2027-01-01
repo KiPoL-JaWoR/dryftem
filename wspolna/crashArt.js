@@ -103,10 +103,20 @@ export function crashArt(scene,hot=null){
     g.rotation.set(4.71*r,3*r,0);g.visible=age<8
    }
   }
-  if(!on)return
+  const grind=(state.grind||[]).filter(e=>t>=e.at&&t-e.at<1.4)
+  if(rich)for(const e of grind)hot.sparks(e,t-e.at)
+  if(!on&&(rich||!grind.length))return
   group.visible=true
   for(const p of pool)p.count=0
-  for(const e of events){
+  if(!rich)for(const e of grind){
+   const a=t-e.at
+   if(a<.5)for(let j=0;j<4;j++){
+    const y=.06+a*(1+j*.5)-5*a*a
+    if(y>.02)part(0,e.cx+(e.nx*3+sin(j*39+e.at*50))*a,y,e.cz+(e.nz*3+cos(j*21+e.at*50))*a,.018,.02,.2,a*j,j,a*8,0xffbe35)
+   }
+  }
+  if(!on)d=null
+  if(on)for(const e of events){
    const a=t-e.at
    if(a<0||a>8)continue
    const travel=1-Math.exp(-a*1.9)

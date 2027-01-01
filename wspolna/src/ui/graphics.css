@@ -1,0 +1,36 @@
+/* Graphics chooser at the start of the game. */
+#gfxPick{box-sizing:border-box;width:min(640px,94vw);max-height:94dvh;padding:clamp(16px,3.5vw,28px);overflow:auto;overscroll-behavior:contain;border:1px solid #ffffff2e;border-radius:6px;background:var(--ink);color:var(--text);font:400 15px/1.35 var(--face);touch-action:pan-y}
+#gfxPick *{touch-action:pan-y}
+#gfxPick::backdrop{background:#061420f2}
+#gfxPick form{float:none;display:block;margin:0}
+#gfxPick h2{margin:0;font:700 clamp(24px,5vw,32px)/1.1 var(--face);letter-spacing:-.01em}
+#gfxPick .facts{margin:6px 0 16px;color:var(--soft)}
+#gfxPick .list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#gfxPick label{display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:44px;border:1px solid #ffffff26;border-radius:4px;background:#121a23;cursor:pointer}
+#gfxPick label.auto{grid-column:1/-1}
+#gfxPick label:has(input:checked){border-color:var(--amber);background:#2a2112}
+#gfxPick label.line,#gfxPick label.line:has(input:checked){border-color:transparent;background:none;padding:8px 0}
+#gfxPick label:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
+#gfxPick span{flex:1;min-width:0}
+#gfxPick b{display:block;color:var(--text);font-weight:700}
+#gfxPick small{display:block;color:var(--soft);font:400 13px/1.3 var(--face);letter-spacing:0;text-transform:none}
+#gfxPick input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--amber);outline:none}
+#gfxPick button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:3px;background:var(--amber);color:#14100a;font:700 17px var(--face)}
+@media(max-width:480px){#gfxPick label{padding:8px 9px;gap:9px}#gfxPick .facts{margin-bottom:12px}}
+@media(max-height:480px){#gfxPick{width:min(860px,96vw);padding:12px 16px}#gfxPick .list{grid-template-columns:repeat(3,1fr)}#gfxPick h2{font-size:22px}#gfxPick .facts{margin:0 0 6px}#gfxPick .list{gap:6px;margin-bottom:4px}#gfxPick .list label{min-height:40px;padding:4px 10px}#gfxPick .list label:not(.auto) small{display:none}#gfxPick .lines{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#gfxPick label.line{padding:4px 0}#gfxPick button{min-height:44px;margin-top:4px}}
+/* Picture scaling in the options. */
+#settings #ngPanel #sharp{flex:none;width:130px;min-height:32px;margin:0;accent-color:var(--amber)}
+#settings #ngPanel #sharp:disabled{opacity:.4}
+#settings #ngPanel #sharpValue{margin-left:auto;color:var(--soft)}
+#settings #ngPanel #renderScale{min-height:40px;max-width:58%}
+#settings #ngPanel #compare{color:var(--text)}
+.gpuHelp{margin:0 0 14px;padding:0 14px;border:1px solid #ffffff26;border-radius:4px;background:#121a23;color:var(--text);font:400 14px/1.45 var(--face);text-align:left}
+.gpuHelp.warn{border-color:var(--amber)}
+.gpuHelp summary{padding:12px 0;font-weight:700;cursor:pointer}
+.gpuHelp summary:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.gpuHelp p{margin:0 0 8px}
+.gpuHelp .card{color:var(--soft)}
+.gpuHelp ol{margin:0 0 14px;padding-left:22px}
+.gpuHelp li{margin:5px 0}
+.gpuHelp code{font:13px monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#settings .gpuHelp{clear:both;margin-top:14px}
