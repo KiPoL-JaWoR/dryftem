@@ -41,6 +41,29 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/opona-z-felgi, na podstawie gh-pages 674ce0c
+WYKONANE ZMIANY:
+- Po przebiciu: człapiący flak, potem opona zlatuje z felgi z szarpnięciem
+  i komunikatem kierowcy. Dalej goła felga, która maleje i rysuje asfalt.
+ZMODYFIKOWANE PLIKI:
+- claude/: src/physics/Breakdown.js, src/audio/BreakdownSound.js,
+  src/vehicles/VehicleFactory.js, src/vehicles/Wheels.js,
+  src/visual/GroundMarks.js, src/ui/trouble.css, crash.js, crashArt.js,
+  duo-sound.js, online-game.js, driver-profile.js, index.html,
+  tests/breakdown.mjs, GRAPHICS_REMASTER.md
+PRZEPROWADZONE TESTY:
+- Wszystkie testy z claude/tests przechodzą. Sprawne auto: 324 000 kroków
+  fizyki, 0 różnic względem 2acd237.
+- ASPAL i Sudety w Chromium z renderowaniem programowym.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Głos kierowcy czyta urządzenie (speechSynthesis). Bez polskiego głosu
+  albo przy wyłączonych głosach w opcjach jest sam napis.
+- Niesprawdzone: iPad, dźwięki na słuch.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/wspolna-aktualizacja, na podstawie gh-pages eb2dc7a
 WYKONANE ZMIANY:
 - Decyzja właściciela: obecna wersja claude/ jest od teraz wersją wspólną.

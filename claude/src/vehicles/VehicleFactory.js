@@ -4,6 +4,7 @@ import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
 import { fitTips } from './Exhausts.js'
 import { glowDisc } from '../visual/CarSignals.js'
+import { hubHeight, rimScale, settle } from '../physics/Breakdown.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
 export function batch(group) {
@@ -519,16 +520,36 @@ export class VehicleFactory {
       style(motion.setup)
       deform(motion.crash||null)
       car.userData.driver?.(motion)
+      const torn=(motion.crash?.flat||0)|(motion.fail?.torn||0)|(tyreState?.flat||0)
+      const bareRims=(tyreState?tyreState.bare:motion.fail?.bare)&torn, worn=tyreState?tyreState.rims:motion.fail?.rims
+      const sink=bareRims?settle([0,1,2,3].map(i=>hubHeight(torn>>i&1,bareRims>>i&1,worn?.[i]||0))):null
+      if(sink||sunk){
+        // Its position was set just before, so the offset never adds up.
+        car.rotation.order='YXZ'
+        car.rotation.x=sink?sink.pitch:0;car.rotation.z=sink?-sink.roll:0
+        if(sink)car.position.y-=sink.down
+        sunk=!!sink
+      }
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
         const warped=motion.crash?.bent&(1<<i),puncture=motion.crash?.flat&(1<<i)
-        const skin=tyreState&&tyres[i],empty=skin&&tyreState.flat>>i&1
-        wheel.scale.y=puncture&&!empty?.77:1
-        const ground=(puncture||empty)&&(tyreState?.rims?.[i]??motion.fail?.rims?.[i])||0
-        wheel.position.y=(puncture||empty?.26-.1*ground:.326)+.034*(motion.jounce?.[i]||0)
+        const bare=bareRims>>i&1, skin=tyreState&&tyres[i],empty=skin&&!bare&&tyreState.flat>>i&1
+        const size=bare?rimScale(worn?.[i]||0):1, side=i<2?-1:1, back=i%2?1.35:-1.35
+        wheel.scale.y=puncture&&!empty&&!bare?.77:1
+        for(const o of wheel.userData.rubberParts||[])o.visible=!bare
+        if(detailed&&(wheel.userData.size||1)!==size){
+          wheel.userData.size=size;wheel.children[0].scale.set(1,size,size)
+          // The calliper would stick out of a small rim.
+          for(let j=1;j<wheel.children.length;j++)wheel.children[j].visible=size>.8
+        }
+        // A loose carcass thumps once a turn.
+        const thump=torn>>i&1&&!bare?.016*Math.max(0,Math.sin(motion.roll[i])):0
+        const road=bare?hubHeight(1,1,worn?.[i]||0):puncture||empty?.26:.326
+        // Suspension takes up what the tilted body does not.
+        wheel.position.y=road+(sink?sink.down+sink.pitch*back+sink.roll*.8*side:0)+thump+.034*(motion.jounce?.[i]||0)
         if(tyres[i]){
           const a=motion.roll[i]
-          tyres[i].uDown.value.set(-Math.cos(a),-Math.sin(a),empty?1+ground:0)
+          tyres[i].uDown.value.set(-Math.cos(a),-Math.sin(a),empty?1:0)
           tyres[i].uWorn.value.set(skin&&tyreState.wear?.[i]||0,skin&&tyreState.hot?.[i]||0)
         }
         const tilt=(i<2?-1:1)*(motion.setup?.[i%2?'rearCamber':'camber']||0)*Math.PI/180
@@ -563,12 +584,13 @@ export class VehicleFactory {
     }
     // Flat, worn and hot tyres by wheel, also only shown; null is the plain look.
     const tyres=[]
-    let tyreState=null
+    let tyreState=null,sunk=false
     car.userData.rubber=(s)=>{tyreState=s}
     sculpt?.({signals,discs,tyres,spots,model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
     // Lenses rest dark until somebody switches the bar on.
     if(sculpt)car.userData.flash?.(true,false)
     if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }
+    for (const wheel of wheels) wheel.userData.rubberParts = detailed ? wheel.children[0].children.filter((o) => o.material === rubber || o.material.tyre || o.material.tyreWall) : []
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
     const deform=bodyDamage(car,wheels,rear,!!sculpt)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }

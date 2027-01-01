@@ -105,7 +105,8 @@ export function crashArt(scene,hot=null){
   }
   const grind=(state.grind||[]).filter(e=>t>=e.at&&t-e.at<1.4)
   if(rich)for(const e of grind)hot.sparks(e,t-e.at)
-  if(!on&&(rich||!grind.length))return
+  const loose=state.events.filter(e=>e.shed&&t>=e.at&&t-e.at<8)
+  if(!on&&!loose.length&&(rich||!grind.length))return
   group.visible=true
   for(const p of pool)p.count=0
   if(!rich)for(const e of grind){
@@ -114,6 +115,15 @@ export function crashArt(scene,hot=null){
     const y=.06+a*(1+j*.5)-5*a*a
     if(y>.02)part(0,e.cx+(e.nx*3+sin(j*39+e.at*50))*a,y,e.cz+(e.nz*3+cos(j*21+e.at*50))*a,.018,.02,.2,a*j,j,a*8,0xffbe35)
    }
+  }
+  for(const e of loose){
+   // Rolls on ahead of the slowing car, curves away and falls over.
+   const a=t-e.at,run=(1-Math.exp(-a*.55))/.55,v=min(17,e.v*.8+1.5),bend=.25*a*a*Math.exp(-a*.5)
+   const x=e.cx+sin(e.yaw)*v*run+e.nx*(.35+bend*3+run*.9),z=e.cz-cos(e.yaw)*v*run+e.nz*(.35+bend*3+run*.9)
+   const fall=min(1,max(0,a-1.9)/.7)**2,hop=abs(sin(a*7))*Math.exp(-a*1.6)*.55
+   const spin=v*run/.33,turn=-e.yaw+PI/2-bend*.5*Math.sign(e.nx*cos(e.yaw)+e.nz*sin(e.yaw)||1)
+   if(rich)part(TYRE,x,.33*(1-fall)+.1*fall+hop,z,.82,.82,1.05,fall*PI/2,turn*(1-fall),-spin,0x1b1b1d)
+   else part(1,x,.33*(1-fall)+.1*fall+hop,z,.85,.85,1,fall*PI/2,turn,-spin,0x191925)
   }
   if(!on)d=null
   if(on)for(const e of events){

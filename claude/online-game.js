@@ -40,7 +40,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {soundCar,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=brk1"
+import {soundCar,report,wakeVoice,tyreOff,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=op1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -711,14 +711,14 @@ function drawSignals(own,pose,other,hidden,dark){
 // mode that has just burst is flat like one torn in a crash.
 const tyresOf=c=>{
  const wear=c.rearWear||[0,0],hot=(c.rearTemp||[24,24]).map(q=>min(1,max(0,(q-75)/110)))
- return {flat:(c.crash?.flat||0)|(c.fail?.torn||0),rims:c.fail?.torn?c.fail.rims.slice():null,wear:[0,wear[0],0,wear[1]],hot:[0,hot[0],0,hot[1]]}
+ return {flat:(c.crash?.flat||0)|(c.fail?.torn||0),rims:c.fail?.torn?c.fail.rims.slice():null,bare:c.fail?.bare||0,wear:[0,wear[0],0,wear[1]],hot:[0,hot[0],0,hot[1]]}
 }
 // Coolant and torn rubber left on the road; read from the ride, shown only.
 const snowyRoad=(sky=weather())=>!trackMode&&sky!=='rain'
 function markRoad(own,c){
  if(!ground)return
  ground.tick()
- ground.step('own',{...own,v:c.speed*(c.reverse?-1:1),slip:c.slip,flat:tyresOf(c).flat,leak:!!c.crash?.leak||c.fail?.boil!=null,off:c.sandMask||0,snowy:snowyRoad()})
+ ground.step('own',{...own,v:c.speed*(c.reverse?-1:1),slip:c.slip,flat:tyresOf(c).flat,bare:c.fail?.bare||0,leak:!!c.crash?.leak||c.fail?.boil!=null,off:c.sandMask||0,snowy:snowyRoad()})
  const patrol=unit.car,q=patrol.userData.sample
  if(q&&(patrol.visible||unit.time&&chasing()))ground.step('patrol',{x:patrol.position.x,z:patrol.position.z,yaw:-patrol.rotation.y,v:q.speed||0,slip:q.slip,flat:q.crash?.flat||0,leak:!!q.crash?.leak,off:0,snowy:snowyRoad()})
 }
@@ -1517,6 +1517,10 @@ function step(dt){
  }else car.crash=null
  if(fail.torn){
   const p=lot||roadPosition(z,x)
+  if(fail.shed){
+   for(let i=0;i<4;i++)if(fail.shed>>i&1)crash.shed(car,p,p[3]+car.heading,i)
+   fail.shed=0;tyreCameOff()
+  }
   crash.rims(car,dt,p,p[3]+car.heading,[0,1,2,3].map(i=>car.sandMask?0:sparking(car,fail,i)))
  }
  car.accRoad=(car.accRoad||0)+afterDrive-car.speed
@@ -1694,6 +1698,13 @@ function breakDown(c){
   f.torn|=bit;broke.push(bit);keepDamage()
  }
 }
+let saying
+function tyreCameOff(){
+ const line='Panie, opona zleciała z felgi!',who=$('#pilot').selectedOptions[0]?.textContent.split(' ·')[0]||'Kierowca'
+ tyreOff();report(line)
+ $('#driverSays').textContent=who+': „'+line+'”';$('#driverSays').hidden=false
+ clearTimeout(saying);saying=setTimeout(()=>$('#driverSays').hidden=true,5000)
+}
 function limping(c){
  const f=c.fail
  if(!f)return ''
@@ -1701,7 +1712,7 @@ function limping(c){
  const text=[]
  if(f.boil!=null)text.push('SILNIK SIĘ ZACIERA · '+Math.ceil(SEIZE-f.boil)+' s')
  if(stranded(f))text.push('FELGI STARTE DO ZERA')
- else if(f.torn)text.push([0,1,2,3].filter(i=>f.torn>>i&1).map(i=>['LP','LT','PP','PT'][i]+' felga '+Math.round(100-100*f.rims[i])+'%').join(' · '))
+ else if(f.torn)text.push([0,1,2,3].filter(i=>f.torn>>i&1).map(i=>['LP','LT','PP','PT'][i]+(f.bare>>i&1?' felga '+Math.round(100-100*f.rims[i])+'%':' flak')).join(' · '))
  return text.join(' · ')
 }
 function holdDrive(){
@@ -1723,13 +1734,14 @@ function askBroken(){
  const go=over?['menu','Zostaw auto i wróć do menu','Silnik pozostanie zatarty do naprawy.']
   :stuck?['go','Kręcę dalej w miejscu','Silnik działa, ale auto już nie pojedzie.']
   :engine?['go','Jadę dalej','Silnik zacznie się zacierać. Za minutę stanie.']
-  :['go','Jadę dalej na feldze',all>1?'Auto prawie nie trzyma się drogi. Po minucie nie będzie felg.':'Auto ściąga na bok, a felga się ściera.']
+  :['go','Jadę dalej na flaku',all>1?'Opony zaraz zlecą. Potem jazda na felgach, najwyżej minutę.':'Opona zaraz zleci z felgi i auto będzie ściągać na bok.']
  trouble.ask({
   title:over?'Silnik się zatarł':stuck?'Felgi starte do zera':[engine&&'Woda się zagotowała',tyres.length&&(tyres.length>1?'Złapałeś kilka gum':'Złapałeś gumę')].filter(Boolean).join(' i '),
   text:over?'Auto stanęło i samo już nie ruszy.':stuck?'Koła mielą w miejscu. Co robimy?':'Co robimy?',
   facts:[...tyres.map(w=>'opona: '+w),engine&&'chłodnica: 120°C'].filter(Boolean),
   options:[garage,go],
  }).then(id=>{
+  wakeVoice()
   if(mode!==1)return
   if(id==='fix')toZiomek()
   else if(id==='menu'){goOn();exitToMenu()}
@@ -1747,6 +1759,7 @@ function checkCar(go,back=()=>{}){
   facts:[...summary(d).split(' · ').slice(1).filter(s=>s!=='opona'&&s!=='laweta'),...wheelNames(d.flat||0).map(w=>'opona: '+w)],
   options:[['fix','Napraw i jedź','Ziomek naprawia całe auto od ręki.'],...(still?[]:[['go','Jadę uszkodzonym','Auto pojedzie z tymi uszkodzeniami.']]),['back','Wróć','Jeszcze nie jadę.']],
  }).then(answer=>{
+  wakeVoice()
   last=performance.now()
   if(answer==='fix'){repair(id);carState.crash=null;carState.fail=null}
   if(answer==='fix'||answer==='go')go();else back()

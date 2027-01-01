@@ -107,6 +107,12 @@ export function makeCrash(scene,cpu,buzz,hot=null,rich=()=>false,airy=()=>false)
  }
  // Bare rims grinding along the road. wheels: how hard each one sprays.
  let wait=[0,0,0,0]
+ // The carcass has jumped off a rim and rolls away on its own.
+ function shed(c,[X,,Z],heading,i){
+  const u=i<2?-.8:.8,w=i%2?1.37:-1.33,C=cos(heading),S=sin(heading),way=heading-c.slip+(c.reverse?Math.PI:0),out=i<2?-1:1
+  emit({shed:true,scatter:true,kind:'guma',impact:0,cx:X+C*u-S*w,cz:Z+S*u+C*w,nx:C*out,nz:S*out,yaw:way,v:c.speed})
+  shake=max(shake,.5);buzz(260,.9,.9)
+ }
  function rims(c,dt,[X,,Z],heading,wheels){
   if(!enabled())clock+=dt
   if(grind.length&&clock-grind[0].at>1.4)grind=grind.filter(e=>clock-e.at<1.4)
@@ -120,7 +126,7 @@ export function makeCrash(scene,cpu,buzz,hot=null,rich=()=>false,airy=()=>false)
    grind=[...grind.slice(-37),{at:clock,cx:X+C*u-S*w,cz:Z+S*u+C*w,nx:-S*.9,nz:C*.9,scrape:true,rim:wheels[i],yaw:way,v:c.speed*.7}]
   }
  }
- return {set status(text){status=text},art:art.group,reset,tick,mechanics,snapshot,enabled,rims,after(){clock+=1/60},
+ return {set status(text){status=text},art:art.group,reset,tick,mechanics,snapshot,enabled,rims,shed,after(){clock+=1/60},
   get real(){return enabled()===2},
   get rate(){return enabled()&&slow>0?.36:1},
   outgoing(d){return multi.checked&&enabled()?2+2*((d?.parts||0)+16*(d?.lamps||0)+256*peerPulse):0},
