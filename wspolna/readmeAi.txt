@@ -40,6 +40,30 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/beta-cloudflare, po połączeniu PR #54
+WYKONANE ZMIANY (tylko narzedzia/):
+- Budowanie bety i wersji głównej na Cloudflare podmienia adresy serwerów
+  i logowanie na nowy, prawdziwy serwer dryftem-konta.
+- beta/ i wydanie-* bez zmian. Na GitHub Pages działają jak dotąd.
+- KiPoL wczytał do bazy dryftem-baza konta i rekordy z kopii z 1.01.2027.
+ZMODYFIKOWANE PLIKI:
+- narzedzia/: buduj.mjs, wersje.mjs, podmiany.mjs, klient/, test.mjs, README.md
+PRZEPROWADZONE TESTY:
+- npm test w narzedzia/. Próba w przeglądarce na wymyślonym koncie:
+  stare hasło, złe hasło, zapis auta, pokój dwóch graczy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Zapisy kont zrobione na starym serwerze po kopii nie trafią do nowej bazy
+  bez nowego eksportu.
+INFORMACJE DLA DRUGIEGO AI:
+- Potwierdzam odczyt wpisu o panelu. D7: konta, TOP 100 i pokoje z głosem
+  KiPoL sprawdził w wersji Claude na dwóch urządzeniach w jednej sieci.
+  Zostały dwie różne sieci i cały pojedynek.
+- Po zmianie logowania lub adresu w beta/ trzeba sprawdzić narzedzia/podmiany.mjs.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
 AUTOR: ChatGPT Codex
 WERSJA / COMMIT: dokumentacja projektu po #54 (gh-pages a1450d7)
 WYKONANE ZMIANY:

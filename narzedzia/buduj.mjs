@@ -6,6 +6,7 @@ import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {wersje,staryAdres,serwery} from './wersje.mjs'
+import {podmien,podmieniane} from './podmiany.mjs'
 
 const tu=path.dirname(fileURLToPath(import.meta.url)),repo=path.dirname(tu)
 const stop=msg=>{throw Error(msg)}
@@ -35,7 +36,7 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
  const mapa=new Map(Object.entries(JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)?.[1]??'{"imports":{}}').imports).map(([a,b])=>[pelny(kod,a),pelny(kod,b)]))
  const adresy=new Map() // plik -> numery ?v=, pod którymi gra go wczytuje
 
- const worklety=new Set()
+ const worklety=new Set(),podmienione=new Set()
  const plugin={name:'dryftem',setup(b){
   b.onResolve({filter:/^\.\.?\//},a=>{
    if(a.kind==='entry-point')return
@@ -45,6 +46,9 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
   })
   b.onLoad({filter:/\.js$/},a=>{
    let kodJs=fs.readFileSync(a.path,'utf8')
+   if(wersja.serwer&&path.dirname(a.path)===kod&&podmieniane.includes(path.basename(a.path))){
+    kodJs=podmien(path.basename(a.path),kodJs,wersja.serwer);podmienione.add(path.basename(a.path))
+   }
    // esbuild nie widzi importów, których ścieżka jest w zmiennej.
    kodJs=kodJs.replace(/for\(const path of \[([^\]]+)\]\)import\(path\)\.catch\(([^\n]+)\)\n/,(_,lista,obsluga)=>
     lista.split(',').map(p=>'{const path='+p+';import('+p+').catch('+obsluga+')}').join('\n')+'\n')
@@ -59,6 +63,7 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
   bundle:true,splitting:true,format:'esm',minify:true,target:['es2022','safari16.4'],
   entryNames:'[name]-[hash]',chunkNames:'[name]-[hash]',legalComments:'none',sourcemap:false,metafile:true,logLevel:'warning',
  })
+ if(wersja.serwer&&podmienione.size!==podmieniane.length)stop('Nie podmieniono serwera we wszystkich plikach')
  const wejscie=path.basename(Object.entries(wynik.metafile.outputs).find(([,o])=>o.entryPoint?.endsWith('driver-profile.js'))[0])
  const js=async(p,opcje={})=>(await transform(fs.readFileSync(p,'utf8'),{minify:true,legalComments:'none',target:'es2022',...opcje})).code
  for(const p of worklety)pisz(naStronie(p),await js(p,{format:'esm'}))
@@ -128,7 +133,7 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
  pisz('licencje.txt',licencje.join('\n'))
 
  const csp=["default-src 'self'","script-src 'self' "+skroty.join(' '),"style-src 'self' 'unsafe-inline'","img-src 'self' data: blob:",
-  "media-src 'self' data: blob:","connect-src 'self' data: blob: "+serwery.join(' '),'frame-src https://www.instagram.com',
+  "media-src 'self' data: blob:","connect-src 'self' data: blob: "+(wersja.serwer??serwery.join(' ')),'frame-src https://www.instagram.com',
   "object-src 'none'","base-uri 'none'","form-action 'self'","frame-ancestors 'none'"].join('; ')
  pisz('_headers',`/*
   Content-Security-Policy: ${csp}

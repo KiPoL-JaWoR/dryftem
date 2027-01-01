@@ -25,6 +25,10 @@ Wersje: `claude`, `chatgpt`, `wspolna`, `beta`, `glowna`.
 
 Gra łączy się tylko z adresami wpisanymi w `wersje.mjs` (`serwery`) i w regule CSP w `buduj.mjs`. Nowe radio, serwer lub ramkę trzeba tam dopisać.
 
+## Serwery bety i wersji głównej
+
+Na GitHub Pages obie gry używają starych serwerów ChatGPT Sites. Na Cloudflare budowanie podmienia adresy i logowanie (`podmiany.mjs`, pliki w `klient/`) na `dryftem-konta` z prawdziwą bazą. Katalogi `beta/` i `wydanie-*` zostają bez zmian. Jeśli ktoś zmieni podmieniany fragment, budowanie się zatrzyma i trzeba poprawić `podmiany.mjs`.
+
 ## Przenoszenie postępów
 
 - `przenosiny/`: strona na starym adresie. Działa tylko w domenie `kipol-jawor.github.io`.

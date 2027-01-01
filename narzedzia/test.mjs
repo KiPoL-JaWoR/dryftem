@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {buduj,dozwolone} from './buduj.mjs'
+import {podmien} from './podmiany.mjs'
+import {serwerGraczy} from './wersje.mjs'
 import {zbierz,sprawdz,zapisz,paczka,znany,FORMAT} from './postepy/zapisy.js'
 
 class Magazyn{
@@ -26,6 +28,14 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  const wejscia=Object.keys(r.wynik.metafile.inputs)
  assert.ok(wejscia.some(p=>p.endsWith('/duo-sound.js')))
  const robocza=n==='claude'||n==='wspolna'
+ // Beta i główna na Cloudflare: tylko prawdziwy serwer i żadnego wysyłania hasła.
+ if(n==='beta'||n==='glowna'){
+  const razem=js+html+czytaj('_headers')
+  assert.ok(!/chatgpt\.site|dryftem-serwer\b/.test(razem))
+  for(const p of ['/beta/profile','/scores','/duo'])assert.ok(js.includes(serwerGraczy+p),p)
+  assert.ok(!/password:\w+\.password\.value/.test(js))
+  assert.ok(czytaj('licencje.txt').includes('bcryptjs'))
+ }else assert.ok(!js.includes(serwerGraczy))
  assert.equal(html.includes('data-wersja="'+n+'"'),robocza)
  assert.equal(r.pliki.some(([p])=>p==='postepy.html'),!robocza)
  // Każdy plik wpisany w HTML i CSS istnieje w wydaniu.
@@ -48,4 +58,8 @@ test('zły plik niczego nie zmienia',()=>{
 })
 test('kopie dla starego adresu są aktualne',()=>{
  for(const f of ['zapisy.js','styl.css'])assert.equal(fs.readFileSync(new URL('./postepy/'+f,import.meta.url),'utf8'),fs.readFileSync(new URL('../przenosiny/'+f,import.meta.url),'utf8'))
+})
+test('zmieniony kod zatrzymuje podmianę serwera',()=>{
+ assert.throws(()=>podmien('records.js',"const url='https://inny.example/scores'",'https://x'))
+ assert.equal(podmien('game.js','kod','https://x'),'kod')
 })
