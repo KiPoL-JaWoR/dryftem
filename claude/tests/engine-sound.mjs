@@ -17,9 +17,12 @@ for (const [car, v8, wanted] of [[0, false, 6], [5, false, 4], [1, true, 8]])
       for (let i = 1; i < data.length; i++) { jump = Math.max(jump, Math.abs(data[i] - data[i - 1])); top = Math.max(top, Math.abs(data[i])) }
       assert(Math.abs(data[0] - data.at(-1)) <= jump && top <= 1, key + ' seam')
       if (rpm === 3000 && load) {
-        // Half orders: cylinders firing per cycle give the strongest even tone.
-        const f = real / 120, main = order(data, f * wanted)
-        for (const other of [3, 4, 6, 8].filter((n) => n !== wanted && n !== wanted / 2)) assert(main > order(data, f * other), `${key}: ${wanted} against ${other}`)
+        // Tones per cycle: an even engine sounds at multiples of its cylinders,
+        // the cross-plane V8 also burbles strongly in between.
+        const f = real / 120, own = [], odd = []
+        for (let n = 1; n <= 24; n++) (n % wanted ? odd : own).push(order(data, f * n) ** 2)
+        const sum = (a) => a.reduce((t, v) => t + v, 0), share = sum(odd) / (sum(own) + sum(odd))
+        assert(v8 ? share > 0.6 : share < 0.35, `${key}: uneven share ${share.toFixed(2)}`)
         level[key] = rms(data)
       }
     }
