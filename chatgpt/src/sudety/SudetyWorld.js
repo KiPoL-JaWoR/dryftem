@@ -71,7 +71,7 @@ export class SudetyWorld {
     const at = car.parent
     parent.add(car)
     for (const l of scene.children.filter((o) => o.isLight)) parent.add(l.clone())
-    const size = this.renderer.getSize(new T.Vector2())
+    const size = this.renderer.output.size
     this.post.setSize(size.x, size.y, this.q)
     this.renderer.setRenderTarget(this.post.world)
     let done
@@ -130,7 +130,7 @@ export class SudetyWorld {
     if (!fx[3]) q.ao = 0
     const fine = this.q && this.q.step !== q.step
     this.q = q
-    const size = renderer.getSize(new T.Vector2())
+    const size = renderer.output.size
     if (this.active) {
       this.post.setSize(size.x, size.y, q)
       this.light.resize(fx[5] ? this.settings.get('shadowSize') : 0, q.beams)
@@ -215,7 +215,7 @@ export class SudetyWorld {
     scene.environment = light.environment(this.skyName in this.known ? this.skyName : 'default')
     renderer.toneMappingExposure = this.sky.exposure
     light.car(X, this.lift, -z, yaw, -0.006 - 0.01 * (motion.longG || 0) * (still ? 0 : 1), motion, brake, high, golf)
-    this.vehicles.amount = this.sky.rain || this.skyName === 'day' ? 0.35 : 0.55 + 0.45 * this.sky.snow
+    this.vehicles.amount = this.sky.bare ? 0 : this.sky.rain || this.skyName === 'day' ? 0.35 : 0.55 + 0.45 * this.sky.snow
     this.vehicles.wear(car); this.vehicles.sync(car)
     for (const o of others) if (o.visible) { this.vehicles.wear(o); this.vehicles.sync(o) }
     if (unit?.car.visible) {
@@ -241,14 +241,14 @@ export class SudetyWorld {
     for (const c of this.cells.values()) for (const l of c.lights) near.push([Math.hypot(l.x - X, l.z + z), l])
     near.sort((a, b) => a[0] - b[0])
     for (let i = 0; i < 3; i++) {
-      const l = near[i]?.[1], dim = this.skyName === 'day' ? 0.02 : 1
+      const l = near[i]?.[1], dim = this.skyName === 'day' || this.skyName === 'dry' ? 0.02 : 1
       if (l) { U.uSpot.value[i].set(l.x, l.y, l.z, 0); U.uSpotC.value[i].fromArray(l.color).multiplyScalar(l.power * dim) } else U.uSpotC.value[i].set(0, 0, 0)
     }
     const pose = { x: X, y: this.lift, z: -z, yaw }
     scene.updateMatrixWorld()
     camera.updateMatrixWorld()
     this.weather.update(dt, camera, this.sky, U, pose, fx[8] ? q.flakes : 0, still)
-    this.tracks.update(pose, motion, this.lift < 0.05 && !this.sky.rain)
+    this.tracks.update(pose, motion, this.lift < 0.05 && !this.sky.rain && !this.sky.bare)
     const chimneys = [...this.cells.values()].map((c) => c.lights.smoke).filter(Boolean)
     this.particles.update(dt, pose, motion, U.uWind.value, this.sky, this.weather.gust, fx[8] || fx[13] ? q.particles : 0, chimneys, camera, rivals)
 
@@ -287,4 +287,4 @@ export class SudetyWorld {
     this.cockpit = null
   }
 }
-SudetyWorld.prototype.known = { default: 1, night: 1, snow: 1, day: 1, sunset: 1, rain: 1, fog: 1, hurricane: 1 }
+SudetyWorld.prototype.known = { default: 1, night: 1, snow: 1, day: 1, sunset: 1, rain: 1, fog: 1, hurricane: 1, dry: 1, drynight: 1 }

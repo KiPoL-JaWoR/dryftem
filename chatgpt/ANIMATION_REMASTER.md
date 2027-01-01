@@ -13,7 +13,7 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 | 5 | Pozostałe postacie | Skrzatu, Maciek, Maniek, Japczan i Wójt gotowi; także policjant, Krzysztof Stanowski i kelner |
 | 6 | Ratujemy tor ASPAL | gotowe, połączone (PR 15) |
 | 7 | Rozwałka | gotowe, połączone (PR 16) |
-| 8 | Serwis, laweta, ceremonia, menu | do zrobienia |
+| 8 | Serwis, laweta, podium pojedynku | gotowe (`Roadside.js`) |
 | 9 | Optymalizacja i testy na urządzeniach | częściowo |
 
 ## 2. Pliki
@@ -62,8 +62,9 @@ Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, wszystkich roz
 
 ## 6. Następne zadania
 
-1. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
-2. Test na iPadzie i telefonie.
+1. Test na iPadzie i telefonie.
+
+`wreck.js` to uszkodzenia auta 3D, a `tandem.js` odtwarza nagrany film, więc nie mają rysunków 2D do wymiany.
 
 ## 7. Grafiki do wygenerowania przez ChatGPT
 
@@ -130,3 +131,20 @@ Pomiary (ten sam komputer, okno 1920×1080, płótno 2160×1215, ekran 120 Hz, l
 Sprawdzono: całe 70 s odtwarzania, wszystkie ujęcia, przewijanie, pauzę, „Od nowa”, list, pięć zamknięć i otwarć, brak pliku dźwiękowego, układ 1920×1080, 1024×768, 844×390 i 375×812, wizytę Wójta, wejście do Rozwałki, ekran startowy „Ratujemy tor ASPAL”, mechanika używanego przez serwis i lawetę. Błędów w grze nie było.
 
 Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, synchronizacji ust na słuch, pełnego przejazdu serwisu i lawety.
+
+## 11. Awaria, serwis, laweta i podium
+
+Wszystkie cztery sceny rysuje `src/cartoon/Roadside.js`. `service.js`, `tow.js` i `dual.js` nadal prowadzą zasady, czas, teksty, dźwięk i przyciski.
+
+- Awaria: auto gracza z właściwą oponą albo wystrzeloną maską, kierowca wysiada, ogląda szkodę i dzwoni. W Sudetach tłem jest górska droga, na ASPALU tor.
+- Serwis: wjazd podnośnika, klucz udarowy, stare koło odjeżdża, nowe trafia na piastę. Przy silniku dolewanie wody i zakładanie maski. Ekipa kibicuje.
+- Laweta: rozbite auto, rozmowa z Ziomkiem, wciąganie na pochyloną platformę, obaj wsiadają do szoferki.
+- Podium: obaj kierowcy, złota felga, konfetti, policjant i kelner. Zastąpiło obracane koło z CSS.
+- Gdy kierowcą jest Ziomek, w scenach awarii, serwisu i lawety jego auto odbiera Skrzatu.
+- Obraz dopasowuje się do ekranu, od telefonu w pionie do 16:9. Usta poruszają się według nagrania, a bez dźwięku umownie.
+- Bez zmian: teksty, nagrania, czasy i kolejność.
+- Z `workshop.js` usunięto stare rysunki, których nic już nie używa.
+
+Sprawdzono w Chromium bez karty graficznej: przegrzanie i opona od kontrolki do powrotu na tor, laweta do powrotu do menu, podium z danymi próbnymi, układ 900×520, 390×760 i 760×360, wejście „U Ziomka”.
+
+Nie sprawdzono: prawdziwego iPada i telefonu, synchronizacji ust na słuch, podium w prawdziwym pojedynku online, serwisu w karierze.

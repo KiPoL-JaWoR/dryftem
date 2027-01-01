@@ -17,10 +17,12 @@ dialog.cupDialog{color:white;background:radial-gradient(ellipse at 50% 25%,#2643
 .cupDialog small{font:bold 12px monospace;color:#89ffdf}
 #cupPod[open]::before{content:'';position:absolute;inset:0;z-index:5;background:repeating-conic-gradient(#10172b 0 25%,white 0 50%) 0 0/54px 54px;animation:cupSweep .85s both;pointer-events:none}
 #cupRain{position:absolute;inset:0;pointer-events:none;opacity:.5;background:linear-gradient(60deg,#ffcc62 3px,transparent 4px) 0 0/59px 78px,linear-gradient(120deg,#5fffd7 4px,transparent 5px) 0 0/97px 63px;animation:cupFall 2s linear infinite}
-#cupWheel{width:clamp(50px,16vh,116px);aspect-ratio:1;border:6px double #ffdf79;border-radius:50%;background:repeating-conic-gradient(#ffce51 0 10deg,#523111 11deg 15deg,#091225 16deg 45deg);box-shadow:0 0 32px #ffa81779;display:grid;place-items:center;margin:14px auto;color:white;font-size:26px;text-shadow:0 1px 5px black;animation:cupSpin 1.6s both}
+#cupScene{display:block;width:min(100%,64vh);aspect-ratio:16/10;margin:6px auto 0;border-radius:8px;background:#0a0818}
+@media(orientation:portrait){#cupScene{width:100%;aspect-ratio:4/3}}
+@media(max-height:540px){#cupScene{width:min(100%,62vh)}}
 #cupStage{display:flex;align-items:end;gap:6px;justify-content:center}
 #cupStage strong{background:linear-gradient(#496c80,#1b3148);padding:11px 5px;width:49%;overflow-wrap:anywhere;border-radius:7px 7px 0 0;animation:cupRise .6s .6s both}
-#cupP0,#cupPod.tie #cupP1{padding-bottom:clamp(12px,4vh,36px);background:linear-gradient(#ffdf80,#df8c25);color:#161728}
+#cupStage #cupP0,#cupPod.tie #cupStage #cupP1{padding-bottom:clamp(12px,4vh,36px);background:linear-gradient(#ffdf80,#df8c25);color:#161728}
 #cupPod[data-speaker="0"] #cupP0,#cupPod[data-speaker="1"] #cupP1{outline:2px solid white}
 #cupQuote{font:italic bold clamp(14px,2.4vh,19px)/1.3 Arial;min-height:2.6em;margin:12px auto}
 #cupHide{float:right;position:sticky;top:0}
@@ -31,7 +33,9 @@ dialog.cupDialog{color:white;background:radial-gradient(ellipse at 50% 25%,#2643
 #cupRows b{white-space:nowrap}
 @keyframes cupSweep{to{transform:translateX(110%)}}
 @keyframes cupFall{to{background-position:59px 156px,-97px 189px}}
-@keyframes cupSpin{from{transform:translateX(-60vw) rotate(-640deg)}70%{transform:translateX(18px) rotate(24deg)}to{transform:none}}
 @keyframes cupRise{from{transform:translateY(50px);opacity:0}}
-@media(max-width:950px),(max-height:540px){#cupBar{top:48px}#cupBar button{font-size:12px;height:35px}#cupWheel{margin:6px auto}#cupQuote{margin:6px auto}}
+@media(max-width:950px),(max-height:540px){#cupBar{top:48px}#cupBar button{font-size:12px;height:35px}#cupQuote{margin:6px auto}}
 @media(prefers-reduced-motion:reduce){#cupPod *,#cupPod[open]::before{animation-duration:.01s;animation-iteration-count:1}}
+
+#cupStage strong,#cupJury strong{font:800 clamp(15px,2.6vh,20px)/1.2 Arial;letter-spacing:0}
+#cupRain{display:none}

@@ -74,17 +74,22 @@ void main(){
     const slip = min(1.4, abs(car.slip || 0)), travel = yaw - (car.slip || 0) + (car.reverse ? PI : 0)
     const gas = car.gas || 0, spin = max(0, car.spin || 0), dry = !sky.rain
     const at = (u, w) => [x + C * u - S * w, z + S * u + C * w]
+    const bare = !!sky.bare, gone = car.lostTyres ?? car.fail?.bare ?? 0
     if (dt > 0 && amount) {
       const slide = min(1, slip * 1.5 + (car.lock > 0.6 && v > 3 ? 0.5 : 0)) * min(1, v / 7)
       const churn = min(1, spin * 0.9) * (gas > 0.2 ? 1 : 0.2)
-      const work = max(slide, churn, min(0.3, v / 90))
+      // On dry asphalt only sliding or spinning tyres smoke.
+      const work = bare ? max(slide > 0.3 ? slide : 0, churn > 0.35 ? churn : 0) : max(slide, churn, min(0.3, v / 90))
       if (dry && work > 0.02) {
         for (let i = this.rate(DUST, dt, amount * (6 + 62 * work)); i--;) {
-          const side = random() < 0.5 ? -1 : 1, [px, pz] = at(side * (0.78 + 0.1 * random()), 1.45), push = 0.6 + 2.6 * churn
+          const side = random() < 0.5 ? -1 : 1
+          // No smoke from a rim that has lost its tyre; snow still flies.
+          if (bare && gone & (side < 0 ? 2 : 8)) continue
+          const [px, pz] = at(side * (0.78 + 0.1 * random()), 1.45), push = 0.6 + 2.6 * churn
           this.add(DUST, px, y + 0.14, pz, sin(travel) * v * 0.34 - S * push + (random() - 0.5) * 1.6, 0.5 + random() * (0.7 + 1.5 * work), -cos(travel) * v * 0.34 + C * push + (random() - 0.5) * 1.6,
             0.26 + 0.3 * random() + 0.3 * work, 1 + 1.3 * random(), (0.06 + 0.2 * work) * (0.4 + 0.6 * min(1, v / 11)))
         }
-        for (let i = this.rate(CRUMB, dt, amount * 150 * max(slide * 0.8, churn)); i--;) {
+        if (!bare) for (let i = this.rate(CRUMB, dt, amount * 150 * max(slide * 0.8, churn)); i--;) {
           const side = random() < 0.5 ? -1 : 1, [px, pz] = at(side * (0.75 + 0.16 * random()), 1.5), kick = 1.5 + random() * 5.5 * max(churn, slide * 0.7)
           this.add(CRUMB, px, y + 0.08, pz, sin(travel) * v * 0.55 - S * kick + (random() - 0.5) * 2.4, 0.8 + random() * 3.2, -cos(travel) * v * 0.55 + C * kick + (random() - 0.5) * 2.4, 0.011 + 0.026 * random() ** 3, 0.9, 0.9)
         }
@@ -92,7 +97,7 @@ void main(){
       // Powder thrown up by the patrol and the second player.
       for (const o of others) {
         const m = o.motion, w = m.speed || 0, d = hypot(o.x - x, o.z - z)
-        if (!dry || w < 3 || d > 90) continue
+        if (!dry || w < 3 || d > 90 || (bare && !m.drifting)) continue
         const a = o.yaw, Sa = sin(a), Ca = cos(a), go = a - (m.slip || 0) + (m.reverse ? PI : 0), force = min(1, (m.drifting ? 0.65 : 0.12) + w / 80)
         for (let i = this.rate(6, dt, amount * (6 + 46 * force)); i--;) {
           const u = (random() < 0.5 ? -1 : 1) * (0.78 + 0.1 * random())
@@ -115,7 +120,7 @@ void main(){
         this.add(SMOKE, cx, cy, cz, wind.x * 0.4, 0.9, wind.z * 0.4, 0.35, 5, 0.3)
     }
     // Coolant boiling over after a hard hit, drawn even with snow effects off.
-    if (dt > 0 && car.crash?.leak) for (let i = this.rate(STEAM, dt, (16 + 14 * min(1, amount)) * (car.crash.dead ? 1.5 : 1)); i--;) {
+    if (dt > 0 && (car.crash?.leak || car.fail?.boil != null)) for (let i = this.rate(STEAM, dt, (16 + 14 * min(1, amount)) * (car.crash?.dead || car.fail?.boil != null ? 1.5 : 1)); i--;) {
       const low = random() < 0.3, [px, pz] = at((random() - 0.5) * 1.15, low ? -2.02 : -1.25 - 0.55 * random())
       this.add(STEAM, px, y + (low ? 0.5 : 0.92), pz, sin(travel) * v * 0.55 + (random() - 0.5) * 0.6, (0.9 + 1.1 * random()) * (1 - min(0.6, v / 30)) + 0.3, -cos(travel) * v * 0.55 + (random() - 0.5) * 0.6, 0.12 + 0.1 * random(), 1.4 + 1.5 * random(), 0.42 + 0.2 * random())
     }

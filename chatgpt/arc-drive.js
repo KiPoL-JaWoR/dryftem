@@ -1,7 +1,7 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {freeRevs} from './exhaust.js?v=snd1'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=donut1'
+import {freeRevs} from './exhaust.js?v=brk1'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=sud2'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -26,9 +26,15 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const pressure=hand?(s.handPower??60)/100:0
  thermal(c,s,h,throttle&&!braking&&!c.reverse)
  const base=tunes[id],motor=builds[id]
- const [tune,build]=s.careerHP
+ if(c.stalled)throttle=0
+ const found=s.careerHP
   ?dynamics(c,s,{...base,hp:s.careerHP,thrust:base.thrust*s.careerHP/base.hp},{...motor,hp:s.careerHP})
   :dynamics(c,s,base,motor)
+ return drive(c,h,input,throttle,braking,hand,assist,dry,gripScale,id,real,clutch,s,pressure,...weaken(c.power??1,found))
+}
+// An engine running dry gives less and less.
+const weaken=(k,[tune,build])=>k<1?[{...tune,hp:tune.hp*k,thrust:tune.thrust*k},{...build,hp:build.hp*k}]:[tune,build]
+function drive(c,h,input,throttle,braking,hand,assist,dry,gripScale,id,real,clutch,s,pressure,tune,build){
  const {mass,inertia}=tune
  const a=1.28,b=1.42,L=a+b,g=9.81
  // Only count uninterrupted braking at rest. The handbrake never selects R.
@@ -60,7 +66,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:dry&&gripScale>.6?12.5:9,h)
  c.brake=mix(c.brake,braking,12,h)
  c.lock=mix(c.lock,pressure,hand?(s.hydro?65:23):10,h)
- // Let stored energy decay with free revs as the driver lifts off.
+ // Store engine energy only while the driver holds the clutch under power.
  c.kick=max(0,(c.kick||0)-h)
  if(clutch){c.wind=min(1,(c.wind||0)*Math.exp(-h*2.6*(1-throttle))+h*throttle*5);c.kick=0}
  else if(c.wind){if(throttle>.3&&!braking&&!hand)c.kick=.24*c.wind;c.wind=0}
@@ -73,13 +79,16 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const sliding=coast*limit((abs(beta)-.025)*9,0,1)
  const mu=(dry?1.09:.51)*gripScale*(1+road*(.075+.1*(1-gripScale)))
  const loadF=limit(b/L-(.49+s.height/100)*(c.pitchAx??c.ax)/(g*L),.30,.73)
- const front=mass*g*mu*loadF,rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)
+ // Damaged wheels: the outer side of a turn carries more, so it matters which.
+ const W=c.wheelGrip,sure=c.sure??1,lean=W?.25*limit(v*c.yaw/12,-1,1):0
+ const hold=i=>W?W[i]*(.5+lean)+W[i+2]*(.5-lean):1
+ const front=mass*g*mu*loadF*hold(0),rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)*hold(1)*(c.chains||1)
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
- const tight=!easy&&donut(c,h,input,clutch?0:throttle,braking,hand)
+ const tight=!easy&&donut(c,h,input,clutch||sure===0?0:throttle,braking,hand)
  if(tight)c.spinSide=c.driveDir
  c.circle=mix(c.circle,tight?1:0,tight?5:10,h)
- const strength=(c.padAssist??1)*(s.counter??100)/100
+ const strength=(c.padAssist??1)*(s.counter??100)/100*sure
  const correction=assist?strength*limit((abs(beta)-.035)*5,0,1):0
  const steerRange=.105+.52/(1+(v/10)**2)
  const opposite=beta*input<0
@@ -106,7 +115,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  const slipR=c.rearAngle=mix(c.rearAngle??rearAngle,rearAngle,Math.max(32,v/.32),h)
  // Recover longitudinal force lost to wheelspin, bounded by the same engine power.
  const pull=1+((tune.traction??1)-1)*.68*limit(abs(beta)*4,0,1)
- const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*pull*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
+ const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*pull*(dry?1:c.chains?.72:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
  const fxF=-.92*c.brake*front
  // Approximate the automatic gear from road speed in the single-track model.
  const ratio= v<14?12.1:v<23?8.35:v<34?6.03:4.63
@@ -131,7 +140,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(easy){
   // Dampen excess rotation without moving the rack. Let momentum carry a
   // short lift, and respond immediately to a change in steering direction.
-  const pace=limit((v-2)/4,0,1)
+  const pace=limit((v-2)/4,0,1)*sure
   const target=limit(v*Math.tan(steer)/L,-1.7,1.7)
   const yawHelp=assist?strength:0
   yawAcc+=(target-r)*(4+3*yawHelp)*pace
@@ -141,7 +150,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
   yawAcc+=correction*(1-c.gas)*((target-r)*3.2-2.2*beta)
  }
  r+=yawAcc*h
- const low=easy?limit((4-v)/2,0,1):limit((6-v)/3,0,1),kinematic=v*Math.tan(steer)/L
+ const low=(easy?limit((4-v)/2,0,1):limit((6-v)/3,0,1))*(.25+.75*sure),kinematic=v*Math.tan(steer)/L
  r=mix(r,kinematic,low*23,h)
  beta=mix(beta+(r-turn)*h,-atan2(b*kinematic,max(v,1)),low*18,h)
  // Blend the saturated rear tyres into a tight power slide, keeping momentum
@@ -159,7 +168,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(easy){
   // Carry a powered arc through short lifts. Brake, clutch and loss of
   // steering release it immediately. No residual propulsion off throttle.
-  const effort=limit(abs(steer)/.45,0,1)*limit((v-1)/2,0,1)*limit((18-v)/6,0,1)
+  const effort=sure*limit(abs(steer)/.45,0,1)*limit((v-1)/2,0,1)*limit((18-v)/6,0,1)
   const power=clutch||braking||hand?0:Number(throttle)
   c.arcPower=mix(c.arcPower||0,power,power?8:2.7,h)
   const arc=effort*(hand||braking||clutch?0:limit(c.arcPower*2.7,0,1))
@@ -185,7 +194,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
    c.arc-=sign(c.arc)*2*Math.PI
   }
  }else c.arc=c.turns=0
- c.spin=mix(c.spin,kick+max(0,drive/longitudinalLimit-.85)+abs(beta)*c.gas+grip*.6,8,h)
+ c.spin=mix(c.spin,kick+(W?min(1.5,max(0,drive/longitudinalLimit-.85)):max(0,drive/longitudinalLimit-.85))+abs(beta)*c.gas+grip*.6,8,h)
  updateWheels(c,h,L,a)
 }
 function updateWheels(c,h,L,a){

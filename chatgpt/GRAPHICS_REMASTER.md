@@ -239,6 +239,42 @@ Etap 14, dźwięk silników i wydechy (`src/audio/`, `src/vehicles/Exhausts.js`)
 
 Etap 14, nie sprawdzono: brzmienie na słuch, prawdziwy telefon, Safari, jazda online. Pokój online nie przesyła rodzaju wydechu, więc partner zawsze brzmi jak z wydechem sportowym.
 
+Etap 15, wybór grafiki przy starcie (`src/ui/GraphicsPick.js`, `src/visual/Hardware.js`): AUTO zgaduje profil z nazwy karty, a podczas ładowania mierzy prawdziwe klatki i zapamiętuje wynik dla tego sprzętu i ekranu. Telefony kończą na HIGH, CINEMATIC jest tylko do ręcznego wyboru. Automatyczna rozdzielczość jest domyślnie włączona. Sprawdzono w Chromium: 1280×720, 390×844, 844×390, zapamiętany wybór, stare zapisy i opcje; testy w `tests/graphics-auto.mjs`.
+
+Etap 15, nie sprawdzono: pomiar na prawdziwej karcie graficznej i telefonie (test działał tylko z renderowaniem programowym, więc zawsze wybierał LOW), Safari i Firefox, logowanie na konto.
+
+Etap 16, skalowanie obrazu (`src/visual/Upscaler.js`): scena 3D w mniejszej rozdzielczości, wygładzenie schodków, powiększenie wzdłuż krawędzi (EASU) i wyostrzenie (RCAS). HUD zostaje w pełnej rozdzielczości. W opcjach rozdzielczość 3D 50–100%, przełącznik i siła wyostrzania. Gdy przy najniższej rozdzielczości dalej jest poniżej 48 FPS, wraca zwykłe rozciąganie. Sprawdzono w Chromium z renderowaniem programowym: ASPAL, Sudety z kabiną, powtórka i powrót z niej, 390×844; testy w `tests/upscaler.mjs`.
+
+Etap 16, nie sprawdzono: zysk FPS i koszt filtrów na prawdziwej karcie i telefonie, Safari i Firefox.
+
+Etap 17, poprawka AUTO: na iPadzie Pro M1 pomiar wybierał LOW. Pierwsze klatki po zmianie ustawień są wolne (bufory, szejdery), a stary pomiar brał je pod uwagę i nie liczył pracy procesora i karty równolegle. Teraz jest rozgrzewka i pomiar serii klatek, a po przejeździe AUTO samo się poprawia: 20 s w pełnej płynności podnosi poziom, 6 s poniżej 48 FPS przy najniższej rozdzielczości obniża go na stałe. Stare wyniki są mierzone od nowa. Testy w `tests/graphics-auto.mjs`.
+
+Etap 18, poprawki po audycie Codexa: Sudety przy 100% i ostrości 0% rysują się prosto na ekran, bez drugiego wygładzania. Wynik AUTO ucięty przez limit czasu jest tylko punktem startu następnego pomiaru. Wyostrzanie omija różnice wielkości ziarna obrazu, które w nocnych Sudetach zmieniało się w widoczną siatkę. Automatyczna rozdzielczość jest w `src/visual/Pace.js`: gdy zmniejszanie obrazu nic nie daje, wraca pełna ostrość, a stałe 30 FPS (tryb oszczędzania energii iPhone’a i iPada) nie obniża poziomu AUTO. Testy w `tests/pace.mjs`, `tests/upscaler.mjs` i `tests/graphics-auto.mjs`.
+
+Etap 17, nie sprawdzono: wynik na iPadzie po poprawce.
+
+Etap 18, wydajność dymu na ASPALU: na iPadzie Pro M1 (HIGH) średnio 54 FPS, przy bączkach w gęstym dymie chwilowo 28. Dym liczony jest teraz w połowie rozdzielczości i nakładany na gotowy obraz, a jego wzór pochodzi z tekstury. Kamyki na poboczu zostają w pełnej rozdzielczości. Automatyczna rozdzielczość reaguje szybciej poniżej 38 FPS. W scenie testowej (380 kłębów, renderowanie programowe) koszt dymu spadł z 2738 do 690 ms. Shadery dymu są gotowe podczas ładowania.
+
+Etap 18, nie sprawdzono: FPS na iPadzie po zmianie, dym w powtórce, w deszczu i w nocy.
+
+Etap 19, AUTO bez zjazdu na LOW: po jeździe poziom spada najwyżej o jeden względem pomiaru, dopiero po 10 s wolnej jazdy, a płynna jazda go przywraca. Stare wyniki są mierzone od nowa. Nie sprawdzono na iPadzie.
+
+Etap 20, awarie z wyborem (`src/physics/Breakdown.js`, `src/audio/BreakdownSound.js`, `src/ui/Trouble.js`): pytanie o naprawę przed jazdą uszkodzonym autem, a po przebiciu opony lub zagotowaniu wody wybór między garażem Ziomka a dalszą jazdą. Silnik zaciera się minutę i staje. Przebite koło ściąga auto na swoją stronę, felga iskrzy i się ściera, a po starciu dwóch felg auto mieli w miejscu. Działa w EASY, CLASSIC i PRO, testy w `tests/breakdown.mjs`. Przyciskiem „Wezwij Ziomka” można naprawić auto w każdej chwili awarii.
+
+Etap 20, nie sprawdzono: brzmienie na słuch, iPad, jazda online i kariera.
+
+Etap 21, opona zlatująca z felgi: po przebiciu flak człapie około 6 s jazdy, potem opona spada z szarpnięciem, odtacza się osobno, a kierowca mówi „Panie, opona zleciała z felgi!” (głos urządzenia i napis). Zostaje goła felga, która iskrzy, rysuje asfalt i przez minutę traci średnicę, a nadwozie siada w tym rogu. Testy w `tests/breakdown.mjs`.
+
+Etap 21, nie sprawdzono: głos i dźwięki na słuch, iPad.
+
+Etap 22, warunki w Sudetach (`src/physics/Conditions.js`): każda trasa ma własną listę pogody z nazwami i opisem drogi. Sudety dostały suchy asfalt w dzień i w nocy; uniform `uBare` zdejmuje śnieg z drogi, drzew, skał, znaków, dachów i aut, klasyczna grafika ma swój odpowiednik (`bare` w `winter.js`). Przyczepność na śniegu w dzień 0,57 → 0,85. Łańcuchy na tylne koła (`src/vehicles/Chains.js`, `c.chains`): wybór w menu albo pytanie, gdy auto przez około sekundę mieli kołami.
+
+Etap 22, nie sprawdzono: iPad, płynność na prawdziwej karcie, powtórka w nowych warunkach.
+
+Etap 23, zegary i awarie: `src/ui/Gauges.js` z `gauges.css` rysuje obrotomierz ze skalą modelu (E36 i E46 do 7, Golf IV do 8, V8 z wcześniejszym czerwonym polem), ciśnienie turbo, temperatury, kontrolkę ręcznego i kontrolki awarii. Awaria nie zatrzymuje jazdy, naprawa jest po dotknięciu kontrolki. Zakresy temperatur zależą od trasy i pogody (`climate` w `Conditions.js`): w słońcu około 2 razy dłużej niż dawniej, zimą jeszcze dłużej. Goła felga nie dymi.
+
+Etap 23, nie sprawdzono: iPad, pad i wibracje, kariera i gra online z kontrolkami awarii.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
@@ -247,3 +283,7 @@ Etap 14, nie sprawdzono: brzmienie na słuch, prawdziwy telefon, Safari, jazda o
 4. Postacie 3D i animacje w garażu.
 5. Płynne przejścia pory dnia i pogody.
 6. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
+
+Etap 21, podpowiedź o karcie graficznej (`src/ui/GpuHelp.js`): na Windows ekran wyboru grafiki i OPCJE pokazują, jak przełączyć przeglądarkę na mocniejszą kartę, z krokami dla Edge, Chrome, Firefox i Opery. Gdy gra działa na grafice wbudowanej lub bez karty, instrukcja rozwija się sama do czasu pierwszego pomiaru. Odczyt nazwy karty prosi teraz o tę samą kartę co gra. Testy w `tests/gpu-help.mjs`.
+
+Etap 21, nie sprawdzono: wygląd na prawdziwym Windows, nazwy ustawień w Chrome, Firefox i Operze.

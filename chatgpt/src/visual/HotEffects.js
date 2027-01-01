@@ -109,9 +109,9 @@ void main(){
   sparks(e, age) {
     if (e.scatter || age > 1.5) return
     const wood = /świerk|drzew|zaspa|choin|krzak/i.test(e.kind || ''), hit = e.impact || 0
-    const count = e.scrape ? 16 : min(74, 8 + hit * 0.95) * (wood ? 0.15 : 1)
+    const count = e.rim ? 5 + 9 * e.rim : e.scrape ? 16 : min(74, 8 + hit * 0.95) * (wood ? 0.15 : 1)
     const v = min(30, e.v || 0), fx = sin(e.yaw || 0), fz = -cos(e.yaw || 0), base = e.at * 13.7
-    const force = e.scrape ? 1.6 : 1.8 + min(5, hit * 0.075), y0 = e.scrape ? 0.3 : 0.42
+    const force = e.rim ? 1.3 + 1.7 * e.rim : e.scrape ? 1.6 : 1.8 + min(5, hit * 0.075), y0 = e.rim ? 0.02 : e.scrape ? 0.3 : 0.42
     for (let j = 0; j < count; j++) {
       const p = hash(base + j), q = hash(base + j * 1.7 + 5), s = hash(base + j * 2.3 + 11), u = hash(base + j * 3.1 + 17)
       const life = 0.28 + 0.95 * u * u
@@ -120,7 +120,7 @@ void main(){
       const vx = e.nx * force * (0.3 + q) + cos(turn) * wide + fx * v * (0.25 + 0.5 * q)
       const vz = e.nz * force * (0.3 + q) + sin(turn) * wide + fz * v * (0.25 + 0.5 * q)
       const vy = 0.5 + (e.scrape ? 2.2 : 3.6) * s * s + 1.1 * p
-      const x = e.cx + (p - 0.5) * 0.3, z = e.cz + (s - 0.5) * 0.3, y = 0.1 + y0 * q
+      const near = e.rim ? 0.1 : 0.3, x = e.cx + (p - 0.5) * near, z = e.cz + (s - 0.5) * near, y = (e.rim ? 0.02 : 0.1) + y0 * q
       const back = max(0, age - 0.02)
       flight(A3, age, x, y, z, vx, vy, vz)
       flight(B3, back, x, y, z, vx, vy, vz)
@@ -128,7 +128,7 @@ void main(){
       const heat = 1 - age / life, glow = 9 * heat * heat
       this.put(STREAK, B3[0], B3[1], B3[2], 0.0035 + 0.0035 * u, A3[0], A3[1], A3[2], glow * 1.25, glow * (0.16 + 0.62 * heat), glow * 0.42 * heat * heat, 0)
     }
-    const flash = exp(-age * (e.scrape ? 16 : 11)) * (e.scrape ? 0.22 : min(1, 0.12 + hit * 0.02)) * (wood ? 0.1 : 1)
+    const flash = (e.rim ? 0.45 : 1) * exp(-age * (e.scrape ? 16 : 11)) * (e.scrape ? 0.22 : min(1, 0.12 + hit * 0.02)) * (wood ? 0.1 : 1)
     if (flash > 0.01) {
       this.put(POOL, e.cx, 0.035, e.cz, 1.5, 0, 0, 0, flash * 1.1, flash * 0.55, flash * 0.17, 0)
       this.put(HALO, e.cx, 0.4, e.cz, 0.55, 0, 0, 0, flash * 0.7, flash * 0.36, flash * 0.12, 0)
