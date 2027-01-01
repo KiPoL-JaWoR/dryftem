@@ -267,6 +267,10 @@ Etap 21, opona zlatująca z felgi: po przebiciu flak człapie około 6 s jazdy, 
 
 Etap 21, nie sprawdzono: głos i dźwięki na słuch, iPad.
 
+Etap 22, warunki w Sudetach (`src/physics/Conditions.js`): każda trasa ma własną listę pogody z nazwami i opisem drogi. Sudety dostały suchy asfalt w dzień i w nocy; uniform `uBare` zdejmuje śnieg z drogi, drzew, skał, znaków, dachów i aut, klasyczna grafika ma swój odpowiednik (`bare` w `winter.js`). Przyczepność na śniegu w dzień 0,57 → 0,85. Łańcuchy na tylne koła (`src/vehicles/Chains.js`, `c.chains`): wybór w menu albo pytanie, gdy auto przez około sekundę mieli kołami.
+
+Etap 22, nie sprawdzono: iPad, płynność na prawdziwej karcie, powtórka w nowych warunkach.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

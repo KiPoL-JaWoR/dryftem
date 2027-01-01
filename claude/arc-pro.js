@@ -105,7 +105,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   const sliding=coast*clip((abs(beta)-.025)*9,0,1)
   const asphalt=s=>dry?s*(1+clip((s-.60)/.15,0,1)*(.075+.1*(1-s))):s
   const rearGrip = grip * (1+.19*coast+.04*road*c.gas) * (1 - (1 - compound) * (1-coast) * (dry ? clip((scale - 0.4) / 0.6, 0, 1) : 0))
-  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * asphalt(scale) * rearGrip * radius * (tune.traction ?? 1)
+  const budget = m * 9.81 * (1 - front + 0.075) * (dry ? 1.19 : 0.64) * asphalt(scale) * rearGrip * (c.chains || 1) * radius * (tune.traction ?? 1)
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
@@ -153,7 +153,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       sn = sin(d),
       U = u - r * y,
       V = w + r * x
-    const mu = (c.wheelGrip ? c.wheelGrip[i] : 1)*(1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * asphalt(c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
+    const mu = (c.wheelGrip ? c.wheelGrip[i] : 1)*(c.chains && !frontWheel ? c.chains : 1)*(1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * asphalt(c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
     // Sport valve also momentarily unloads the rear contact patch on engagement.
     const drive = frontWheel ? 0 : c.shaft * 0.5 - side * c.lsd
     contact(

@@ -41,6 +41,32 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/sudety-pogoda (tylko katalog claude/)
+WYKONANE ZMIANY:
+- Sudety mają własną listę pogody z nazwami zgodnymi z tym, co leży na drodze,
+  i nowe warunki: suchy asfalt w dzień i w nocy, bez śniegu w całej scenie.
+- Śnieg w Sudetach w dzień: przyczepność 0,57 -> 0,85. Huragan w Sudetach ma
+  teraz śliską drogę (0,9) zamiast przyczepności suchego asfaltu. Deszcz 0,75 -> 0,95.
+- Łańcuchy na tylne koła: pole w menu na każdej zaśnieżonej trasie albo pytanie
+  w trakcie jazdy, gdy auto przez około sekundę mieli kołami. Widać je na kołach.
+ZMODYFIKOWANE PLIKI:
+- claude/: online-game.js, arc-drive.js, arc-pro.js, winter.js, duo.js, index.html,
+  src/physics/Conditions.js, src/vehicles/Chains.js, VehicleFactory.js,
+  src/sudety/*, src/ui/ui.css, tests/conditions.mjs, GRAPHICS_REMASTER.md
+PRZEPROWADZONE TESTY:
+- Wszystkie testy z claude/tests, w tym nowy conditions.mjs (9 aut, 3 tryby jazdy).
+- Fizyka bez łańcuchów na 324 000 krokach identyczna z poprzednią.
+- Chromium bez karty graficznej: nowa i klasyczna grafika, menu na telefonie,
+  pytanie o łańcuchy w Sudetach i na ASPALU, obie odpowiedzi.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono iPada, płynności na prawdziwej karcie i powtórki w nowych warunkach.
+- Najsłabsze auto w trybie łatwym i klasycznym nie mieli kołami na ubitym śniegu,
+  więc przy jeździe na wprost pytanie się nie pojawia. Łańcuchy można włączyć w menu.
+- Łańcuchy nie mają własnego dźwięku.
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/opona-z-felgi, na podstawie gh-pages 674ce0c
 WYKONANE ZMIANY:
 - Po przebiciu: człapiący flak, potem opona zlatuje z felgi z szarpnięciem

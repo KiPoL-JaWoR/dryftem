@@ -119,6 +119,32 @@ const surface = `
  float spoil=(1.-road)*(1.-smoothstep(5.2,6.6,edge));
  g*=1.+spoil*1.5;
  alb*=mix(vec3(1.),vec3(.78,.74,.69),spoil*smoothstep(.45,.75,t2.b*.6+sNoise(p*1.9)*.5)*.75);
+ // Without snow: worn mountain asphalt with painted lines, gravel shoulders
+ // and last year's grass.
+ if(uBare>.5){
+  vec4 as=texture2D(uGritTex,p*.42),af=texture2D(uGritTex,p*1.37+.3);
+  road=1.-smoothstep(4.3,4.5,a+(t2.b-.5)*.22+(sNoise(p*1.1)-.5)*.16);
+  float blot=sNoise(p*.16)*.6+sNoise(p*.9+9.)*.4;
+  float lane=exp(-pow((a-1.28)/.34,2.))+exp(-pow((a-2.95)/.34,2.));
+  vec3 tar=vec3(.088,.089,.093)*(.58+.42*as.b+.4*af.b*fine)*(.78+.42*blot)*(1.-.17*lane);
+  // Repaired strips and sealed cracks.
+  float old=step(.72,sHash(floor(vec2(u/2.3+40.,s/9.))))*step(abs(fract(s/9.)-.5),.38);
+  tar*=1.-.3*old;
+  float crack=abs(sNoise(p*.55+sNoise(p*2.1)*.5)-.5);
+  tar*=1.-.55*(1.-smoothstep(.003,.014,crack))*fine;
+  float chip=.45+.55*smoothstep(.3,.62,as.b*.5+blot*.6);
+  float line=(1.-smoothstep(.055,.07,a))*step(fract(s/12.),.5)+(1.-smoothstep(.05,.065,abs(a-4.02)));
+  tar=mix(tar,vec3(.6,.6,.57),min(1.,line)*chip);
+  float stones=1.-smoothstep(4.55,5.05,a+(t1.b-.5)*.9);
+  float grass=smoothstep(.32,.62,sNoise(p*.45)*.6+sNoise(p*2.3)*.4);
+  vec3 soil=mix(vec3(.15,.115,.07),mix(vec3(.075,.1,.035),vec3(.17,.15,.065),sNoise(p*.21+5.)),grass)*(.5+.75*t1.b+.5*(t3.b-.5)*fine)*(.75+.5*sNoise(p*11.)*fine+.25*(1.-fine));
+  soil=mix(soil,vec3(.045,.055,.025)*(.6+.8*t2.b),smoothstep(9.,16.,a)*.6);
+  soil=mix(soil,vec3(.2,.19,.175)*(.45+1.1*af.b),stones);
+  alb=mix(soil,tar,road);
+  rough=mix(.96,.74-.16*lane*as.b,road);
+  g=mix((t1.xy-.5)*.5+(t2.xy-.5)*.9*fine,(as.xy-.5)*.75*close,road);
+  if(s>1000.&&s<1001.&&a<4.3)alb=mix(alb,vec3(mod(floor(s*2.)+floor(u*1.74+40.),2.)>.5?.8:.02),.9);
+ }
  // The road runs through a shaded cutting: contact darkening under the car.
  vec2 k=p-uCar.xy;vec2 l=vec2(k.x*uCar.w+k.y*uCar.z,-k.x*uCar.z+k.y*uCar.w);
  vec2 q=max(abs(l)-vec2(.62,1.75),0.);
@@ -137,7 +163,7 @@ const surface = `
  // Crystal facets: a few texels answer each exact view angle.
  vec3 ev=normalize(vViewPosition);
  vec4 spark=texture2D(uSnowTex,p*2.7);
- sGlint=step(.991,fract(spark.a*7.31+dot(ev,vec3(3.1,5.7,2.3))*2.2))*close*(1.-smoothstep(.5,.2,rough))*.05*uSparkle*(1.-under);
+ sGlint=step(.991,fract(spark.a*7.31+dot(ev,vec3(3.1,5.7,2.3))*2.2))*close*(1.-smoothstep(.5,.2,rough))*.05*uSparkle*(1.-under)*(1.-uBare);
 }
 `
 
