@@ -71,7 +71,7 @@ export class SudetyWorld {
     const at = car.parent
     parent.add(car)
     for (const l of scene.children.filter((o) => o.isLight)) parent.add(l.clone())
-    const size = this.renderer.getSize(new T.Vector2())
+    const size = this.renderer.output.size
     this.post.setSize(size.x, size.y, this.q)
     this.renderer.setRenderTarget(this.post.world)
     let done
@@ -130,7 +130,7 @@ export class SudetyWorld {
     if (!fx[3]) q.ao = 0
     const fine = this.q && this.q.step !== q.step
     this.q = q
-    const size = renderer.getSize(new T.Vector2())
+    const size = renderer.output.size
     if (this.active) {
       this.post.setSize(size.x, size.y, q)
       this.light.resize(fx[5] ? this.settings.get('shadowSize') : 0, q.beams)

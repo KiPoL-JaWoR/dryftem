@@ -1,6 +1,6 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 // SI units. Body axes forward/right, positive yaw right. Mesh order FL, RL, FR, RR.
-const { abs, sign, min, max, sin, cos, tan, atan2, exp, hypot, PI } = Math
+const { abs, sign, min, max, sin, cos, tan, atan2, exp, hypot, tanh, PI } = Math
 const clip = (x, l, h) => max(l, min(h, x))
 const follow = (a, b, k, h) => a + (b - a) * (1 - exp(-k * h))
 const radius = 0.326,
@@ -109,8 +109,8 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   c.torqueLimit = straight ? budget / (gearing[c.gear - 1] * 0.91) : hp * 2.15
   transmission(c, h, u, hp, open, hand)
   // Caster trail feeds the rack even with steering assistance disabled.
-  const tight = donut(c,h,input,open?0:throttle,brake,hand)
-  const strength=(c.padAssist??1)*(c.setup?.counter??100)/100
+  const tight = donut(c,h,input,open||c.sure===0?0:throttle,brake,hand)
+  const strength=(c.padAssist??1)*(c.setup?.counter??100)/100*(c.sure??1)
   const help = assist && !tight ? strength*clip((abs(beta) - 0.035) * 7, 0, 1) : 0
   const range = 0.135 + 0.68 / (1 + (v / 11) ** 2)
   const request = input * rack * (range + (input * beta < 0 ? min(0.65, abs(beta)) : 0))
@@ -153,7 +153,7 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
       sn = sin(d),
       U = u - r * y,
       V = w + r * x
-    const mu = (1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * asphalt(c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
+    const mu = (c.wheelGrip ? c.wheelGrip[i] : 1)*(1-.06*(c.jounce?.[i]||0))*(dry ? 1.19 : 0.64) * asphalt(c.surfaceGrip?.[i] ?? scale) * (frontWheel ? 1 : rearGrip*(1-c.hydroPulse*1.6))
     // Sport valve also momentarily unloads the rear contact patch on engagement.
     const drive = frontWheel ? 0 : c.shaft * 0.5 - side * c.lsd
     contact(
@@ -174,6 +174,12 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
     Fx += fx
     Fy += fy
     moment += x * fy - y * fx
+    if (c.wheelDrag?.[i]) {
+      // A flat tyre or a bare rim ploughs: the force acts at this corner only.
+      const way = hypot(U, V), plough = (c.wheelDrag[i] * load * tanh(way / 0.5)) / (way || 1)
+      Fx -= plough * U; Fy -= plough * V
+      moment -= x * plough * V - y * plough * U
+    }
     if (frontWheel) align -= t.fy * (radius * tan((7 * PI) / 180) + 0.026 / (1 + 12 * abs(t.alpha)))
     c.roll[i] = (c.roll[i] + t.omega * h) % (2 * PI)
   }

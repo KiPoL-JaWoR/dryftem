@@ -95,11 +95,12 @@ export function service(draw,finish){
  const dialog=by('pitStop'),canvas=by('pitArt'),g=canvas.getContext('2d'),button=by('pitButton'),label=by('pitTitle')
  let mode='',engine,side,id,paint,age,line,back,played=false
  dialog.oncancel=e=>e.preventDefault()
- function start(c,car,model){
-  engine=c.fault==='engine';side=c.fault==='left'?'LEWY TYŁ':'PRAWY TYŁ'
+ // scene: the part to repair, chosen by the driver after a breakdown.
+ function start(c,car,model,scene){
+  engine=scene==='engine';side=engine?'':scene.toUpperCase()
   id=car;paint=c.setup.paint||'#'+model.paint.toString(16).padStart(6,'0')
-  age=0;mode='burst';button.hidden=true;played=false
-  label.textContent=engine?'CHŁODNICA • 120°C':side+' • 200°C'
+  age=5;mode='burst';button.hidden=true;played=false
+  label.textContent=engine?'CHŁODNICA • SILNIK':side
   dialog.style.background="transparent";g.clearRect(0,0,1440,810);dialog.showModal();serviceSound(engine?5:0)
  }
  button.onclick=()=>{
@@ -137,7 +138,7 @@ export function service(draw,finish){
    caption(g,'ASPAL   ///   #DRYFTEM',720,326,48)
   }
   g.save()
-  if(!engine&&side==='PRAWY TYŁ'){g.translate(1440,0);g.scale(-1,1)}
+  if(!engine&&side.startsWith('PRAWY')){g.translate(1440,0);g.scale(-1,1)}
   sedan(g,age,engine,repair,paint,id)
   g.restore();g.restore()
   if(repair){

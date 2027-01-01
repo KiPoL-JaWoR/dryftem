@@ -1,7 +1,7 @@
 // The arcade drivetrain estimates revs from road speed and rear-wheel slip.
 // Pro already supplies crankshaft RPM, including its 7650 rpm torque cut.
 export function revs(c){
- if(c.fault==='engine')return 0
+ if(c.fault==='engine'||c.stalled)return 0
  if(c.rpm>0)return c.rpm
  const gear=Math.min(4,Math.floor(c.speed/9))
  const slip=Math.min(1.7,Math.max(0,c.spin||0))

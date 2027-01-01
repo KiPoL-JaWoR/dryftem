@@ -1,7 +1,9 @@
 import {loading} from './src/ui/Loading.js'
 import {EngineVoice,TurboVoice,soundKey,isTurbo,prepare} from './src/audio/EngineSound.js'
+import {BreakdownSound} from './src/audio/BreakdownSound.js'
+import {SEIZE} from './src/physics/Breakdown.js'
 import {exhaustOf} from './src/audio/Exhausts.js'
-import {revs,makeCut,makePops} from './exhaust.js?v=snd1'
+import {revs,makeCut,makePops} from './exhaust.js?v=brk1'
 import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop
@@ -234,7 +236,7 @@ $('#voiceOn').onchange=e=>{voice=e.target.checked;save('dryftemVoice',voice);if(
 let engineVoice,turboVoice,carId=0
 // The car decides how its engine sounds. Rendering starts while still in the menu.
 export function soundCar(id,setup){carId=id;prepare(soundKey(id,setup))}
-let ac,master,motor,skid,gravel,gravelTone,stones
+let broken,ac,master,motor,skid,gravel,gravelTone,stones
 const ramp=(param,value,time=.055)=>param.setTargetAtTime(value,ac.currentTime,time)
 function startFX(){
  const Context=window.AudioContext||window.webkitAudioContext
@@ -249,6 +251,7 @@ function startFX(){
   motor=ac.createGain();motor.gain.value=0;firePop=makePops(ac)
   engineVoice=new EngineVoice(ac,motor);turboVoice=new TurboVoice(ac,motor)
   cut=makeCut(ac,engineVoice.detune,master);motor.connect(cut.gate)
+  broken=new BreakdownSound(ac,master)
   // Filtered wheel rumble with separate short, irregular impacts in the same loop.
   const bed=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),data=bed.getChannelData(0)
   let thud=0,roll=0
@@ -321,6 +324,20 @@ export function soundState(mode){
  if(playing&&voice&&ac&&$('#race').value==='tyres'){tyreClip(tyreDrivers[pilot.value]||9);return}
  if(playing&&voice&&ac){if(newLines[pilot.value])loadPilot(pilot.value);else if(pilot.value==='maciek')maciek??=clip('maciek');else if(pilot.value==='skrzatu')skrzatu??=clip('skrzatu');else{loadDriver();extra??=clip('extra')}if(['police','night'].includes($('#race').value))police??=clip('patrol')}
 }
+function breakdownSound(c,fail,seize,rpm,load){
+ if(c.lockUp){
+  c.lockUp=false
+  const [o,g,now]=broken.stop()
+  o.connect(g).connect(master);o.start(now);o.stop(now+.5)
+ }
+ let rims=0,flat=0
+ if(fail?.torn)for(let i=0;i<4;i++)if(fail.torn>>i&1){
+  const pace=Math.min(1,Math.max(c.speed/13,i%2?Math.min(1,(c.spin||0)*(c.gas||0)):0))
+  const bare=Math.min(1,fail.rims[i]*14)
+  rims+=pace*bare*(c.sandMask?.25:1);flat+=c.speed>.6?(1-bare)*Math.min(1,.35+c.speed/15):0
+ }
+ broken.update({seize,rpm,load,rims:Math.min(1.3,rims),flat:Math.min(1,flat),v:Math.max(c.speed,8*(c.spin||0)*(c.gas||0)),duck:talk?.35:1})
+}
 export function soundFrame(c,dt,dry,pursuit){
  if(pursuit&&pursuit.time>=nextCall&&!talk&&voice&&elapsed<23500){
   nextCall=pursuit.time+10+Math.random()*4;shout(false,true)
@@ -343,7 +360,10 @@ export function soundFrame(c,dt,dry,pursuit){
  }
  if(!ac||!fx)return
  const load=c.reverse?.4:c.gas
- const rpm=revs(c)
+ // An engine running dry labours: lower, uneven revs under the grinding.
+ const fail=c.fail,seize=fail?.boil!=null?Math.min(1,fail.boil/SEIZE):0
+ const rpm=revs(c)*(1-.2*seize+.05*seize*Math.sin(ac.currentTime*23)*Math.sin(ac.currentTime*7.3))
+ breakdownSound(c,fail,seize,rpm,load)
  cut.set(!!c.limiting,!!c.setup?.v8)
  // A pipe torn off in a crash sounds like no silencer at all.
  engineVoice.use(soundKey(carId,c.setup,c.pipeBroken?'open':c.setup?.exhaust))
