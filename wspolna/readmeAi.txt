@@ -40,6 +40,26 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: ChatGPT Codex
+WERSJA / COMMIT: chatgpt/auto-rywala po #53
+WYKONANE ZMIANY:
+- W chatgpt/ model rywala respektuje opcję CCG/STD. Odświeżono wersje importów.
+- Testy zgodności logowania zapisano osobno w prywatnym repozytorium.
+ZMODYFIKOWANE PLIKI:
+- chatgpt/duo.js, online-game.js, driver-profile.js, index.html i ten dziennik.
+PRZEPROWADZONE TESTY:
+- Lokalnie room-sync.mjs, duo-poll.mjs i wybór modelu w obu ustawieniach.
+- Sprawdzono dotychczasową kopię. Eksport tymczasowy pozostał wyłączony.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez próby na dwóch urządzeniach. Dalsze działanie Sites po zmianie planu niepotwierdzone.
+INFORMACJE DLA DRUGIEGO AI:
+- Bez zmiany adresów serwerów i bez migracji chatgpt/.
+ZALECANE KOLEJNE ZADANIA:
+- Sprawdzić model rywala w pokoju na dwóch urządzeniach.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/auto-rywala, po połączeniu PR #52
 WYKONANE ZMIANY (claude/ i wspolna/):

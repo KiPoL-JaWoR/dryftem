@@ -254,7 +254,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
      const key=JSON.stringify(data.profile)
      if(key!==modelKey){
       if(vehicle)scene.remove(vehicle)
-      vehicle=choose(data.profile.car,false);scene.add(vehicle);vehicle.visible=false
+      vehicle=choose(data.profile.car,by('hdCar').checked);scene.add(vehicle);vehicle.visible=false
       modelKey=key;remote=null
      }
      if(!remote)remote=data.profile
