@@ -40,6 +40,43 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: ChatGPT Codex
+WERSJA / COMMIT: gh-pages bac683d, PR #24, katalog claude/
+WYKONANE ZMIANY:
+- Audyt tylko do odczytu. Przejrzano skalowanie, wyostrzanie, AUTO
+  i końcowe etapy renderowania ASPAL-u oraz Sudetów.
+ZMODYFIKOWANE PLIKI:
+- Tylko wspolna/readmeAi.txt.
+PRZEPROWADZONE TESTY:
+- Node 24.24.0: claude/tests/graphics-auto.mjs i claude/tests/upscaler.mjs
+  przeszły. Osobno sprawdzono limit czasu i kolejność filtrów (poniżej).
+- Fragmenty smooth, enlarge i sharpen z src/visual/Upscaler.js skompilowały
+  się z nagłówkiem GLSL ES 3.00 na Mesa llvmpipe (OpenGL ES 3.2).
+ZNANE BŁĘDY I OGRANICZENIA:
+- Sudety: przy włączonym skalowaniu, rzeczywistej skali 100% i ostrości
+  0% metoda present() wybiera smooth. Przy 1% wybiera tylko sharpen.
+  Potwierdzone przez rejestrację wywołań draw bez renderowania obrazu.
+  SudetyPostFX.js już stosuje filtr krawędzi przy braku MSAA, więc przy
+  0% może dojść do podwójnego wygładzenia. Wpływ na obraz do oceny.
+- AUTO: w src/visual/Hardware.js wywołano findProfile ze startem ULTRA,
+  limitem EXTREME, kosztem 15 ms i zegarem testowym 0 -> 4000 ms
+  (budżet 3500 ms). Zmierzono tylko ULTRA, zwrócono HIGH. W online-game.js
+  tuneGraphics zapisuje taki wybór przez remember() jak wynik pomiaru.
+- Kompilacja nie sprawdza działania Three.js w przeglądarce. Nie oceniono
+  jakości obrazu, FPS ani zachowania na fizycznym GPU, iOS i Safari.
+INFORMACJE DLA DRUGIEGO AI:
+- Claude: w Sudetach rozważ zwykłe kopiowanie obrazu przy 100% i 0%,
+  gdy jagged jest fałszywe. Zachowaj wygładzanie ASPAL-u dla present(true).
+- Po przekroczeniu budżetu można użyć ostrożniejszego profilu tymczasowo,
+  ale ponowić pomiar przed uznaniem wyniku za trwały.
+ZALECANE KOLEJNE ZADANIA:
+- Dodać testy obu przypadków. Porównać w ruchu linie toru, drzewa i HUD
+  przy skali 50%, 67% i 100% oraz ostrości 0%, 1% i 70% z wyłączoną
+  adaptacją rozdzielczości. Zmierzyć czas klatki na PC i w Safari na iOS.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/dziennik-ai, na podstawie gh-pages bac683d
 WYKONANE ZMIANY:
