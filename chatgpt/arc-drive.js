@@ -60,9 +60,9 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  c.gas=mix(c.gas,braking?0:throttle,throttle?tune.response:dry&&gripScale>.6?12.5:9,h)
  c.brake=mix(c.brake,braking,12,h)
  c.lock=mix(c.lock,pressure,hand?(s.hydro?65:23):10,h)
- // Store engine energy only while the driver holds the clutch under power.
+ // Let stored energy decay with free revs as the driver lifts off.
  c.kick=max(0,(c.kick||0)-h)
- if(clutch){c.wind=min(1,(c.wind||0)+h*throttle*5);c.kick=0}
+ if(clutch){c.wind=min(1,(c.wind||0)*Math.exp(-h*2.6*(1-throttle))+h*throttle*5);c.kick=0}
  else if(c.wind){if(throttle>.3&&!braking&&!hand)c.kick=.24*c.wind;c.wind=0}
  const kick=c.kick/.24
  freeRevs(c,h,clutch,tune.response)

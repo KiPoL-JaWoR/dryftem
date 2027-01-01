@@ -17,3 +17,23 @@ for (const [real, easy] of [[false, true], [false, false], [true, false]])
     assert(c.speed > 4, `${name}: pulls after release`)
     if (!real) assert.equal(c.revMix, 0)
   }
+
+// Easy and Classic store a clutch kick. PRO uses crankshaft inertia instead.
+for (const easy of [true, false]) {
+  for (let id = 0; id < tunes.length; id++) {
+    for (const hz of [60, 120]) {
+      const release = wait => {
+        const c = Object.assign(chassis(), { setup: settings(id), easy })
+        const step = (gas, clutch) => integrate(c, 1 / hz, 0, gas, false, false, true, true, 1, id, false, clutch)
+        for (let i = 0; i < hz; i++) step(1, true)
+        for (let i = 0; i < wait * hz; i++) step(0, true)
+        step(1, false)
+        return c.kick
+      }
+      const name = `${easy ? 'easy' : 'classic'} ${id} @ ${hz} Hz`
+      assert.equal(release(0), 0.24, `${name}: immediate release needs full kick`)
+      const delayed = release(10)
+      assert(delayed >= 0 && delayed < 1e-6, `${name}: residual kick ${delayed}`)
+    }
+  }
+}
