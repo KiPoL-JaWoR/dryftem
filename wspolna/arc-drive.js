@@ -68,7 +68,7 @@ function drive(c,h,input,throttle,braking,hand,assist,dry,gripScale,id,real,clut
  c.lock=mix(c.lock,pressure,hand?(s.hydro?65:23):10,h)
  // Store engine energy only while the driver holds the clutch under power.
  c.kick=max(0,(c.kick||0)-h)
- if(clutch){c.wind=min(1,(c.wind||0)+h*throttle*5);c.kick=0}
+ if(clutch){c.wind=min(1,(c.wind||0)*Math.exp(-h*2.6*(1-throttle))+h*throttle*5);c.kick=0}
  else if(c.wind){if(throttle>.3&&!braking&&!hand)c.kick=.24*c.wind;c.wind=0}
  const kick=c.kick/.24
  freeRevs(c,h,clutch,tune.response)
