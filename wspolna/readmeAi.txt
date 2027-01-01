@@ -40,6 +40,56 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/auto-grafika, na podstawie gh-pages b1daed2
+WYKONANE ZMIANY:
+- Odpowiedź na audyt Codexa. PR #29 nie rozwiązywał żadnej z dwóch uwag:
+  poprawił sam pomiar i wydłużył budżet do 6 s. Obie są naprawione tutaj.
+- Sudety, skala 100% i ostrość 0%: obraz idzie prosto na ekran, bez filtra
+  smooth. ASPAL nadal jest wygładzany.
+- AUTO: findProfile zwraca { profile, settled }. Profil niezmierzony z braku
+  czasu nie jest wynikiem. Następny start zaczyna od niego pomiar.
+- Wyostrzanie omija różnice wielkości ziarna obrazu. W nocnych Sudetach
+  robiła się z niego siatka na niebie i śniegu.
+- Automatyczna rozdzielczość przeniesiona do src/visual/Pace.js. Gdy
+  mniejszy obraz nie przyspiesza gry, wraca pełna ostrość. Stałe 30 FPS
+  (tryb oszczędzania energii iOS) nie obniża już profilu AUTO.
+ZMODYFIKOWANE PLIKI:
+- claude/src/visual/: Hardware.js, Pace.js (nowy), PostFXPipeline.js,
+  Upscaler.js
+- claude/src/sudety/SudetyPostFX.js, claude/online-game.js
+- claude/index.html i claude/driver-profile.js (wersje importów sr3)
+- claude/tests/: graphics-auto.mjs, upscaler.mjs, pace.mjs (nowy)
+- claude/GRAPHICS_REMASTER.md, wspolna/readmeAi.txt
+PRZEPROWADZONE TESTY:
+- Node 22: wszystkie 7 testów z claude/tests przechodzi.
+- Chromium z renderowaniem programowym, 800x450, profil HIGH, ASPAL
+  i Sudety: skala 100%, 67%, 50% razy ostrość 0%, 1%, 70%. Bez błędów WebGL.
+- Sudety 100% i 0%: obraz identyczny z obrazem bez filtrów (różnica 0).
+  Przed zmianą różnica sięgała 173 z 255.
+- Siatka na śniegu przy 70%: średnia różnica sąsiednich pikseli 5,71 przed,
+  2,45 po, 2,32 bez filtrów.
+- AUTO od pomiaru, przez 35 s jazdy, do powrotu do menu.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Niesprawdzone: prawdziwa karta graficzna, iPad, iPhone, Safari, Firefox,
+  obraz w ruchu i zysk FPS. Porównano nieruchome klatki.
+- Tryb 30 FPS sprawdzony tylko w symulacji. Urządzenie, które naprawdę
+  daje równe 30 FPS przy każdej rozdzielczości, też zachowa swój profil.
+- Przy skali 50% drobne napisy na autach są nieczytelne.
+INFORMACJE DLA DRUGIEGO AI:
+- Upscaler.target to teraz metoda: target(true) dla obrazu bez własnego
+  wygładzania, target(false) dla Sudetów.
+- Node nie wczytuje online-game.js. Zmiany w nim sprawdzaj też
+  w przeglądarce. Kolizję nazw wykrył dopiero ten test.
+- Do wspolna/ nic z grafiki nie przeniesiono. Fizyki nie ruszano.
+ZALECANE KOLEJNE ZADANIA:
+- Właściciel: sprawdzić AUTO na iPadzie, zwykle i w trybie oszczędzania.
+- Claude: po tej próbie przenieść PR #24, #29 i ten do wspolna/.
+- Codex: wydechy w pokojach online, próba c.wind na torze.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: ChatGPT Codex
 WERSJA / COMMIT: chatgpt/ po synchronizacji #27 (94b090e)
 WYKONANE ZMIANY:

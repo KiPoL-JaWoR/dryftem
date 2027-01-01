@@ -20,4 +20,29 @@ assert.deepEqual([s.render, s.sharp], [0, 1])
 store[KEY] = JSON.stringify({ profile: 'HIGH', pick: 'manual', auto: false, revision: 3, sharp: 'x', render: 3 })
 const old = new VisualSettings()
 assert.deepEqual([old.upscale, old.sharp, old.render, old.auto, old.state.profile], [true, 0.7, 0, false, 'HIGH'])
+
+// Which passes draw the picture. jagged: ASPAL, smooth: SUDETY.
+const { Upscaler } = await import('../src/visual/Upscaler.js')
+const passes = (on, size, sharp, jagged) => {
+  const seen = []
+  let to = null
+  const up = new Upscaler({ capabilities: { isWebGL2: true }, setSize() {}, setRenderTarget(t) { to = t }, render() { seen.push([up.soft, up.grow, up.crisp].indexOf(up.quad.material)); last = to } })
+  let last = up
+  up.configure(100, 100, size, size, { on, sharp })
+  const buffered = !!up.target(jagged)
+  up.present(jagged)
+  // Whatever is drawn, the last pass ends on the canvas.
+  assert.equal(seen.length > 0, buffered)
+  if (buffered) assert.equal(last, null)
+  return seen.map((i) => ['smooth', 'enlarge', 'sharpen'][i]).join()
+}
+assert.equal(passes(true, 100, 0, false), '')
+assert.equal(passes(true, 100, 0.01, false), 'sharpen')
+assert.equal(passes(true, 50, 0, false), 'enlarge')
+assert.equal(passes(true, 50, 0.7, false), 'enlarge,sharpen')
+assert.equal(passes(true, 100, 0, true), 'smooth')
+assert.equal(passes(true, 100, 0.7, true), 'smooth,sharpen')
+assert.equal(passes(true, 50, 0, true), 'smooth,enlarge')
+assert.equal(passes(true, 50, 0.7, true), 'smooth,enlarge,sharpen')
+assert.equal(passes(false, 50, 0.7, true), '')
 console.log('ok')

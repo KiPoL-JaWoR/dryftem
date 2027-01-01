@@ -249,6 +249,8 @@ Etap 16, nie sprawdzono: zysk FPS i koszt filtrów na prawdziwej karcie i telefo
 
 Etap 17, poprawka AUTO: na iPadzie Pro M1 pomiar wybierał LOW. Pierwsze klatki po zmianie ustawień są wolne (bufory, szejdery), a stary pomiar brał je pod uwagę i nie liczył pracy procesora i karty równolegle. Teraz jest rozgrzewka i pomiar serii klatek, a po przejeździe AUTO samo się poprawia: 20 s w pełnej płynności podnosi poziom, 6 s poniżej 48 FPS przy najniższej rozdzielczości obniża go na stałe. Stare wyniki są mierzone od nowa. Testy w `tests/graphics-auto.mjs`.
 
+Etap 18, poprawki po audycie Codexa: Sudety przy 100% i ostrości 0% rysują się prosto na ekran, bez drugiego wygładzania. Wynik AUTO ucięty przez limit czasu jest tylko punktem startu następnego pomiaru. Wyostrzanie omija różnice wielkości ziarna obrazu, które w nocnych Sudetach zmieniało się w widoczną siatkę. Automatyczna rozdzielczość jest w `src/visual/Pace.js`: gdy zmniejszanie obrazu nic nie daje, wraca pełna ostrość, a stałe 30 FPS (tryb oszczędzania energii iPhone’a i iPada) nie obniża poziomu AUTO. Testy w `tests/pace.mjs`, `tests/upscaler.mjs` i `tests/graphics-auto.mjs`.
+
 Etap 17, nie sprawdzono: wynik na iPadzie po poprawce.
 
 ## 6. Następne zadania, w kolejności

@@ -48,10 +48,11 @@ function result() {
     return d?.method === METHOD && d.place === place() && AUTO_ORDER.includes(d.profile) ? d : null
   } catch { return null }
 }
-export const measured = () => result()?.profile || null
+// An unsettled result ran out of time: a good place to go on from next time.
+export const measured = () => { const d = result(); return d && d.settled !== false ? d.profile : null }
 // limit: the best profile that did not turn out too slow on the road.
-export function remember(profile, limit = result()?.limit) {
-  try { localStorage.setItem(RESULT, JSON.stringify({ method: METHOD, place: place(), profile, limit })) } catch {}
+export function remember(profile, limit = result()?.limit, settled = true) {
+  try { localStorage.setItem(RESULT, JSON.stringify({ method: METHOD, place: place(), profile, limit, settled })) } catch {}
 }
 export const limit = () => result()?.limit || ceiling()
 
@@ -81,13 +82,14 @@ export function afterDrive(profile, top, good, bad) {
   if (good >= 20 && bad === 0 && i < last) return { profile: AUTO_ORDER[i + 1] }
   return null
 }
-export const autoProfile = () => measured() || guessProfile(hardware())
+export const autoProfile = () => result()?.profile || guessProfile(hardware())
 
 // Walks the profiles until a frame fits. cost(profile) gives milliseconds.
 // A race costs more than the menu, so the limits leave room below 16.7 ms.
+// settled: false when time ran out before the returned profile was measured.
 export async function findProfile(cost, start, top, { slow = 12, quick = 8, budget = 6000, now = () => performance.now() } = {}) {
   const end = now() + budget, last = AUTO_ORDER.indexOf(top)
-  let i = Math.min(AUTO_ORDER.indexOf(start), last), way = 0
+  let i = Math.min(AUTO_ORDER.indexOf(start), last), way = 0, settled = true
   for (;;) {
     const ms = await cost(AUTO_ORDER[i])
     // Hopeless at any setting: do not spend more time on it.
@@ -98,7 +100,7 @@ export async function findProfile(cost, start, top, { slow = 12, quick = 8, budg
       if (way > 0) break
       way = -1
     } else if (ms < quick && way >= 0 && i < last) { i++; way = 1 } else break
-    if (now() > end) { if (way > 0) i--; break }
+    if (now() > end) { if (way > 0) i--; else settled = false; break }
   }
-  return AUTO_ORDER[i]
+  return { profile: AUTO_ORDER[i], settled }
 }
