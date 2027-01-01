@@ -1,5 +1,6 @@
 import { VisualSettings } from '../visual/VisualSettings.js'
 import { hardware, autoProfile, measured } from '../visual/Hardware.js'
+import { gpuHelp } from './GpuHelp.js'
 // Graphics chooser shown right after the driver gate, before anything is drawn.
 const SKIP = 'beta_dryftem_gfx_skip'
 const LIST = [
@@ -29,6 +30,8 @@ export function askGraphics() {
  <button type="submit">DALEJ ❯❯</button></form>`
   box.querySelector('.facts').textContent = facts.join(' · ')
   box.querySelector('.auto small').textContent = measured() ? 'Zmierzone na tym sprzęcie: ' + auto + '.' : 'Zalecane. Gra zmierzy ten sprzęt podczas ładowania.'
+  const help = gpuHelp()
+  if (help) { help.open = help.classList.contains('warn') && !measured(); box.querySelector('.facts').after(help) }
   const form = box.querySelector('form')
   form.elements.q.value = choice
   form.elements.scale.checked = settings.auto

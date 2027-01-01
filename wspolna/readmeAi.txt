@@ -41,6 +41,36 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/podpowiedz-gpu, na podstawie gh-pages 55ec71b
+WYKONANE ZMIANY:
+- Na Windows gra pokazuje, jak przełączyć przeglądarkę na mocniejszą kartę
+  graficzną: na ekranie wyboru grafiki i w OPCJACH. Kroki dla Edge, Chrome,
+  Firefox i Opery.
+- Instrukcja rozwija się sama, gdy działa grafika wbudowana lub sam
+  procesor, do czasu pierwszego pomiaru AUTO. Na innych systemach jej nie ma.
+- Odczyt nazwy karty prosi o tę samą kartę co gra (high-performance).
+ZMODYFIKOWANE PLIKI:
+- nowe w claude/: src/ui/GpuHelp.js, tests/gpu-help.mjs
+- claude/: src/visual/Hardware.js, src/ui/GraphicsPick.js,
+  src/ui/graphics.css, online-game.js, driver-profile.js, index.html,
+  GRAPHICS_REMASTER.md
+PRZEPROWADZONE TESTY:
+- Wszystkie 9 testów z claude/tests przechodzi.
+- Chromium z renderowaniem programowym i podstawioną nazwą karty: Edge
+  z Intel UHD i z RTX 4050, 1536x730 i 844x390, OPCJE, iPad bez instrukcji.
+- Laptop właściciela (i5-12450H, RTX 4050, Edge 159): po ręcznym
+  przełączeniu karty 144 FPS na najwyższych ustawieniach. Wcześniej LOW.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Sama podpowiedź niesprawdzona na prawdziwym Windows. Nazwy ustawień
+  w Chrome, Firefox i Operze niesprawdzone.
+- Strona nie wie, czy komputer ma drugą kartę, więc pisze „jeśli ma”.
+INFORMACJE DLA DRUGIEGO AI:
+- Zmiana tylko w claude/. Fizyki nie ruszano.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/awarie, na podstawie gh-pages 2acd237
 WYKONANE ZMIANY:
 - Przed jazdą uszkodzonym autem gra pyta o naprawę.

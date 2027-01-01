@@ -8,7 +8,7 @@ export function hardware() {
   if (cached) return cached
   let raw = '', webgl = false
   try {
-    const gl = document.createElement('canvas').getContext('webgl2')
+    const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }) // the same card as the game asks for
     if (gl) {
       webgl = true
       const info = gl.getExtension('WEBGL_debug_renderer_info')
@@ -24,6 +24,13 @@ export function gpuName(raw) {
   // "ANGLE (vendor, model details, driver)"
   if (angle) s = angle[1].split(', ')[1] || angle[1]
   return s.replace(/^ANGLE Metal Renderer: /, '').replace(/ ?\(0x[0-9a-f]+\)/gi, '').replace(/ (Direct3D|vs_|OpenGL|\/PCIe|Vulkan).*$/i, '').replace(/ ?\((R|TM)\)/gi, '').replace(/, or similar$/, '').trim()
+}
+// 'software': no graphics card at work. 'integrated': the one inside the processor.
+export function slowCard(raw) {
+  if (/swiftshader|llvmpipe|basic render|software/i.test(raw)) return 'software'
+  const name = gpuName(raw)
+  if (/intel.*(hd|uhd|iris|arc graphics)/i.test(name) || /radeon( vega \d+| \d{3}m)? graphics|radeon \d{3}m$/i.test(name)) return 'integrated'
+  return null
 }
 export function guessProfile({ raw, webgl, touch, cores = 0 }) {
   if (!webgl || /swiftshader|llvmpipe|basic render|software/i.test(raw)) return 'LOW'

@@ -271,3 +271,7 @@ Etap 20, nie sprawdzono: brzmienie na słuch, iPad, jazda online i kariera.
 4. Postacie 3D i animacje w garażu.
 5. Płynne przejścia pory dnia i pogody.
 6. Siatki, kontenery i większe trybuny na ASPALU. Auto może wjechać wszędzie, więc nowe obiekty stałe wymagają zgody na zmianę kolizji.
+
+Etap 21, podpowiedź o karcie graficznej (`src/ui/GpuHelp.js`): na Windows ekran wyboru grafiki i OPCJE pokazują, jak przełączyć przeglądarkę na mocniejszą kartę, z krokami dla Edge, Chrome, Firefox i Opery. Gdy gra działa na grafice wbudowanej lub bez karty, instrukcja rozwija się sama do czasu pierwszego pomiaru. Odczyt nazwy karty prosi teraz o tę samą kartę co gra. Testy w `tests/gpu-help.mjs`.
+
+Etap 21, nie sprawdzono: wygląd na prawdziwym Windows, nazwy ustawień w Chrome, Firefox i Operze.
