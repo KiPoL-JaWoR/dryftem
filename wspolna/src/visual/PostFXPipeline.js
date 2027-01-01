@@ -197,6 +197,18 @@ export class PostFXPipeline {
     renderer.setRenderTarget(null)
     renderer.render(post, screen)
   }
+  // Link the programs before the first frame, including those of hidden objects.
+  compile(scene, camera) {
+    this.renderer.setRenderTarget(this.frame)
+    this.renderer.compile(scene, camera)
+    const drawn = []
+    scene.traverse((o) => { if (o.isMesh) drawn.push([o, o.material]) })
+    for (const [o] of drawn) o.material = this.depth
+    this.renderer.compile(scene, camera)
+    for (const [o, own] of drawn) o.material = own
+    this.renderer.setRenderTarget(null)
+    this.renderer.compile(this.post, this.screen)
+  }
   dispose() {
     for (const resource of [
       this.frame,

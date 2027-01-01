@@ -1,0 +1,18 @@
+/* Loading screen with Ziomek: a strip of three panels, one panel at a time in portrait. */
+#loading{--text:#f4f6f8;--amber:#ffb749;--face:Arial,sans-serif;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#061420;color:var(--text);overflow:hidden;outline:none;font-family:var(--face);transition:opacity .3s}
+#loading.gone{opacity:0}
+#loading::backdrop{background:#061420}
+#loading.gone::backdrop{background:transparent}
+#loading .strip{position:absolute;inset:0;display:flex;gap:4px}
+#loading .strip img{flex:1 1 0;width:0;min-width:0;height:100%;object-fit:cover;object-position:50% 0;filter:brightness(.24) saturate(.25);transition:filter .45s,opacity .35s}
+#loading .strip img.lit{filter:none}
+#loading .dash{position:absolute;left:0;right:0;bottom:0;padding:130px max(4vw,env(safe-area-inset-right)) max(36px,calc(env(safe-area-inset-bottom) + 24px)) max(4vw,env(safe-area-inset-left));background:linear-gradient(transparent,#061420e0 45%,#061420)}
+#loading .word{font:italic 1000 clamp(38px,min(8vw,13vh),104px)/1 Arial,sans-serif;letter-spacing:-.04em;transform:scaleX(.88) skew(-4deg);transform-origin:left;margin:0}
+#loading .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:12px 0 30px;font-weight:600;font-size:clamp(14px,1.5vw,18px)}
+#loading output{font-variant-numeric:tabular-nums;color:var(--amber)}
+#loading .rail{position:relative;height:10px;margin:0 30px;border-radius:5px;background:#ffffff2e}
+#loading .rail i{display:block;height:100%;width:0;border-radius:5px;background:var(--amber)}
+#loading .rail b{position:absolute;left:0;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:3px solid var(--amber);background:#061c2b url(../../loading/miny.webp) 0 0/500% 100%}
+@media(orientation:portrait){#loading .strip img{position:absolute;inset:0;width:100%;opacity:0}#loading .strip img.now{opacity:1;filter:none}}
+@media(max-height:500px){#loading .row{margin:6px 0 24px}#loading .rail b{width:48px;height:48px;margin:-24px}}
+@media(prefers-reduced-motion:reduce){#loading,#loading .strip img{transition:none}}

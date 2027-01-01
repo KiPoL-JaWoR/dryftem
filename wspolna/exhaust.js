@@ -5,7 +5,22 @@ export function revs(c){
  if(c.rpm>0)return c.rpm
  const gear=Math.min(4,Math.floor(c.speed/9))
  const slip=Math.min(1.7,Math.max(0,c.spin||0))
- return Math.min(7800,900+(c.speed-gear*9)*540+c.gas*960+slip*(700+3060*c.gas))
+ const rpm=Math.min(7800,900+(c.speed-gear*9)*540+c.gas*960+slip*(700+3060*c.gas))
+ return c.revMix?rpm+(c.freeRevs-rpm)*c.revMix:rpm
+}
+
+// With the clutch held the engine of the arcade drivetrain runs free of the
+// wheels. Releasing it brings the revs back to road speed within a moment.
+export function freeRevs(c,h,clutch,response){
+ if(clutch){
+  if(!c.revMix)c.freeRevs=revs(c)
+  c.revMix=1
+  const target=900+7500*c.gas,rate=target>c.freeRevs?response*.9:2.6
+  c.freeRevs=Math.min(7800,c.freeRevs+(target-c.freeRevs)*(1-Math.exp(-h*rate)))
+ }else if(c.revMix){
+  c.revMix*=Math.exp(-h*12)
+  if(c.revMix<.01)c.revMix=0
+ }
 }
 
 export function exhaustState(c,throttle,dt){
@@ -25,7 +40,7 @@ export function exhaustState(c,throttle,dt){
 // The same shape gates the firing pulses and pulls the pitch down during cuts.
 export function makeCut(ctx,osc,output){
  const gate=ctx.createGain(),depth=ctx.createGain(),pitch=ctx.createGain()
- gate.connect(output);depth.connect(gate.gain);depth.connect(pitch);pitch.connect(osc.detune)
+ gate.connect(output);depth.connect(gate.gain);depth.connect(pitch);pitch.connect(osc)
  depth.gain.value=0;pitch.gain.value=94
  const n=Math.round(ctx.sampleRate*.126),b=ctx.createBuffer(1,n,ctx.sampleRate)
  const data=b.getChannelData(0)

@@ -2,6 +2,7 @@ import {bodyDamage} from '../../wreck.js'
 import {seatOffset,wheelTurn} from '../../cabin.js'
 import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
+import { fitTips } from './Exhausts.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
 function batch(group) {
@@ -377,6 +378,7 @@ export class VehicleFactory {
     }
     const tips=new T.Group()
     car.add(tips)
+    tips.userData.at = (coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]).map((x) => [x, 0.18, rear + 0.04])
     for (let x of coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]) {
       mesh(new T.CylinderGeometry(0.051, 0.051, 0.23, 18), silver, x, 0.18, rear - 0.08,tips).rotation.x =
         Math.PI / 2
@@ -495,6 +497,7 @@ export class VehicleFactory {
       if(s.rim)rim.color.set(s.rim)
       if(model.team)blackRim.color.set(s.rim||0x25232a)
       for(const [o,y] of solid)o.position.y=y+s.height/100
+      fitTips(tips,s.exhaust||'')
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100
       if(s.sticker){

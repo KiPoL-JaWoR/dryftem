@@ -1,4 +1,5 @@
 import {condition,repair,summary} from './impact.js'
+import {EXHAUSTS,exhaustOf} from './src/audio/Exhausts.js'
 // Rear longitudinal and lateral limits, relative to the stock tyre.
 const tyres=new Map([
  ['',{name:'Seria',traction:1,side:1}],
@@ -7,7 +8,7 @@ const tyres=new Map([
  ['pro',{name:'Gałgany nalewatory pro',traction:1.36,side:1.14}]
 ])
 const stock={rearTyre:'',turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
- frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,
+ frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,exhaust:'',
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
 // Szerszeń Mańka. Zero spring offset corresponds to 50% in the garage.
 export const starterId=4
@@ -22,6 +23,7 @@ function decode(data){
  for(const k in s)if(typeof data?.[k]===typeof s[k])s[k]=data[k]
  for(const [k,[min,max]] of Object.entries(ranges))if(!(s[k]>=min&&s[k]<=max))s[k]=stock[k]
  if(!tyres.has(s.rearTyre))s.rearTyre=stock.rearTyre
+ if(!EXHAUSTS.has(s.exhaust))s.exhaust=stock.exhaust
  if(data?.steerDeg==null&&s.angle)s.steerDeg=53
  if(data?.diffLock==null&&s.lsd)s.diffLock=80
  s.angle=s.steerDeg>40;s.lsd=s.diffLock>=60
@@ -85,7 +87,7 @@ export function dynamics(c,s,base,build){
   thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(1+(s.diffLock-40)*.0025)},
   {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
 }
-export function install(dialog,id,name,base,build,apply,preview){
+export function install(dialog,id,name,base,build,apply,preview,listen){
  const s={...settings(id)}
  const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
  const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output> ${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
@@ -127,6 +129,12 @@ export function install(dialog,id,name,base,build,apply,preview){
  <div class="ccSlots"><select aria-label="Zestaw dla tego auta" id="ccSlot"><option value="1">Zestaw 1</option><option value="2">Zestaw 2</option><option value="3">Zestaw 3</option></select><button type="button" id="ccLoad">Wczytaj</button><button type="button" id="ccSave">Zapisz</button></div>
  ${id===starterId?'<button type="button" id="ccManiek" style="width:100%">Nastawy Mańka · V8 Turbo</button>':''}
  <small id="ccInfo" role="status"></small>
+ <section class="ccExhaust">
+ <label style="grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px">Wydech
+ <select name="exhaust" style="width:100%;min-width:0;padding:8px;font-size:14px">${Array.from(EXHAUSTS,([key,e])=>`<option value="${key}">${e.name}</option>`).join('')}</select>
+ <small id="exhaustInfo" style="color:#76ffdc;line-height:1.4;white-space:normal"></small></label>
+ <button type="button" id="ccRev">▶ Odpal i przegazuj</button>
+ </section>
  <section>
  <label style="grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px">Opony tylne
  <select name="rearTyre" style="width:100%;min-width:0;padding:8px;font-size:14px">${Array.from(tyres,([key,t])=>`<option value="${key}">${t.name}</option>`).join('')}</select>
@@ -175,6 +183,7 @@ export function install(dialog,id,name,base,build,apply,preview){
   const stats=spec(shown,base,build)
   const tyre=tyres.get(shown.rearTyre)||tyres.get('')
   f.querySelector('#rearTyreInfo').textContent=tyre.name+' · Trakcja '+Math.round(100*tyre.traction)+'% · Przyczepność boczna '+Math.round(100*tyre.side)+'%'
+  f.querySelector('#exhaustInfo').textContent=exhaustOf(shown).detail+' · zmienia dźwięk i wygląd, nie moc'
   f.querySelector('strong').textContent=build.hp+' → '+stats.hp+' KM   /   '+stats.mass+' kg · Przód '+shown.frontGrip+'%'
   f.querySelector('p').textContent=modified(shown)?'TOP 100 · tuning · poza rekordami serii':'Ustawienia seryjne · TOP 100'
  }
@@ -252,6 +261,8 @@ export function install(dialog,id,name,base,build,apply,preview){
   if(e.name==='lsd')f.elements.diffLock.value=s.diffLock=s.lsd?80:40
   if(e.name==='diffLock')f.elements.lsd.checked=s.lsd=s.diffLock>=60
   update(e.name)}
+ f.querySelector('#ccRev').onclick=()=>listen?.(compare.getAttribute('aria-pressed')==='true'?settings(id):s)
+ dialog.addEventListener('close',()=>listen?.(null),{once:true})
  f.querySelector('#ccCancel').onclick=f.querySelector('header button').onclick=()=>dialog.close()
  f.querySelector('#ccReset').onclick=()=>{f.dataset.dirty='1';Object.assign(s,stock);fill();dialog.scrollTop=0}
  f.onsubmit=e=>{

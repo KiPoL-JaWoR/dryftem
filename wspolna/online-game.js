@@ -1,15 +1,16 @@
 import {hurricane,stormTraffic,gust} from './hurricane.js?v=gust1'
 const traffic=stormTraffic()
 import {career} from './career.js?v=maniek1'
+import {loading} from './src/ui/Loading.js'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
 import {pole,condition} from './impact.js'
-import {revs,exhaustState} from './exhaust.js?v=14f962b3ba'
+import {revs,exhaustState} from './exhaust.js?v=sh1'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=easy1'
-import {online} from './duo.js?v=gust1'
+import {online} from './duo.js?v=sh1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -27,7 +28,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=gust1"
+import {soundCar,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=sh1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -385,8 +386,8 @@ function openCustoms(){
  const inRoom=duo?.active&&mode===2
  if((mode!==0&&!inRoom)||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
- carState.setup=settings(activeCar);refreshPower();record()
-},(dialog,id)=>showroom(dialog,id,graphics))
+ carState.setup=settings(activeCar);refreshPower();record();soundCar(activeCar,carState.setup)
+},(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts))
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
  for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)
@@ -395,13 +396,34 @@ function openCustoms(){
   pick.title='Podczas pojedynku tuning dotyczy aktualnego auta'
   return
  }
- pick.onchange=()=>{
+ // Asked inside the garage: some phone browsers and in-app views block
+ // confirm(), and the list then silently jumped back to the previous car.
+ const form=dialog.querySelector('form'),ask=document.createElement('div')
+ ask.className='ccSwitch';ask.hidden=true;ask.setAttribute('role','alertdialog');ask.setAttribute('aria-label','Niezamontowane zmiany')
+ ask.innerHTML='<p></p><button type="button" data-do="mount">Zamontuj i zmień</button><button type="button" data-do="drop">Odrzuć i zmień</button><button type="button" data-do="stay">Zostań</button>'
+ form.append(ask)
+ const go=()=>{
   const id=Number(pick.value)
-  if(dialog.querySelector('form').dataset.dirty&&!confirm('Zmienić auto i odrzucić niezapisane zmiany?')){
-   pick.value=String(activeCar);return
-  }
   dialog.addEventListener('close',()=>{selectCar(id,false);openCustoms()},{once:true})
-  dialog.close()
+ }
+ pick.onchange=()=>{
+  if(pick.value===String(activeCar)){ask.hidden=true;return}
+  if(!form.dataset.dirty){go();dialog.close();return}
+  ask.querySelector('p').textContent='Masz niezamontowane zmiany w '+models[activeCar].name+'. Co z nimi zrobić?'
+  ask.hidden=false
+  ask.querySelector('button').focus()
+ }
+ ask.onclick=e=>{
+  const act=e.target.dataset.do
+  if(!act)return
+  ask.hidden=true
+  if(act==='stay'){pick.value=String(activeCar);return}
+  go()
+  if(act==='drop'){dialog.close();return}
+  // Mounting is switched off while the saved setup is being compared.
+  const compare=dialog.querySelector('.ccCompare')
+  if(compare.getAttribute('aria-pressed')==='true')compare.click()
+  form.requestSubmit()
  }
 
 }
@@ -665,6 +687,7 @@ function reflectUI(){
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=starterId
 function loadBody(id){
+ soundCar(id,settings(id))
  if(choose)fallbackCar=choose(id,hdBox.checked)
  else winterFX.select(id,hdBox.checked)
 }
@@ -1524,7 +1547,32 @@ duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest
  exitToMenu()
 },!!renderer.cpu,cbDuck,nearbyCar,cupVoice)
 window.addEventListener('pagehide',()=>duo.leave())
-workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
+workshop(drawFallbackCar);selectRoute('original');window.onpagehide=record
+// Link the shaders and draw the first frames behind the loading screen.
+// The driver works in parallel, so the page stays responsive meanwhile.
+async function prepare(){
+ if(!winterFX)return
+ const pause=ms=>new Promise(done=>setTimeout(done,ms))
+ loading.show(.35,'Kompilacja szejderów')
+ await pause(30)
+ winterFX.look(weather()==='default'?'day':weather(),unit,false)
+ winterFX.compile()
+ const limit=performance.now()+20000
+ for(;;){
+  const all=renderer.info.programs,ready=all.filter(p=>p.isReady()).length
+  loading.show(.35+.5*ready/all.length,'Kompilacja szejderów '+ready+'/'+all.length)
+  if(ready===all.length||performance.now()>limit)break
+  await pause(40)
+ }
+ loading.show(.88,'Rozgrzewam opony')
+ await pause(30)
+ render()
+ loading.show(.96)
+ await pause(30)
+}
+prepare().catch(e=>console.error('Przygotowanie grafiki',e)).then(()=>loading.finish()).then(()=>{
+ last=performance.now();requestAnimationFrame(loop)
+})
 function software(){
  const b=$('#world'),ctx=b.getContext('2d')
  function renderCPU(){
