@@ -230,3 +230,9 @@
 #vipPanel footer{background:var(--ink)}
 #customs #ccRev{grid-column:1/-1;min-height:42px;border:1px solid var(--amber);color:var(--amber);background:transparent}
 #customs .ccExhaust{margin-bottom:10px}
+#customs .ccSwitch{position:absolute;z-index:5;top:72px;right:max(2vw,env(safe-area-inset-right));width:min(380px,92vw);display:grid;gap:8px;padding:16px;background:var(--panel);border:1px solid var(--amber);border-radius:6px;box-shadow:0 12px 40px #000a}
+#customs .ccSwitch[hidden]{display:none}
+#customs .ccSwitch p{margin:0 0 4px;color:var(--text);font-size:15px;line-height:1.35}
+#customs .ccSwitch button{min-height:44px}
+#customs .ccSwitch [data-do=mount]{background:var(--amber);border-color:var(--amber);color:#14100a}
+@media(max-height:420px){#customs .ccSwitch{top:48px;padding:10px}}
