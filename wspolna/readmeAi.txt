@@ -41,6 +41,31 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/nowy-serwer, po połączeniu PR #48
+WYKONANE ZMIANY (tylko claude/ i narzedzia/):
+- claude/ łączy się z nowym serwerem próbnym na Cloudflare: konta, TOP 100
+  i pokoje. Adres jest w jednym pliku: claude/serwer.js.
+- Logowanie: bcrypt liczy przeglądarka (haslo.js, bcrypt.js). Serwer
+  dostaje pole proof zamiast password. Stare hasła będą działać.
+- Przeniesiono do claude/ rzadszą synchronizację Codexa z PR #45.
+- Budowanie: nowy adres w CSP i licencja bcryptjs.
+PRZEPROWADZONE TESTY:
+- Wszystkie testy claude/tests (z nowym haslo.mjs) i narzedzia.
+- Chromium, zbudowana gra z lokalną kopią serwera: rejestracja, zapis,
+  złe hasło, logowanie, pokój 2/2 przez serwer.
+ZNANE BŁĘDY I OGRANICZENIA:
+- P2P między dwoma urządzeniami, Safari i działający serwer próbny
+  do sprawdzenia przez właściciela.
+INFORMACJE DLA DRUGIEGO AI:
+- Serwer próbny ma osobną, testową bazę. Prawdziwych kont tam nie ma.
+- Gracz w claude/ nie spotka się w pokoju z graczem z innej wersji.
+- wspolna/, chatgpt/, beta/ i główna nadal używają serwerów ChatGPT Sites.
+- Kod serwera jest w prywatnym repozytorium dryftem-serwery.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/sprzeglo-wind, po połączeniu PR #47
 WYKONANE ZMIANY:
 - Do claude/ przeniesiono poprawkę c.wind Codexa z PR #28 razem z testem.

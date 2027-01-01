@@ -1,4 +1,5 @@
-const url='https://dryftem-top20.captivatingbug32.chatgpt.site/scores'
+import {serwer} from './serwer.js?v=cf1'
+const url=serwer+'/scores'
 const by=id=>document.getElementById(id)
 const panel=by('ranking'), entry=by('rankEntry'), table=by('rankTable'), status=by('rankStatus')
 const fmt=new Intl.NumberFormat('pl-PL')
