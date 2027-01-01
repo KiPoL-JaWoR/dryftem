@@ -1,7 +1,7 @@
 import * as T from '../../three.js'
 
 const { sin, cos, abs, min, max, hypot, atan2 } = Math
-const FLUID = 0, RUBBER = 1, CHIP = 2
+const FLUID = 0, RUBBER = 1, CHIP = 2, SCRATCH = 3
 const hash = (n) => { const v = sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v) }
 
 // What a wrecked car leaves on the road: drops and pools of coolant, the smear
@@ -56,6 +56,12 @@ float mN(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mH(i)
   diffuseColor.rgb=vec3(.012);
   diffuseColor.a=(smoothstep(.45,.75,x)*.62+.28)*(1.-smoothstep(.86,1.,x))*smoothstep(.18,.7,g);
   roughnessFactor=.93;
+ }else if(vK.x>2.5){
+  // Steel on asphalt: pale thin scores, broken where the rim jumped.
+  float g=mN(vec2(vQ.x*16.+vK.y*30.,vQ.y*1.3+vK.y*40.));
+  diffuseColor.rgb=vec3(.36,.355,.345);
+  diffuseColor.a=smoothstep(.42,.72,g)*.62*(1.-smoothstep(.7,1.,abs(vQ.x)));
+  roughnessFactor=.5;
  }else{
   float a=atan(vQ.y,vQ.x),edge=.62+.22*sin(a*3.+vK.y*50.)+.12*sin(a*5.+vK.y*90.);
   diffuseColor.rgb=vec3(.017)*(.7+.8*n);
@@ -74,7 +80,7 @@ if(uLamps.x>0.){
  totalEmissiveRadiance+=head*uLamps.x*(diffuseColor.rgb*mix(1.6,.7,uSnowy)+wet*.6)*vec3(1.,.96,.88)+tail*uLamps.y*(diffuseColor.rgb*mix(.7,.12,uSnowy)+wet*(1.-.6*uSnowy))*vec3(1.,.06,.03);
 }`)
     }
-    m.customProgramCacheKey = () => 'marks1'
+    m.customProgramCacheKey = () => 'marks2'
     const mesh = (this.mesh = new T.Mesh(geo, m))
     // Seen by the camera only, never by the shadow passes.
     mesh.layers.set(1)
@@ -117,15 +123,16 @@ if(uLamps.x>0.){
     for (let i = 0; i < 4; i++) {
       if (!(q.flat & (1 << i)) || q.off & (1 << i)) { s.wheels[i] = null; continue }
       const [x, z] = at(i < 2 ? -0.78 : 0.78, i & 1 ? 1.37 : -1.33), old = s.wheels[i]
-      if (!(s.flat & (1 << i))) for (let k = 0; k < 14; k++) this.chip(x, z, 0.9)
+      if (!(s.flat & (1 << i))) for (let k = 0; k < (q.bare >> i & 1 ? 0 : 14); k++) this.chip(x, z, 0.9)
       if (!old) { s.wheels[i] = [x, z, 0]; continue }
       const dx = x - old[0], dz = z - old[1], d = hypot(dx, dz)
       if (d > 5) { s.wheels[i] = [x, z, 0]; continue }
       if (d < max(0.4, v * 0.05)) continue
       const a = atan2(dx, dz), across = abs(sin(a + q.yaw))
-      if (!q.snowy) this.add((x + old[0]) / 2, (z + old[1]) / 2, a, 0.125 + 0.13 * across, d / 2 + 0.02, RUBBER)
+      const bare = q.bare >> i & 1
+      if (!q.snowy) this.add((x + old[0]) / 2, (z + old[1]) / 2, a, (bare ? 0.075 : 0.125) + (bare ? 0.06 : 0.13) * across, d / 2 + 0.02, bare ? SCRATCH : RUBBER)
       old[2] += d
-      if (old[2] > 2.6) { old[2] = 0; this.chip(x, z, 0.35) }
+      if (old[2] > 2.6 && !bare) { old[2] = 0; this.chip(x, z, 0.35) }
       old[0] = x; old[1] = z
     }
     s.flat = q.flat || 0

@@ -2,7 +2,7 @@
 import { integrate, chassis, tunes } from '../arc-drive.js'
 import { revs } from '../exhaust.js'
 import { settings } from '../customs.js'
-import { fresh, load, store, mended, prepare, dragBody, progress, sparking, stranded, SEIZE } from '../src/physics/Breakdown.js'
+import { fresh, load, store, mended, prepare, dragBody, progress, sparking, stranded, hubHeight, settle, SEIZE, FLAP } from '../src/physics/Breakdown.js'
 import assert from 'node:assert/strict'
 const H = 1 / 120, show = process.argv.includes('-v')
 const modes = [['easy', false, true], ['classic', false, false], ['pro', true, false]]
@@ -56,7 +56,7 @@ for (const [name, real, easy] of modes) for (let id = 0; id < tunes.length; id++
     const ev = run(c, id, real, 85, { each: (q, t) => { if (Math.abs(t % 10) < H / 2) seen.push(q.speed) } })
     if (show && id < 2) console.log(at, 'felgi', seen.map((v) => v.toFixed(1)).join(' '), ev.map((e) => e[0] + '@' + e[1].toFixed(1)).join(), 'rpm', Math.round(revs(c)), 'spin', c.spin.toFixed(2))
     const stuck = ev.find((e) => e[0] === 'stuck')
-    assert(stuck && stuck[1] > 55 && stuck[1] < 75, `${at}: stuck at ${stuck?.[1]}`)
+    assert(stuck && stuck[1] > 60 && stuck[1] < 80, `${at}: stuck at ${stuck?.[1]}`)
     assert(stranded(c.fail) && c.speed < 0.3, `${at}: stays ${c.speed}`)
     assert(revs(c) > 3500, `${at}: revs ${revs(c)}`)
     assert(sparking(c, c.fail, 1) > 0.3 && !sparking(c, c.fail, 0), `${at}: sparks at the rear`)
@@ -64,9 +64,20 @@ for (const [name, real, easy] of modes) for (let id = 0; id < tunes.length; id++
     run(c, id, real, 3, { gas: 0 }); assert(c.speed < 0.3)
   }
 }
+// The carcass flaps first, then jumps off with a jerk; sparks and wear start only then.
+for (const [name, real, easy] of modes) {
+  const c = car(1, easy); run(c, 1, real, 3); c.fail.torn = 8
+  let before = null, off = null
+  run(c, 1, real, 12, { gas: 0.4, each: (q, t) => { if (off === null && q.fail.bare) { off = t; assert(q.speed < before[0] * 0.9 && q.yaw > before[1] + 0.3, `${name}: jerk ${before} -> ${q.speed} ${q.yaw}`); assert.equal(q.fail.shed, 8) } if (off === null) { assert(!sparking(q, q.fail, 3) && !q.fail.rims[3]) } before = [q.speed, q.yaw] } })
+  assert(off > FLAP - 0.1 && off < FLAP + 4, `${name}: off after ${off}`)
+  assert(c.fail.rims[3] > 0 && sparking(c, c.fail, 3) > 0, `${name}: bare rim`)
+}
+// The rim gets smaller and the body settles on it, lowest at that corner.
+assert(hubHeight(1, 0, 0) > hubHeight(1, 1, 0) && hubHeight(1, 1, 0) > hubHeight(1, 1, 0.5) && hubHeight(1, 1, 1) < 0.1)
+{ const s = settle([0.326, 0.326, 0.326, 0.1]); assert(s.down > 0 && s.pitch > 0 && s.roll > 0); assert.deepEqual(settle([0.326, 0.326, 0.326, 0.326]), { down: 0, pitch: 0, roll: 0 }) }
 // Kept with the car, and repaired without touching the dents.
-const hurt = store({ dents: [[0, -2, 0.1]], total: 30, leak: true, bent: 1 }, { ...fresh(), torn: 2, rims: [0, 0.5, 0, 0], seized: true })
-assert.deepEqual([load(hurt).torn, load(hurt).rims[1], load(hurt).seized], [2, 0.5, true])
+const hurt = store({ dents: [[0, -2, 0.1]], total: 30, leak: true, bent: 1 }, { ...fresh(), torn: 2, bare: 2, rims: [0, 0.5, 0, 0], seized: true })
+assert.deepEqual([load(hurt).torn, load(hurt).rims[1], load(hurt).seized, load(hurt).bare], [2, 0.5, true, 2])
 const fixed = mended(hurt)
 assert.deepEqual([fixed.flat, fixed.seized, fixed.leak, fixed.dents.length], [undefined, undefined, undefined, 1])
 assert.equal(mended(store(null, { ...fresh(), torn: 8 })), null)

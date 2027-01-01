@@ -7,6 +7,7 @@ import { PostFXPipeline } from './src/visual/PostFXPipeline.js'
 import { bakeTiles } from './src/sudety/SudetyTextures.js'
 import { groundShader } from './src/aspal/Ground.js'
 import { palette } from './src/aspal/Dress.js'
+import { fitting, isDry } from './src/physics/Conditions.js'
 import { weather as finish } from './src/vehicles/Finish.js'
 function makeFlow(){
  const data=new Uint8Array(64*64*4)
@@ -70,7 +71,7 @@ uniform float texel,visibility;
 uniform float lampL,lampR;
 uniform float fx[18],beam,concrete;
 uniform vec3 origin,front,patrolPos,beacon;
-uniform float wet,lightOn;
+uniform float wet,lightOn,bare;
 uniform mat4 sunVP;
 uniform sampler2D flowMap,norm,mirror,shadowTex;
 uniform vec2 size;
@@ -129,6 +130,7 @@ void main(){
  float patches=noise(w.xz*.78)+.37*noise(w.xz*4.2);
  float ice=road?smoothstep(.33,1.,patches)*.68+.21:0.;
  float snow=(1.-concrete)*smoothstep(.25,.72,col.b);
+ float thaw=bare*(1.-concrete);snow*=1.-thaw;ice*=1.-thaw;
  vec3 nm=aggregate.xyz*2.-1.;
  Soil ground;
  vec3 wall=col;
@@ -143,6 +145,12 @@ void main(){
  float light=cone(P)*lightOn;
  float grain=(patches-.7)*.23+(aggregate.a-.5)*.18;
  vec3 base=col*(1.+grain*fx[0]*snow);
+ if(thaw>.5&&col.r<=1.){
+  // Everything pale and bluish was snow: asphalt, old grass and green boughs now.
+  float white=smoothstep(.12,.34,min(col.r,col.g))*smoothstep(.86,1.,col.b/max(col.r,.001));
+  vec3 under=road?vec3(.125,.127,.132)*(.8+.5*aggregate.a):w.y>.62?vec3(.085,.15,.075):mix(vec3(.2,.165,.09),vec3(.13,.16,.06),patches*.7);
+  base=mix(base,under*(1.+grain),road?1.:white);
+ }
  // Aggregate, weathered binder and low spots in the same world coordinates on every track piece.
  float pool=0.;
  if(rich){
@@ -265,6 +273,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     blurSamples: 0,
     bloomGain: 0,
     wet: 0,
+    bare: 0,
     lightOn: 0,
     beacon: new T.Vector3(),
     patrolPos: new T.Vector3(),
@@ -380,6 +389,8 @@ export function winter(scene, camera, renderer, settings, hd) {
       for (const q of history()) smoke.update({ ...primed, ...q })
     },
     look(weather, unit, dark) {
+      U.bare.value = +isDry(weather)
+      weather = fitting(true, weather)
       storm=weather==='hurricane'
       sky=storm?'rain':weather
       dark=dark||weather!=='night'
@@ -428,8 +439,8 @@ export function winter(scene, camera, renderer, settings, hd) {
       U.speed.value = v / 43
       U.turn.value = angle
 
-      const showSnow = !storm && !track && !!fx[8],
-        showSpray = !motion.sandMask && !!fx[8] && !inside && v > 2 && (!track || (!settings.next && Math.abs(angle) > 0.2))
+      const showSnow = !storm && !track && !!fx[8] && !U.bare.value && !U.wet.value,
+        showSpray = !motion.sandMask && !!fx[8] && !(U.bare.value && Math.abs(angle) < 0.2) && !inside && v > 2 && (!track || (!settings.next && Math.abs(angle) > 0.2))
       spray.material.opacity = track ? (settings.next&&U.wet.value?.4:.22) : .57
       rain.visible=!!(settings.next && U.wet.value && fx[8])
       if(rain.visible){

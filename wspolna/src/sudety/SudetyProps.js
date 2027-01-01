@@ -55,14 +55,15 @@ export class SudetyProps {
       vertexHead: 'attribute float glow;varying float vGlow;', vertex: 'vGlow=glow;',
       head: 'varying float vGlow;\n',
       // glow 1 and above: lit windows and lamps. Negative: reflective sheeting.
-      surface: `float grain=sNoise(vec2(sW.x+sW.z,sW.y*7.)*3.);diffuseColor.rgb*=.8+.4*grain;
+      surface: `if(uBare>.5&&distance(vColor,vec3(.8,.84,.9))<.02)discard;
+ float grain=sNoise(vec2(sW.x+sW.z,sW.y*7.)*3.);diffuseColor.rgb*=.8+.4*grain;
  if(vGlow>0.)totalEmissiveRadiance+=vColor*vGlow*(.82+.18*sin(uTime*.7+floor(sW.z)));
  vec3 pe=normalize(cameraPosition-sW);
  if(vGlow<0.)for(int i=0;i<2;i++){vec3 l;float e=beam(i,sW,l);totalEmissiveRadiance+=uLampC*(e+.0000022*uLampOn[i])*vColor*-vGlow*pow(max(0.,dot(l,pe)),26.);}
 `,
     })
     this.board = lighting.dress(new T.MeshStandardMaterial({ map: this.signs, alphaTest: 0.5, roughness: 0.4 }), { key: 'sign', retro: 0.55, cap: 0, surface: `
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),smoothstep(.6,.75,sNoise(vMapUv*vec2(34.,20.))*.62+fract(vMapUv.y*2.)*.38));\n` })
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),smoothstep(.6,.75,sNoise(vMapUv*vec2(34.,20.))*.62+fract(vMapUv.y*2.)*.38)*(1.-uBare));\n` })
     this.back = new T.MeshStandardMaterial({ color: 0x70757a, roughness: 0.6 })
     this.solid = new T.MeshDepthMaterial({ side: T.DoubleSide })
   }
