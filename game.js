@@ -674,7 +674,57 @@ function loop(now){
  if(mode===3)driveFrame(dt)
  if(!$('#workshop').open)render();requestAnimationFrame(loop)
 }
-workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
+// Everything the first drive needs is compiled and uploaded behind the loading screen.
+const pause=ms=>new Promise(done=>setTimeout(done,ms))
+async function prepare(show){
+ if(!winterFX)return
+ const ids=models.map((_,id)=>id),selected=activeCar
+ show(.05,'Składam auta')
+ const cars=[]
+ for(const id of ids){
+  cars.push(winterFX.car(id))
+  show(.05+.2*(id+1)/ids.length,'Składam auta')
+  await pause(0)
+ }
+ show(.25,'Kompilacja szejderów')
+ await pause(30)
+ winterFX.compile(cars)
+ const limit=performance.now()+20000
+ for(;;){
+  const programs=renderer.info.programs,ready=programs.filter(p=>p.isReady()).length
+  show(.25+.5*ready/programs.length,'Kompilacja szejderów '+ready+'/'+programs.length)
+  if(ready===programs.length||performance.now()>limit)break
+  await pause(40)
+ }
+ // One hidden frame per car uploads its geometry and textures. The first one
+ // also draws the patrol car, the spray and every optional effect.
+ const saved=Array.from(fx),speed=v,cabin=inside,patrolCar=unit.car
+ try{
+  inside=false
+  for(const id of ids){
+   winterFX.select(id)
+   if(!id){fx.fill(1);v=9;angle=.3;patrolCar.visible=true;camera.updateMatrixWorld()}
+   const culled=[]
+   if(!id)scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;culled.push(o)}})
+   render()
+   for(const o of culled)o.frustumCulled=true
+   if(!id){fx.set(saved);v=speed;angle=0;patrolCar.visible=false}
+   show(.75+.25*(id+1)/ids.length,'Rozgrzewam opony')
+   await pause(0)
+  }
+ }finally{
+  fx.set(saved);v=speed;angle=0;inside=cabin;patrolCar.visible=false
+  winterFX.select(selected)
+ }
+}
+async function boot(){
+ const screen=window.dryftemLoader
+ try{await prepare(screen.show)}catch(e){console.warn('Przygotowanie grafiki:',e)}
+ last=performance.now();requestAnimationFrame(loop)
+ await screen.finish()
+ window.dispatchEvent(new Event('dryftem:ready'))
+}
+workshop(drawFallbackCar);selectRoute('original');window.onpagehide=record;boot()
 function software(){
  const b=$('#world'),ctx=b.getContext('2d')
  function renderCPU(){

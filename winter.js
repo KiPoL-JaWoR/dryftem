@@ -154,7 +154,15 @@ export function winter(Tscene,camera,renderer,fx){
  const sprayPos=new Float32Array(360*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(sprayPos,3))
  let spray=new T.Points(geo,new T.PointsMaterial({color:0xd9edff,size:.075,transparent:true,opacity:.57,depthWrite:false}));spray.frustumCulled=false;scene.add(spray)
  const plain=new T.Color(0x40567a)
- return {material,look(weather,unit,dark){
+ return {material,
+ // Queue every shader variant without waiting, so the driver can build them in parallel.
+ compile(extra){
+ renderer.setRenderTarget(frame)
+ renderer.compile(scene,camera)
+ for(const object of extra)renderer.compile(object,camera,scene)
+ scene.overrideMaterial=null;renderer.setRenderTarget(null)
+ renderer.compile(post,screen)
+ },car:choose,look(weather,unit,dark){
  U.wet.value=+(weather==='rain')
  U.patrolPos.value.copy(unit.car.position)
  U.beacon.value.set(unit.lamp.color.r,unit.lamp.color.g,unit.lamp.color.b).multiplyScalar(unit.lamp.intensity/18)

@@ -4,6 +4,60 @@
 @media(pointer:coarse),(max-width:760px){body.play #pad{display:flex}#meter{bottom:22vh}#help{display:none}}
 @media(orientation:portrait){#menu{justify-content:flex-start;padding-top:16vh;background:linear-gradient(#071225c9,transparent 68%)}h1{font-size:15vw}#go{margin-top:3vh}#meter{bottom:21vh}#combo{top:12%}}
 </style>
+<link rel="preload" as="image" href="load1.webp">
+<style>
+#loader{position:fixed;inset:0;z-index:50;background:#061420;color:#fff;overflow:hidden;transition:opacity .35s}
+#loader.gone{opacity:0;pointer-events:none}
+#loader .strip{position:absolute;inset:0;display:flex;gap:4px}
+#loader .strip img{flex:1 1 0;width:0;min-width:0;height:100%;object-fit:cover;object-position:50% 0;filter:brightness(.24) saturate(.25);transition:filter .45s,opacity .35s}
+#loader .strip img.lit{filter:none}
+#loader .dash{position:absolute;left:0;right:0;bottom:0;padding:130px max(4vw,env(safe-area-inset-right)) max(36px,calc(env(safe-area-inset-bottom) + 24px)) max(4vw,env(safe-area-inset-left));background:linear-gradient(transparent,#061420e0 45%,#061420)}
+#loader .word{font:italic 1000 clamp(38px,min(8vw,13vh),104px)/1 Arial;letter-spacing:-.04em;transform:scaleX(.88) skew(-4deg);transform-origin:left;margin:0}
+#loader .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:12px 0 30px;font:700 clamp(14px,1.5vw,18px) Arial}
+#loader .row output{font-variant-numeric:tabular-nums;color:#ffb749}
+#loader .rail{position:relative;height:10px;margin:0 30px;border-radius:5px;background:#ffffff2e}
+#loader .rail i{display:block;height:100%;width:0;border-radius:5px;background:#ff8a1c}
+#loader .rail b{position:absolute;left:0;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:3px solid #ff8a1c;background:#061c2b url(loadheads.webp) 0 0/500% 100%}
+#loader button{display:none;height:44px;padding:0 20px;margin-top:34px;background:#ffb749;color:#101829;border:0;border-radius:6px;font:800 15px Arial}
+#loader.failed button{display:block}#loader.failed .rail,#loader.failed output{display:none}#loader.failed .row{margin-bottom:0}
+@media(orientation:portrait){#loader .strip img{position:absolute;inset:0;width:100%;opacity:0}#loader .strip img.now{opacity:1;filter:none}}
+@media(max-height:500px){#loader .row{margin:6px 0 24px}#loader .rail b{width:48px;height:48px;margin:-24px}}
+@media(prefers-reduced-motion:reduce){#loader,#loader .strip img{transition:none}}
+</style>
+<div id="loader"><div class="strip"><img src="load1.webp" alt="" class="lit now"><img src="load2.webp" alt=""><img src="load3.webp" alt=""></div>
+<div class="dash"><p class="word"><b>#</b>DRYFTEM</p><div class="row"><span role="status">Wczytuję grę</span><output>0%</output></div><div class="rail" role="progressbar" aria-label="Wczytywanie gry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b></b></div><button onclick="location.reload()">SPRÓBUJ PONOWNIE</button></div></div>
+<script>
+// Inline, so it appears before the game files arrive.
+(()=>{
+ const box=document.getElementById('loader'),$=s=>box.querySelector(s),art=box.querySelectorAll('img'),began=performance.now()
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),hold=e=>{if(!box.classList.contains('failed')){e.preventDefault();e.stopImmediatePropagation()}}
+ window.addEventListener('keydown',hold,true)
+ let top=0,done=false
+ function paint(p){
+  const n=Math.round(p*100),step=p<.34?0:p<.75?1:2,face=p>=1?4:Math.min(3,Math.floor(p*4))
+  $('output').textContent=n+'%';$('.rail').setAttribute('aria-valuenow',n)
+  $('.rail i').style.width=$('.rail b').style.left=p*100+'%'
+  $('.rail b').style.backgroundPosition=face*25+'% 0'
+  art.forEach((a,i)=>{a.classList.toggle('lit',i<=step);a.classList.toggle('now',i===step)})
+ }
+ function fail(){
+  if(done)return
+  box.classList.add('failed');$('[role=status]').textContent='Nie udało się wczytać gry. Sprawdź połączenie.'
+ }
+ window.dryftemLoader={fail,
+  show(p,text){if(p>top)paint(top=p);const s=$('[role=status]');if(s.textContent!==text)s.textContent=text},
+  async finish(){
+   done=true
+   // On fast devices keep the picture up briefly instead of flashing it.
+   await wait(Math.max(0,900-(performance.now()-began)))
+   this.show(1,'Gotowe');await wait(600)
+   box.classList.add('gone');window.removeEventListener('keydown',hold,true)
+   setTimeout(()=>box.remove(),400)
+  }}
+ window.addEventListener('error',fail)
+ paint(0)
+})()
+</script>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
 <dialog id="edition" aria-labelledby="editionTitle">
 <small> #DRYFTEM &nbsp; / &nbsp; START</small>
@@ -245,4 +299,4 @@ body.paused #hang{display:none}
 body.paused #garage{display:none}
 @media(max-width:760px) and (orientation:portrait){body:not(.play) #drive{top:auto;left:auto;right:4vw;bottom:calc(3vh + 112px)}}
 @media(max-height:650px) and (orientation:landscape){#setup #crew button{font-size:clamp(10px,1.55vw,13px)}#setup #crew small{font-size:9px}}
-</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=b67ee53445","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=a0c167c89a","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=2c91655c27"}}</script><script type="module" src="game.js?v=6e9af682f2"></script></html>
+</style><audio id="track" preload="none"></audio><script type="importmap">{"imports":{"./workshop.js":"./workshop.js?v=2b82152afa","./pursuit.js":"./pursuit.js?v=2ed40cfe0c","./effects.js":"./effects.js?v=01be6c963b","./sound.js":"./sound.js?v=9560ef7efa","./drift.js":"./drift.js?v=4acb9f8d56","./coupe.js":"./coupe.js?v=a0c167c89a","./aspal.js":"./aspal.js?v=4a0bca0f65","./winter.js":"./winter.js?v=2f9564ce1f"}}</script><script type="module" onerror="dryftemLoader.fail()" src="game.js?v=46ec2239c9"></script></html>

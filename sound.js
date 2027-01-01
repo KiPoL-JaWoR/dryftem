@@ -158,7 +158,8 @@ $('#junior').onclick=()=>chooseEdition(false)
 $('#adult').onclick=()=>chooseEdition(true)
 change.onclick=()=>{stopVoice();edition.showModal()}
 chooseEdition(false)
-edition.showModal()
+// The version picker waits until the loading screen is gone.
+window.addEventListener('dryftem:ready',()=>edition.showModal(),{once:true})
 pilot.onchange=()=>{previewIndex=0;pilotLabel();try{localStorage.dryftemPilot=pilot.value}catch{}}
 for(const b of document.querySelectorAll('[data-pilot]'))b.onclick=()=>{
  stopVoice();pilot.value=b.dataset.pilot;pilot.onchange()
