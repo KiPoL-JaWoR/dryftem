@@ -69,8 +69,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 #setup button[aria-pressed=true],#setup #physics #proDrive[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#14100a}
 #setup #carTune{color:var(--soft)}
 #setup #customize{color:var(--text)}
-#setup #lotChoice:not([hidden]){background:none;padding-left:0;color:var(--text)}
-#setup #lotStart{accent-color:var(--amber)}
+#setup :is(#lotChoice,#chainsChoice):not([hidden]){background:none;padding-left:0;color:var(--text)}
+#setup :is(#lotStart,#chainsOn){accent-color:var(--amber)}
 #setup #routeMap{background:#05090e;border-radius:4px}
 #setup #launch{font-family:var(--face);font-style:normal;font-weight:700;background:var(--amber);color:#14100a}
 #setup #launch:hover{background:#fff}

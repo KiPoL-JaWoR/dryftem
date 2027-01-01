@@ -95,6 +95,7 @@ export class SudetyVehicles {
     root.updateMatrixWorld()
     car.U.uInv.value.copy(root.matrixWorld).invert()
     car.U.uSnowed.value = this.amount
+    car.U.uDirt.value = this.amount ? 1 : 0.25
     for (const [m, t] of car.twins) {
       if (!t) continue
       if (m.isMeshBasicMaterial) { if (t.map !== m.map) { t.map = m.map; t.needsUpdate = true } continue }

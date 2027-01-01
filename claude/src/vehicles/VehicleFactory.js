@@ -4,6 +4,7 @@ import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
 import { fitTips } from './Exhausts.js'
 import { glowDisc } from '../visual/CarSignals.js'
+import { chains } from './Chains.js'
 import { hubHeight, rimScale, settle } from '../physics/Breakdown.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
@@ -516,6 +517,7 @@ export class VehicleFactory {
       }
       decalMap.image=s.sticker?custom:original;decalMap.needsUpdate=true
     }
+    const laced=[]
     car.userData.update = (motion, brake, rough, enhanced=true, wet=0) => {
       style(motion.setup)
       deform(motion.crash||null)
@@ -530,6 +532,7 @@ export class VehicleFactory {
         if(sink)car.position.y-=sink.down
         sunk=!!sink
       }
+      laced.forEach((set,i)=>{set.visible=!!motion.chains&&!(bareRims>>(i?3:1)&1)})
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
         const warped=motion.crash?.bent&(1<<i),puncture=motion.crash?.flat&(1<<i)
@@ -591,6 +594,8 @@ export class VehicleFactory {
     if(sculpt)car.userData.flash?.(true,false)
     if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }
     for (const wheel of wheels) wheel.userData.rubberParts = detailed ? wheel.children[0].children.filter((o) => o.material === rubber || o.material.tyre || o.material.tyreWall) : []
+    // Snow chains of both rear wheels, put on only when the driver wants them.
+    if (onTrack) for (const i of [1, 3]) { const set=chains();(detailed?wheels[i].children[0]:wheels[i]).add(set);laced.push(set) }
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
     const deform=bodyDamage(car,wheels,rear,!!sculpt)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
