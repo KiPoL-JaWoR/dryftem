@@ -637,7 +637,7 @@ function frameRate(now){
   sampleAB.n+=count;sampleAB.ms+=ms
   compareStats()
   if(graphics.auto && !$('#cinema').open){
-   slow=rate<48?slow+1:0;fast=rate>57?fast+1:0
+   slow=rate<38?slow+2:rate<48?slow+1:0;fast=rate>57?fast+1:0
    if(rate>57&&adaptiveScale===1)drive.good++
    if(rate<48&&adaptiveScale<=.65)drive.bad++
    // Still slow at the smallest size: save the cost of the filters as well.
