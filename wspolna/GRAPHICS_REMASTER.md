@@ -263,6 +263,14 @@ Etap 20, awarie z wyborem (`src/physics/Breakdown.js`, `src/audio/BreakdownSound
 
 Etap 20, nie sprawdzono: brzmienie na słuch, iPad, jazda online i kariera.
 
+Etap 21, opona zlatująca z felgi: po przebiciu flak człapie około 6 s jazdy, potem opona spada z szarpnięciem, odtacza się osobno, a kierowca mówi „Panie, opona zleciała z felgi!” (głos urządzenia i napis). Zostaje goła felga, która iskrzy, rysuje asfalt i przez minutę traci średnicę, a nadwozie siada w tym rogu. Testy w `tests/breakdown.mjs`.
+
+Etap 21, nie sprawdzono: głos i dźwięki na słuch, iPad.
+
+Etap 22, warunki w Sudetach (`src/physics/Conditions.js`): każda trasa ma własną listę pogody z nazwami i opisem drogi. Sudety dostały suchy asfalt w dzień i w nocy; uniform `uBare` zdejmuje śnieg z drogi, drzew, skał, znaków, dachów i aut, klasyczna grafika ma swój odpowiednik (`bare` w `winter.js`). Przyczepność na śniegu w dzień 0,57 → 0,85. Łańcuchy na tylne koła (`src/vehicles/Chains.js`, `c.chains`): wybór w menu albo pytanie, gdy auto przez około sekundę mieli kołami.
+
+Etap 22, nie sprawdzono: iPad, płynność na prawdziwej karcie, powtórka w nowych warunkach.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

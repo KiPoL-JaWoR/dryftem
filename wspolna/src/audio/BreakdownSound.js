@@ -47,8 +47,15 @@ export class BreakdownSound {
     const runs = rpm > 0 ? seize : 0
     this.set(this.grind, runs && (0.05 + 0.34 * runs ** 1.4) * (0.6 + 0.4 * load) * duck, 0.55 + rpm / 5200)
     this.set(this.knock, runs && (0.06 + 0.4 * runs) * (0.55 + 0.45 * load) * duck, max(0.35, rpm / 1200))
-    this.set(this.rim, 0.34 * rims * duck, 0.62 + min(30, v) * 0.021)
-    this.set(this.flap, 0.5 * flat * duck, max(0.2, v / (2 * PI * 0.326) * 0.2))
+    if (!(this.held > this.ctx.currentTime)) this.set(this.rim, 0.34 * rims * duck, 0.62 + min(30, v) * 0.021)
+    this.set(this.flap, 0.72 * min(1, flat) * duck, max(0.2, v / (2 * PI * 0.326) * 0.2))
+  }
+  // Bare steel drops onto the road: three short clangs.
+  burst(now) {
+    const g = this.rim.g.gain
+    g.cancelScheduledValues(now)
+    for (const [t, v] of [[0.05, 0.6], [0.16, 0.06], [0.2, 0.45], [0.33, 0.05], [0.37, 0.3], [0.55, 0.1]]) g.linearRampToValueAtTime(v, now + t)
+    this.rim.on = true; this.held = now + 0.55
   }
   quiet() { this.update({}) }
   // The moment the engine locks.

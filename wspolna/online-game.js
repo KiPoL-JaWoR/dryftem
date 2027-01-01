@@ -16,7 +16,7 @@ import {revs,exhaustState} from './exhaust.js?v=brk1'
 import {service} from './service.js?v=brk1'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=easy1'
-import {online} from './duo.js?v=snd1'
+import {online} from './duo.js?v=sud2'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -40,9 +40,10 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {soundCar,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=brk1"
+import {soundCar,report,wakeVoice,tyreOff,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=op1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
+import {CHAINS,ENOUGH,fitting,hardRoad,isDark,isDry,isSnowy,isSunny,roadGrip,roadNote,skiesOf,struggle} from './src/physics/Conditions.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
@@ -168,8 +169,8 @@ function raceSetup(){
 }
 function startCareer(id){
  previousMenu={id:activeCar,route,race:race.value,weather:sky.value,before:sky.dataset.before}
- race.value='drift';sky.disabled=false;sky.value='day'
  selectRoute('original',false)
+ race.value='drift';sky.disabled=false;sky.value='day'
  activeCar=id;loadBody(id);showLocation()
  document.body.classList.add('inCareer')
  $('#exitRace').textContent='DO KARIERY'
@@ -187,10 +188,11 @@ function returnCareer(){
  season.leave();document.body.classList.remove('inCareer')
  $('#careerResult').hidden=true
  $('#exitRace').textContent='MENU';$('#retry').textContent='JESZCZE RAZ'
- race.value=back.race;sky.value=back.weather;sky.disabled=back.race==='night'
+ race.value=back.race;sky.disabled=back.race==='night'
  if(back.before===undefined)delete sky.dataset.before
  else sky.dataset.before=back.before
  activeCar=back.id;loadBody(activeCar);selectRoute(back.route,false)
+ sky.value=back.weather
  straighten();x=points=lapTime=lastLap=laps=0
  state(0);step(0);refreshPower();season.open()
 }
@@ -580,7 +582,7 @@ document.querySelectorAll('#pad [data-k]').forEach(b=>{
 })
 window.oncontextmenu=e=>e.preventDefault()
 function updateLights(){
- const button=$('#lights'),night=weather()==='night'||newSudety()&&weather()!=='day'
+ const button=$('#lights'),night=lampsNeeded()
  if(!night)high=false
  button.hidden=button.disabled=!night
  button.classList.toggle('on',high)
@@ -677,6 +679,7 @@ function sudetyRoute(){
 }
 // Sparks, flames and wreckage of the remastered graphics; older settings keep theirs.
 const richFX=()=>!!hot&&graphics.next
+const lampsNeeded=(sky=weather())=>isDark(sky)||newSudety()&&!isSunny(sky)
 const airyFX=()=>richFX()&&(trackMode||newSudety())
 // A patrol car hidden right in front of the camera still burns its tyres.
 const rivals=still=>[unit.car,duo.partner].filter(o=>o?.userData.sample&&(o.visible||!still&&o===unit.car&&unit.time&&chasing())).map(o=>({x:o.position.x,z:o.position.z,yaw:-o.rotation.y,v:o.userData.sample.speed||0,car:o.userData.sample,motion:o.userData.sample}))
@@ -711,14 +714,14 @@ function drawSignals(own,pose,other,hidden,dark){
 // mode that has just burst is flat like one torn in a crash.
 const tyresOf=c=>{
  const wear=c.rearWear||[0,0],hot=(c.rearTemp||[24,24]).map(q=>min(1,max(0,(q-75)/110)))
- return {flat:(c.crash?.flat||0)|(c.fail?.torn||0),rims:c.fail?.torn?c.fail.rims.slice():null,wear:[0,wear[0],0,wear[1]],hot:[0,hot[0],0,hot[1]]}
+ return {flat:(c.crash?.flat||0)|(c.fail?.torn||0),rims:c.fail?.torn?c.fail.rims.slice():null,bare:c.fail?.bare||0,wear:[0,wear[0],0,wear[1]],hot:[0,hot[0],0,hot[1]]}
 }
 // Coolant and torn rubber left on the road; read from the ride, shown only.
-const snowyRoad=(sky=weather())=>!trackMode&&sky!=='rain'
+const snowyRoad=(sky=weather())=>!trackMode&&isSnowy(false,sky)
 function markRoad(own,c){
  if(!ground)return
  ground.tick()
- ground.step('own',{...own,v:c.speed*(c.reverse?-1:1),slip:c.slip,flat:tyresOf(c).flat,leak:!!c.crash?.leak||c.fail?.boil!=null,off:c.sandMask||0,snowy:snowyRoad()})
+ ground.step('own',{...own,v:c.speed*(c.reverse?-1:1),slip:c.slip,flat:tyresOf(c).flat,bare:c.fail?.bare||0,leak:!!c.crash?.leak||c.fail?.boil!=null,off:c.sandMask||0,snowy:snowyRoad()})
  const patrol=unit.car,q=patrol.userData.sample
  if(q&&(patrol.visible||unit.time&&chasing()))ground.step('patrol',{x:patrol.position.x,z:patrol.position.z,yaw:-patrol.rotation.y,v:q.speed||0,slip:q.slip,flat:q.crash?.flat||0,leak:!!q.crash?.leak,off:0,snowy:snowyRoad()})
 }
@@ -727,7 +730,7 @@ function drawTyres(own,now,sky=weather(),pose=standing(),stop=!!brakeLights()){
  const rich=richFX()
  winterFX?.car.userData.rubber?.(rich?own:null)
  for(const o of seen())o.userData.rubber?.(rich?{flat:o.userData.sample.crash?.flat||0}:null)
- ground?.show(rich,now,snowyRoad(sky),sky==='night'||newSudety()&&sky!=='day'?{...pose,high,stop}:null)
+ ground?.show(rich,now,snowyRoad(sky),lampsNeeded(sky)?{...pose,high,stop}:null)
 }
 function drawFlame(age,pose,hidden){
  if(!richFX())return
@@ -744,6 +747,7 @@ function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
  route=id
  trackMode=id!=='sudety'
+ offerModes();offerWeather()
  const original=id==='original'
  useOriginal(original)
  if(stage?.mesh)stage.mesh.visible=false
@@ -975,6 +979,38 @@ const chasing=()=>race.value==='police'||race.value==='night'
 const weather=()=>race.value==='night'?'night':sky.value
 let intro=-1,runtime=0,turnSum=0
 let lot=null,untimed=false,lotDistance=0
+// The mountain road has no yard, jury or laps: only a free ride and the chase.
+const allModes=[...race.options].map(o=>[o.value,o.textContent]),sudetyModes=[['free','Swobodna jazda w zakrętach'],['police','Pościg policyjny']]
+function offerModes(){
+ const list=trackMode?allModes:sudetyModes,now=race.value
+ race.replaceChildren(...list.map(([id,name])=>new Option(name,id)))
+ race.value=list.some(([id])=>id===now)?now:now==='night'?'police':'free'
+ setup.classList.toggle('sudety',!trackMode)
+}
+let chainsAsked=false,struggling=0
+// Each route names its own conditions; the one chosen before is kept where it exists.
+function offerWeather(){
+ const now=fitting(trackMode,sky.value)
+ if(sky.dataset.before)sky.dataset.before=fitting(trackMode,sky.dataset.before)
+ sky.replaceChildren(...skiesOf(trackMode).map(([id,name])=>new Option(name,id)))
+ sky.value=now;chainsAsked=false
+}
+// Chains on the rear wheels, chosen in the menu or when the car cannot get going.
+const chainBox=$('#chainsOn')
+const snowChains=()=>chainBox.checked&&isSnowy(trackMode,weather())
+function askChains(){
+ chainsAsked=true;struggling=0
+ holdDrive();gamepad.buzz(250,.6,.8)
+ trouble.ask({
+  title:'Nie zapomniałeś o czymś, Mordo!?',
+  text:'Może łańcuchy na koła tylne, bo nigdzie nie pojedziesz xd',
+  options:[['on','Zakładam łańcuchy','Tył trzyma dużo lepiej, ale trudniej o drift.'],['off','Jadę bez łańcuchów','Radzę sobie na śliskim.']],
+ }).then(id=>{
+  wakeVoice()
+  if(id==='on')chainBox.checked=true
+  if(mode===1)goOn()
+ })
+}
 const lotStart=$('#lotStart')
 function passDescription(){
  if(route==='original')return '576 m bez limitu czasu. Jedź przez pierwszy nawrót, na rozwidleniu w prawo. Meta za drugą czerwoną zoną. Wynik to drift, premie i jury.'
@@ -1046,7 +1082,7 @@ function sampleGround(car,dt){
   car.jounce[w]=clamp(car.jounce[w]+dt*car.damper[w],-.12,1.1)
   if(realistic){
    car.surfaceGrip??=new Float64Array(4)
-   car.surfaceGrip[tyreOrder[i]]=sky==='snow'?.25:kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
+   car.surfaceGrip[tyreOrder[i]]=sky==='snow'?roadGrip(true,'snow'):kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
   }
   if(kind===2)grass++
   if(kind){
@@ -1110,16 +1146,18 @@ function describe(){
  $('#lotChoice').hidden=!accessible||race.value==='tyres'
  if(trackMode&&race.value==='free')$('#info').textContent='Z asystą trzymaj gaz po wejściu w drift. Skręt pogłębia kąt, odpuszczenie gazu prostuje auto. G na mapie to garaż.'
  if(trackMode)mapDraw($('#routeMap'),startLine,0,0,null,false,route==='original'&&race.value==='drift')
- $('#rule').textContent=weather()==='hurricane'?'Sucha przyczepność. Uwaga na nisko latające wiewiórki!':$('#info').textContent
- if(renderer.cpu) $('#world').style.filter=({hurricane:'brightness(.97) saturate(.83)',night:'brightness(.59) saturate(1.3)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
+ $('#chainsChoice').hidden=!isSnowy(trackMode,weather())
+ $('#rule').textContent=roadNote(trackMode,weather())||$('#info').textContent
+ if(renderer.cpu) $('#world').style.filter=({hurricane:'brightness(.97) saturate(.83)',night:'brightness(.59) saturate(1.3)',drynight:'brightness(.59) saturate(1.3)',dry:'brightness(1.34) saturate(1.14)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
-lotStart.onchange=sky.onchange=describe
+lotStart.onchange=describe
+sky.onchange=()=>{chainsAsked=false;describe()}
 race.onchange=()=>{
  if(race.value==='tyres'&&route!=='original')selectRoute('original')
  describe()
 }
 function resetRound(){
- yard.reset(false)
+ yard.reset(false);struggling=0
  resetPass();beginJudging();judge.reset();clipRound=null;lastClip=-10;$('#zoneNotice').hidden=true
  crash.reset()
  short=checkpoint=false;base=shortLaps=trail.length=0
@@ -1209,13 +1247,13 @@ function driveFrame(dt){
   $('#challenge').textContent=Math.ceil(60-runtime)+' s  ·  '+turnSum+' × 360°'
   if(runtime>=60){finish(turnSum+' × 360°');return}
  }
- soundFrame(car,dt,trackMode,police?unit:null)
+ soundFrame(car,dt,hardRoad(trackMode,weather()),police?unit:null)
 }
 function drawEffects(X,Z,a){
  const opening=intro>=0
  if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
  if(opening)film(camera,X,Z,a,intro,W<H)
- const lit=(weather()==='night'||newSudety()&&weather()!=='day')&&(!opening||intro>.8)
+ const lit=lampsNeeded()&&(!opening||intro>.8)
  if(fallbackCar)fallbackCar.userData.lights(lit)
  unit.car.userData.lights(lit)
  if(newSudety())return
@@ -1340,7 +1378,7 @@ function render(){
  const p=lot||road(z,x)
  crash.draw(area(),crash.snapshot(),[p[0],0,p[2],p[3]+angle],carState.crash,mode===1||mode===2||mode===4)
  if(carState.fault||carState.crash?.dead||pit.active)signs.step(0,{dead:true})
- drawSignals({bits:signs.lit(),heat:signs.heat},[p[0],0,p[2],p[3]+angle],null,inside&&intro<0,weather()==='night'||newSudety()&&weather()!=='day')
+ drawSignals({bits:signs.lit(),heat:signs.heat},[p[0],0,p[2],p[3]+angle],null,inside&&intro<0,lampsNeeded())
  drawTyres(tyresOf(carState))
  drawFlame(t-flameAt,[p[0],0,p[2],p[3]+angle],inside&&intro<0)
  if(sudety?.active&&!newSudety())sudety.leave()
@@ -1402,8 +1440,8 @@ function step(dt){
  const before=car.turns
  const surface=weather()
  const loose=car.sand||0,turf=car.grass||0
- const grip=({rain:.75,snow:.57,fog:.94})[surface]||1
- const groundGrip=trackMode && surface==='snow' ? .25 : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
+ const grip=roadGrip(trackMode,surface)
+ const groundGrip=trackMode && surface==='snow' ? grip : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
  const clutch=!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
  car.crash=crash.enabled()?condition(damageId()):null
@@ -1417,7 +1455,9 @@ function step(dt){
  car.controls=(gas?1:0)|(brake?2:0)|((keys.Space||heldPedal('Space'))?4:0)|(clutch?8:0)
  car.easy=easy
  car.turnInput=input
- integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,trackMode||surface==='hurricane',groundGrip,activeCar,realistic,clutch)
+ car.chains=snowChains()?CHAINS:0
+ integrate(car,dt,input,broken?.turbo?Number(gas||0)*.62:gas,brake,(keys.Space||heldPedal('Space')),assist,hardRoad(trackMode,surface),groundGrip,activeCar,realistic,clutch)
+ if(!chainsAsked&&!car.chains&&isSnowy(trackMode,surface))struggling=struggle(car,struggling,dt)
  crash.mechanics(car,dt,damageId())
  car.driveLoss=priorSpeed===0?0:abs(priorSpeed)-car.speed
  const afterDrive=car.speed
@@ -1517,6 +1557,10 @@ function step(dt){
  }else car.crash=null
  if(fail.torn){
   const p=lot||roadPosition(z,x)
+  if(fail.shed){
+   for(let i=0;i<4;i++)if(fail.shed>>i&1)crash.shed(car,p,p[3]+car.heading,i)
+   fail.shed=0;tyreCameOff()
+  }
   crash.rims(car,dt,p,p[3]+car.heading,[0,1,2,3].map(i=>car.sandMask?0:sparking(car,fail,i)))
  }
  car.accRoad=(car.accRoad||0)+afterDrive-car.speed
@@ -1577,7 +1621,7 @@ function capturePose(){
  const [X,,Z,bearing]=lot||road(z,x),c=wheelView(carState,realistic)
  readSignals(c)
  markRoad({x:X,z:Z,yaw:bearing+angle},c)
- cinema.sample({tyres:tyresOf(c),marksAt:ground?.clock,signs:{bits:signs.lit(),heat:signs.heat.slice()},skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
+ cinema.sample({tyres:tyresOf(c),marksAt:ground?.clock,signs:{bits:signs.lit(),heat:signs.heat.slice()},skyType:weather(),airTime:runtime,otherFrame:otherFrame(),crash:c.crash||null,damageState:crash.snapshot(),hitRecord:carState.hitRecord,grip:c.replayGrip??1,chains:c.chains||0,X,Z,bearing,z,x,snow:!trackMode,jounce:c.jounce?.slice(),ground:c.ground||0,
   controls:c.controls||0,turnInput:c.turnInput||0,spinning:!!c.spinningInPlace,impact:c.impact||'',
   sim:realistic?'Pro':easy?'Łatwa':'Klasyczna',yawRate:c.yaw,short:!!short,lot:!!lot,resetCar:!!c.resetCar,
   driveLoss:c.accDrive||0,roadLoss:c.accRoad||0,yaw:bearing+angle,speed:v,steering:c.steering,slip:c.slip,
@@ -1608,9 +1652,9 @@ function drawTake(ctx,p,place,frames,i){
   crash.draw(area(),p.damageState,[p.X,0,p.Z,p.yaw],p.crash,true,true)
   const skyType=p.skyType??weather()
   drawTyres(p.tyres||{flat:0},p.marksAt,skyType,{x:p.X,z:p.Z,yaw:p.yaw},!!p.stop)
-  drawSignals(p.signs||{bits:0,heat:[0,0]},[p.X,0,p.Z,p.yaw],other?.signs,false,skyType==='night'||newSudety()&&skyType!=='day')
+  drawSignals(p.signs||{bits:0,heat:[0,0]},[p.X,0,p.Z,p.yaw],other?.signs,false,lampsNeeded(skyType))
   drawFlame(p.flame??-1,[p.X,0,p.Z,p.yaw],false)
-  if(fallbackCar)fallbackCar.userData.lights(skyType==='night')
+  if(fallbackCar)fallbackCar.userData.lights(isDark(skyType))
   if(winterFX){
    if(!trackMode)updateChunks()
    if(newSudety())drawSudety({X:p.X,z:-p.Z,x:p.X-center(-p.Z),yaw:p.yaw,inside:false,v:p.speed,slip:p.slip,t:p.time,high:p.high,brake:p.stop,motion:carState,weather:skyType,still:true})
@@ -1694,6 +1738,13 @@ function breakDown(c){
   f.torn|=bit;broke.push(bit);keepDamage()
  }
 }
+let saying
+function tyreCameOff(){
+ const line='Panie, opona zleciała z felgi!',who=$('#pilot').selectedOptions[0]?.textContent.split(' ·')[0]||'Kierowca'
+ tyreOff();report(line)
+ $('#driverSays').textContent=who+': „'+line+'”';$('#driverSays').hidden=false
+ clearTimeout(saying);saying=setTimeout(()=>$('#driverSays').hidden=true,5000)
+}
 function limping(c){
  const f=c.fail
  if(!f)return ''
@@ -1701,7 +1752,7 @@ function limping(c){
  const text=[]
  if(f.boil!=null)text.push('SILNIK SIĘ ZACIERA · '+Math.ceil(SEIZE-f.boil)+' s')
  if(stranded(f))text.push('FELGI STARTE DO ZERA')
- else if(f.torn)text.push([0,1,2,3].filter(i=>f.torn>>i&1).map(i=>['LP','LT','PP','PT'][i]+' felga '+Math.round(100-100*f.rims[i])+'%').join(' · '))
+ else if(f.torn)text.push([0,1,2,3].filter(i=>f.torn>>i&1).map(i=>['LP','LT','PP','PT'][i]+(f.bare>>i&1?' felga '+Math.round(100-100*f.rims[i])+'%':' flak')).join(' · '))
  return text.join(' · ')
 }
 function holdDrive(){
@@ -1723,13 +1774,14 @@ function askBroken(){
  const go=over?['menu','Zostaw auto i wróć do menu','Silnik pozostanie zatarty do naprawy.']
   :stuck?['go','Kręcę dalej w miejscu','Silnik działa, ale auto już nie pojedzie.']
   :engine?['go','Jadę dalej','Silnik zacznie się zacierać. Za minutę stanie.']
-  :['go','Jadę dalej na feldze',all>1?'Auto prawie nie trzyma się drogi. Po minucie nie będzie felg.':'Auto ściąga na bok, a felga się ściera.']
+  :['go','Jadę dalej na flaku',all>1?'Opony zaraz zlecą. Potem jazda na felgach, najwyżej minutę.':'Opona zaraz zleci z felgi i auto będzie ściągać na bok.']
  trouble.ask({
   title:over?'Silnik się zatarł':stuck?'Felgi starte do zera':[engine&&'Woda się zagotowała',tyres.length&&(tyres.length>1?'Złapałeś kilka gum':'Złapałeś gumę')].filter(Boolean).join(' i '),
   text:over?'Auto stanęło i samo już nie ruszy.':stuck?'Koła mielą w miejscu. Co robimy?':'Co robimy?',
   facts:[...tyres.map(w=>'opona: '+w),engine&&'chłodnica: 120°C'].filter(Boolean),
   options:[garage,go],
  }).then(id=>{
+  wakeVoice()
   if(mode!==1)return
   if(id==='fix')toZiomek()
   else if(id==='menu'){goOn();exitToMenu()}
@@ -1747,6 +1799,7 @@ function checkCar(go,back=()=>{}){
   facts:[...summary(d).split(' · ').slice(1).filter(s=>s!=='opona'&&s!=='laweta'),...wheelNames(d.flat||0).map(w=>'opona: '+w)],
   options:[['fix','Napraw i jedź','Ziomek naprawia całe auto od ręki.'],...(still?[]:[['go','Jadę uszkodzonym','Auto pojedzie z tymi uszkodzeniami.']]),['back','Wróć','Jeszcze nie jadę.']],
  }).then(answer=>{
+  wakeVoice()
   last=performance.now()
   if(answer==='fix'){repair(id);carState.crash=null;carState.fail=null}
   if(answer==='fix'||answer==='go')go();else back()
@@ -1782,7 +1835,7 @@ function loop(now){
  if(duo.celebrating){keys={};pedals.clear();centerSlider()}
  if(mode===1&&!duo.celebrating){
   accumulator+=dt*crash.rate
-  while(accumulator>=h){accumulator-=h;step(h);if(crash.real&&carState.crash?.dead){stopWreck();requestAnimationFrame(loop);return}if(broke.length&&(broke[0]!=='seized'||v===0)){askBroken();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose();if(pass.done||pass.missed){accumulator=0;break}}
+  while(accumulator>=h){accumulator-=h;step(h);if(crash.real&&carState.crash?.dead){stopWreck();requestAnimationFrame(loop);return}if(broke.length&&(broke[0]!=='seized'||v===0)){askBroken();requestAnimationFrame(loop);return}if(struggling>ENOUGH&&!season.active){askChains();requestAnimationFrame(loop);return}if(++parity%2===0)capturePose();if(pass.done||pass.missed){accumulator=0;break}}
   gamepad.feedback(carState)
   cinema.sync()
   judgeFrame(dt)
@@ -1893,21 +1946,21 @@ function software(){
  let range=high?100:45
  let lamp=ctx.createRadialGradient(W/2,hy+F*.2,0,W/2,hy+F*.2,F*.65)
  lamp.addColorStop(0,'#e1e4df');lamp.addColorStop(1,'#476182')
- const night=weather()==='night'
- ctx.fillStyle=night?lamp:'#8193aa';ctx.fillRect(0,hy+F*.013,W,H)
+ const night=isDark(weather()),clear=isDry(weather())
+ ctx.fillStyle=clear?(night?'#1b1f17':'#5b6244'):night?lamp:'#8193aa';ctx.fillRect(0,hy+F*.013,W,H)
  const viewSign=cos(yaw-Math.atan(slope(z)))>=0?1:-1
  for(let i=100;i>=-12;i--){
  let s=Math.floor(z)+i*viewSign
  let l=proj(s,-4.6,0),r=proj(s,4.6,0),a=proj(s+1,-4.6,0),d=proj(s+1,4.6,0)
  if(max(a[3],d[3])<=0)continue
- let f=night?clamp(1-i/range,0,1):.53,h=Math.round(46+f*97)
- let col='rgb('+h+','+(h+18)+','+(h+37)+')'
+ let f=night?clamp(1-i/range,0,1):.53,h=Math.round((46+f*97)*(clear?.55:1))
+ let col=clear?'rgb('+h+','+h+','+(h+4)+')':'rgb('+h+','+(h+18)+','+(h+37)+')'
  paint(col,l,r,d,a);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke()
  for(let u of [-3,-1.35,1.35,3])paint('#162d4938',proj(s,u-.25,0),proj(s,u+.25,0),proj(s+1,u+.25,0),proj(s+1,u-.25,0))
  if(i>0&&s%7<3)paint('#fff4bb80',proj(s,-.05,0),proj(s,.05,0),proj(s+1,.05,0),proj(s+1,-.05,0))
  for(let side of [-1,1]){
  let e=side*4.6,o=side*5.8
- paint('#e6f4ff99',proj(s,e,0),proj(s,o,.49),proj(s+1,o,.49),proj(s+1,e,0))
+ paint(clear?'#4c4a30':'#e6f4ff99',proj(s,e,0),proj(s,o,.49),proj(s+1,o,.49),proj(s+1,e,0))
  }}
  for(let i=142;i>=-12;i--){
  let s=Math.floor(z)+i*viewSign
@@ -1937,7 +1990,7 @@ function software(){
  drawFallbackCar(ctx,fallbackCar)
  }
  ctx.fillStyle='#effaffaa'
- if(weather()!=='hurricane')for(let i=0;i<flakes.length;i+=3){
+ if(weather()!=='hurricane'&&snowyRoad())for(let i=0;i<flakes.length;i+=3){
  let dx=flakes[i]-X,d=(-flakes[i+2]-cz)*cs+dx*sn
  if(d<1)continue
  let k=F/d

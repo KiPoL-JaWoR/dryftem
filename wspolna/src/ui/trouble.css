@@ -16,3 +16,5 @@
 #callHelp[hidden],body:not(.play) #callHelp,body.cleanView #callHelp{display:none}
 @media(max-height:480px){#trouble{width:min(760px,96vw);padding:14px 18px}#trouble .choices{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:12px}}
 @media(orientation:portrait) and (pointer:coarse){#callHelp{bottom:calc(188px + env(safe-area-inset-bottom))}}
+#driverSays{position:fixed;left:50%;top:27%;transform:translateX(-50%);z-index:9;box-sizing:border-box;max-width:min(520px,88vw);padding:10px 16px;border-radius:4px;border-left:4px solid var(--amber);background:#0b1118e6;color:var(--text);font:600 17px/1.35 var(--face);text-align:center;pointer-events:none}
+#driverSays[hidden],body:not(.play) #driverSays{display:none}

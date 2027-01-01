@@ -17,6 +17,9 @@ export const skies = {
   rain: { lamps: 1, beam: 0.85, key: [0xb9c6d8, 0.12, 0.8], zenith: [0.045, 0.055, 0.07], horizon: [0.085, 0.1, 0.12], ground: [0.06, 0.068, 0.08], fog: [0.07, 0.083, 0.1], density: 0.011, snow: 0, rain: 1, wind: 2, exposure: 1.06, stars: 0, moon: 0, mist: 0.8 },
   fog: { lamps: 1, beam: 0.55, key: [0xd6dee8, 0.2, 0.8], zenith: [0.16, 0.18, 0.2], horizon: [0.24, 0.265, 0.29], ground: [0.2, 0.22, 0.24], fog: [0.22, 0.245, 0.27], density: 0.034, snow: 0.05, wind: 0.6, exposure: 1, stars: 0, moon: 0, mist: 1 },
   hurricane: { lamps: 1, beam: 0.8, key: [0xaebccb, 0.15, 0.7], zenith: [0.05, 0.06, 0.072], horizon: [0.12, 0.135, 0.15], ground: [0.09, 0.1, 0.115], fog: [0.1, 0.115, 0.13], density: 0.018, snow: 0.75, wind: 15, exposure: 1.05, stars: 0, moon: 0, mist: 0.9 },
+  // Snow-free asphalt: bare turns off everything white on the route.
+  dry: { bare: 1, lamps: 0, key: [0xfff0da, 3.3, 0.55], zenith: [0.12, 0.26, 0.56], horizon: [0.48, 0.6, 0.72], ground: [0.13, 0.14, 0.1], fog: [0.42, 0.53, 0.66], density: 0.0026, snow: 0, wind: 1.1, exposure: 0.92, stars: 0, moon: 0, mist: 0.1 },
+  drynight: { bare: 1, lamps: 1, key: [0xa9c2ff, 0.3, 0.42], zenith: [0.006, 0.011, 0.028], horizon: [0.022, 0.033, 0.06], ground: [0.014, 0.018, 0.018], fog: [0.017, 0.025, 0.043], density: 0.0042, snow: 0, wind: 1.1, exposure: 1.45, stars: 1, moon: 1, mist: 0.5 },
 }
 
 export const noiseGLSL = `
@@ -54,7 +57,7 @@ uniform sampler2D uHeadMap,uKeyMap;
 uniform float uHeadShadow,uKeyShadow,uHeadTexel,uKeyTexel;
 uniform vec3 uKeyD,uKeyC,uTailP,uTailD,uTailC,uBeacP,uBeacC,uSpotC[3];
 uniform vec4 uSpot[3];
-uniform float uTime;
+uniform float uTime,uBare;
 ` + noiseGLSL + beamGLSL + `
 float headShadow(int i,vec3 p,vec3 l){
  if(uHeadShadow<.5)return 1.;
@@ -116,10 +119,17 @@ const injectGLSL = `
  for(int i=0;i<3;i++){vec3 d=uSpot[i].xyz-sW;float r2=dot(d,d);if(r2>900.)continue;S_LIGHT(d*inversesqrt(r2),uSpotC[i]*(1.-smoothstep(500.,900.,r2))/(r2+1.5),S_WRAP)}
 }
 `
+// Takes the baked snow off foliage: snow is bluish grey, needles and twigs are not.
+export const thawGLSL = `
+vec3 sThaw(vec3 c,vec3 under,vec3 p){
+ float w=uBare*smoothstep(.72,.95,c.b/max(c.g,.0001));
+ return mix(c,under*(.45+.9*sNoise(p.xz*9.+p.y*13.))*(.35+1.1*c.g),w);
+}
+`
 const capGLSL = `
 {
  vec3 cn=inverseTransformDirection(normal,viewMatrix);
- float cap=S_CAP*smoothstep(.3,.72,cn.y+(sNoise(sW.xz*5.+sW.y)-.5)*.55);
+ float cap=S_CAP*(1.-uBare)*smoothstep(.3,.72,cn.y+(sNoise(sW.xz*5.+sW.y)-.5)*.55);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),cap);
  roughnessFactor=mix(roughnessFactor,.92,cap);metalnessFactor*=1.-cap;
 }
@@ -141,7 +151,7 @@ export class SudetyLighting {
       uTime: { value: 0 },
       uFog: { value: v() }, uDensity: { value: 0 }, uMist: { value: 0 },
       uZenith: { value: v() }, uHorizon: { value: v() }, uGround: { value: v() },
-      uMoon: { value: 0 }, uStars: { value: 0 }, uWind: { value: v() }, uSnowfall: { value: 0 },
+      uMoon: { value: 0 }, uStars: { value: 0 }, uWind: { value: v() }, uSnowfall: { value: 0 }, uBare: { value: 0 },
     }
     this.maps = new Map()
     this.headCam = [0, 1].map(() => new T.PerspectiveCamera(46, 2.3, 0.6, 75))
@@ -182,7 +192,7 @@ export class SudetyLighting {
       new T.ShaderMaterial({
         side: T.BackSide, depthWrite: false, uniforms: this.U,
         vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.999999;}',
-        fragmentShader: `varying vec3 d;uniform vec3 uZenith,uHorizon,uGround,uFog,uKeyD,uKeyC;uniform float uMoon,uStars,uTime,uSnowfall;${noiseGLSL}
+        fragmentShader: `varying vec3 d;uniform vec3 uZenith,uHorizon,uGround,uFog,uKeyD,uKeyC;uniform float uMoon,uStars,uTime,uSnowfall,uBare;${noiseGLSL}
 float fbm(vec2 p){return sNoise(p)*.55+sNoise(p*2.1+3.)*.28+sNoise(p*4.3+7.)*.17;}
 void main(){
  vec3 r=normalize(d);float a=atan(r.x,-r.z),y=r.y;
@@ -202,7 +212,7 @@ void main(){
   float k=float(i),s=2.2+k*1.7;
   float h=.17-.043*k+.07*(1.-.2*k)*(fbm(vec2(a*s+k*17.,k))-.45)+.012*sNoise(vec2(a*(38.+k*22.),k*9.))*(.4+k*.3);
   float e=smoothstep(h+.0022,h-.0022,y);
-  float snowy=smoothstep(.35,.75,fbm(vec2(a*21.+k*5.,y*34.)));
+  float snowy=smoothstep(.35,.75,fbm(vec2(a*21.+k*5.,y*34.)))*(1.-uBare*.85);
   vec3 rock=mix(uGround*.16,uGround*.85+uKeyC*.09,snowy*(.8-.25*k));
   c=mix(c,mix(rock,uHorizon,.62-.22*k),e*(1.-.0*k));
  }
@@ -256,6 +266,7 @@ void main(){
     U.uMoon.value = s.moon
     U.uStars.value = s.stars
     U.uSnowfall.value = s.snow
+    U.uBare.value = s.bare || 0
     const c = new T.Color(s.key[0]), e = s.key[2]
     U.uKeyC.value.set(c.r, c.g, c.b).multiplyScalar(s.key[1])
     U.uKeyD.value.set(-0.9 * Math.sqrt(1 - e * e), e, -0.44 * Math.sqrt(1 - e * e)).normalize()

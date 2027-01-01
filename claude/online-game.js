@@ -169,8 +169,8 @@ function raceSetup(){
 }
 function startCareer(id){
  previousMenu={id:activeCar,route,race:race.value,weather:sky.value,before:sky.dataset.before}
- race.value='drift';sky.disabled=false;sky.value='day'
  selectRoute('original',false)
+ race.value='drift';sky.disabled=false;sky.value='day'
  activeCar=id;loadBody(id);showLocation()
  document.body.classList.add('inCareer')
  $('#exitRace').textContent='DO KARIERY'
@@ -747,7 +747,7 @@ function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
  route=id
  trackMode=id!=='sudety'
- offerWeather()
+ offerModes();offerWeather()
  const original=id==='original'
  useOriginal(original)
  if(stage?.mesh)stage.mesh.visible=false
@@ -979,6 +979,14 @@ const chasing=()=>race.value==='police'||race.value==='night'
 const weather=()=>race.value==='night'?'night':sky.value
 let intro=-1,runtime=0,turnSum=0
 let lot=null,untimed=false,lotDistance=0
+// The mountain road has no yard, jury or laps: only a free ride and the chase.
+const allModes=[...race.options].map(o=>[o.value,o.textContent]),sudetyModes=[['free','Swobodna jazda w zakrętach'],['police','Pościg policyjny']]
+function offerModes(){
+ const list=trackMode?allModes:sudetyModes,now=race.value
+ race.replaceChildren(...list.map(([id,name])=>new Option(name,id)))
+ race.value=list.some(([id])=>id===now)?now:now==='night'?'police':'free'
+ setup.classList.toggle('sudety',!trackMode)
+}
 let chainsAsked=false,struggling=0
 // Each route names its own conditions; the one chosen before is kept where it exists.
 function offerWeather(){

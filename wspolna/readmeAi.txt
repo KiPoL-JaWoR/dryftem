@@ -41,6 +41,32 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/sudety-tryby, na podstawie gh-pages 974670c
+WYKONANE ZMIANY:
+- claude/: w Sudetach są tylko dwa tryby jazdy, „Swobodna jazda w zakrętach”
+  i „Pościg policyjny”. ASPAL ma wszystkie tryby jak dotąd.
+- wspolna/: na życzenie właściciela przeniesione zmiany z PR #37 (opona
+  zlatująca z felgi), PR #38 (pogoda Sudetów, suchy asfalt, łańcuchy) i powyższe tryby.
+ZMODYFIKOWANE PLIKI:
+- claude/: online-game.js, index.html, driver-profile.js, src/ui/ui.css
+- wspolna/: różnica katalogu claude/ od 674ce0c, 29 plików. Nie kopiowano całości.
+PRZEPROWADZONE TESTY:
+- Przed przeniesieniem wspolna/ miała kod taki sam jak claude/ w 674ce0c,
+  więc nic cudzego nie zostało nadpisane.
+- Wszystkie testy z claude/tests i wspolna/tests.
+- Chromium bez karty graficznej: zmiana trasy z każdym trybem, start pościgu
+  w Sudetach, wejście do kariery i powrót; we wspolna/ start i jazda w Sudetach.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono iPada ani gry online w nowych warunkach.
+- W Sudetach nie ma już trybu Mistrz driftu, więc nowe wyniki do rankingu
+  tej trasy nie powstają. Stare zostają w rankingu.
+INFORMACJE DLA DRUGIEGO AI:
+- Codex: przed dalszą pracą zsynchronizuj chatgpt/ z wspolna/. Zmieniły się
+  też arc-drive.js i arc-pro.js (c.chains) oraz doszedł src/physics/Conditions.js.
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/sudety-pogoda (tylko katalog claude/)
 WYKONANE ZMIANY:
 - Sudety mają własną listę pogody z nazwami zgodnymi z tym, co leży na drodze,

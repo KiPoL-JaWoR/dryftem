@@ -1,7 +1,7 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
 import {freeRevs} from './exhaust.js?v=brk1'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=brk1'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=sud2'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -82,7 +82,7 @@ function drive(c,h,input,throttle,braking,hand,assist,dry,gripScale,id,real,clut
  // Damaged wheels: the outer side of a turn carries more, so it matters which.
  const W=c.wheelGrip,sure=c.sure??1,lean=W?.25*limit(v*c.yaw/12,-1,1):0
  const hold=i=>W?W[i]*(.5+lean)+W[i+2]*(.5-lean):1
- const front=mass*g*mu*loadF*hold(0),rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)*hold(1)
+ const front=mass*g*mu*loadF*hold(0),rear=mass*g*mu*(1-loadF)*tune.grip*(1+.18*coast)*hold(1)*(c.chains||1)
  // A sustained throttle and steering input can break rear grip at low speed.
  // Full lock starts a donut. Allow small thumb movements once committed.
  const tight=!easy&&donut(c,h,input,clutch||sure===0?0:throttle,braking,hand)
@@ -115,7 +115,7 @@ function drive(c,h,input,throttle,braking,hand,assist,dry,gripScale,id,real,clut
  const slipR=c.rearAngle=mix(c.rearAngle??rearAngle,rearAngle,Math.max(32,v/.32),h)
  // Recover longitudinal force lost to wheelspin, bounded by the same engine power.
  const pull=1+((tune.traction??1)-1)*.68*limit(abs(beta)*4,0,1)
- const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*pull*(dry?1:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
+ const drive=(clutch?0:c.gas*(1+.35*kick))*min(tune.thrust*pull*(dry?1:c.chains?.72:.54),tune.hp*735.5*.86/max(v,1))*(1-c.lock)*(assist?1-.38*strength*limit((abs(beta)-.65)*4,0,1):1)
  const fxF=-.92*c.brake*front
  // Approximate the automatic gear from road speed in the single-track model.
  const ratio= v<14?12.1:v<23?8.35:v<34?6.03:4.63
