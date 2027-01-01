@@ -29,7 +29,8 @@ import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {Upscaler} from './src/visual/Upscaler.js'
-import {hardware,autoProfile,measured,remember,findProfile,ceiling,limit,frameCost,afterDrive} from './src/visual/Hardware.js'
+import {hardware,autoProfile,measured,remember,findProfile,ceiling,learned,frameCost,afterDrive} from './src/visual/Hardware.js'
+import {Pace} from './src/visual/Pace.js'
 import {asksAtStart,askAtStart} from './src/ui/GraphicsPick.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
@@ -602,17 +603,16 @@ for(const input of [hdBox,fpsBox]){
  }
 }
 fps.hidden=!fpsBox.checked
-let adaptiveScale=1,slow=0,fast=0,plainScaling=false
-const drive={good:0,bad:0}
+const autoSize=new Pace()
 // Share of the screen's resolution drawn in 3D; never below half.
-const sceneScale=()=>graphics.auto?Math.max(Math.min(graphics.scale,.5),graphics.scale*adaptiveScale):graphics.scale
+const sceneScale=()=>graphics.auto?Math.max(Math.min(graphics.scale,.5),graphics.scale*autoSize.scale):graphics.scale
 const ab=[{n:0,ms:0},{n:0,ms:0}]
 function compareStats(){
  $('#abStats').textContent=ab.map((s,i)=>(i?'2.0 ':'Klasyczna ')+(s.ms?(s.n*1000/s.ms).toFixed(1):'—')+' FPS').join('  /  ')
 }
 function changeGraphics(clear=true){
- if(clear){for(const s of ab)s.n=s.ms=0;adaptiveScale=1;plainScaling=false}
- slow=fast=0;resetFrames();resize();reflectUI()
+ if(clear){for(const s of ab)s.n=s.ms=0;autoSize.reset()}
+ autoSize.calm();resetFrames();resize();reflectUI()
 }
 const stats=[{n:0,ms:0},{n:0,ms:0}]
 let since=0,count=0
@@ -637,13 +637,7 @@ function frameRate(now){
   sampleAB.n+=count;sampleAB.ms+=ms
   compareStats()
   if(graphics.auto && !$('#cinema').open){
-   slow=rate<38?slow+2:rate<48?slow+1:0;fast=rate>57?fast+1:0
-   if(rate>57&&adaptiveScale===1)drive.good++
-   if(rate<48&&adaptiveScale<=.65)drive.bad++
-   // Still slow at the smallest size: save the cost of the filters as well.
-   if(slow>=4&&adaptiveScale<=.65&&upscaler.active&&!plainScaling){plainScaling=true;slow=0;resize();reflectUI()}
-   const scale=clamp(adaptiveScale+(slow>=2?-.1:fast>=6?.05:0),.65,1)
-   if(scale!==adaptiveScale){adaptiveScale=scale;slow=fast=0;resize();reflectUI()}
+   if(autoSize.second(rate,upscaler.active)){resize();reflectUI()}
   }
  }
  const sample=stats[+hdBox.checked]
@@ -778,7 +772,7 @@ function reflectUI(){
  $('#upscale').checked=graphics.upscale
  $('#renderScale').value=String(graphics.render)
  $('#sharp').value=Math.round(graphics.sharp*100);$('#sharp').disabled=!graphics.upscale;$('#sharpValue').textContent=Math.round(graphics.sharp*100)+'%'
- $('#upscaleNote').hidden=!plainScaling
+ $('#upscaleNote').hidden=!autoSize.plain
  compareStats()
  $('#view').textContent=inside?'Z ZEWN.':'KABINA'
  document.querySelectorAll('#options input').forEach((e,i)=>{
@@ -787,7 +781,7 @@ function reflectUI(){
   if(flags[i]==='planar')e.disabled=!graphics.getProfileConfig().planar
  })
  document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===(graphics.pick==='auto'?'AUTO':graphics.state.profile);e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
- $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':(graphics.pick==='auto'?'AUTO · ':'')+graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(sceneScale()*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
+ $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':(graphics.pick==='auto'?'AUTO · ':'')+graphics.state.profile+(graphics.pick==='auto'&&learned().base&&learned().base!==graphics.state.profile?' (po jeździe, pomiar '+learned().base+')':'')+(graphics.custom?' · własne':'')+' · obraz '+Math.round(sceneScale()*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
  if(graphics.inside!==inside)graphics.set('inside',inside)
 }
 const choose=renderer.cpu?garage(null):null
@@ -920,7 +914,7 @@ function resize(){
  W=c.width=Math.round(innerWidth*r);H=c.height=Math.round(innerHeight*r)
  const scale=renderer.cpu?1:sceneScale()
  const w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale))
- if(upscaler)fitPicture(w,h,graphics.upscale&&!plainScaling);else renderer.setSize(w,h,false)
+ if(upscaler)fitPicture(w,h,graphics.upscale&&!autoSize.plain);else renderer.setSize(w,h,false)
  winterFX?.resize(w,h);sudety?.resize();camera.aspect=W/H;camera.fov=W<H?90:68;camera.updateProjectionMatrix()
  $('#world').style.background='radial-gradient(circle at 63% 19%,#f2fcff 0 1.6%,#91c3ef66 1.8%,transparent 13%),linear-gradient(#030a1e,#2a466c 44%)'
 }
@@ -1723,20 +1717,20 @@ workshop(drawFallbackCar);selectRoute('original');window.onpagehide=record
 async function tuneGraphics(pause){
  const gl=renderer.getContext(),pixel=new Uint8Array(4)
  const flush=()=>{renderer.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
- const profile=await findProfile(id=>{
+ const {profile,settled}=await findProfile(id=>{
   graphics.chooseAuto(id,false);changeGraphics()
   return frameCost(render,flush,()=>pause(0))
  },graphics.state.profile,ceiling())
- graphics.chooseAuto(profile);changeGraphics();remember(profile);render()
+ graphics.chooseAuto(profile);changeGraphics();remember(profile,{settled});render()
 }
 // The measurement sees only the start of the track; drives correct AUTO.
 // Called in the menu, where a new profile may take a moment to load.
 function learnFromDrive(){
- const {good,bad}=drive;drive.good=drive.bad=0
+ const {good,bad}=autoSize.take()
  if(renderer.cpu||graphics.pick!=='auto'||!graphics.auto||graphics.render||graphics.custom||!graphics.next)return
- const next=afterDrive(graphics.state.profile,limit(),good,bad)
+ const {base,falls}=learned(),next=afterDrive(graphics.state.profile,ceiling(),good,bad,{base,falls})
  if(!next)return
- graphics.chooseAuto(next.profile);remember(next.profile,next.limit);changeGraphics()
+ graphics.chooseAuto(next.profile);remember(next.profile,{base:base||graphics.state.profile,falls:next.falls});changeGraphics()
 }
 async function prepare(){
  if(!winterFX)return

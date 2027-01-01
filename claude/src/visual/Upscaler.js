@@ -74,6 +74,10 @@ void main(){
  vec3 low=min(lo,e)/max(4.*hi,vec3(1e-4)),high=(1.-max(hi,e))/min(4.*lo-4.,vec3(-1e-4));
  vec3 each=max(-low,high);
  float lobe=max(-.1875,min(max(each.r,max(each.g,each.b)),0.))*uSharp;
+ // Differences as small as the film grain of SUDETY stay as they are. Sharpened
+ // they turn into a visible grid on the dark sky and snow.
+ vec3 range=max(hi,e)-min(lo,e);
+ lobe*=smoothstep(.02,.055,max(range.r,max(range.g,range.b)));
  gl_FragColor=vec4((lobe*(b+d+f+h)+e)/(4.*lobe+1.),1.);
 }`
 
@@ -126,19 +130,20 @@ export class Upscaler {
     this.crisp.uniforms.uSharp.value = 2 ** (-2 * (1 - this.sharp))
   }
   free(target) { target?.dispose(); return null }
-  // Where the last pass of the game has to draw.
-  get target() { return this.active ? this.image : null }
+  // Where the last pass of the game has to draw. jagged: the picture comes
+  // without any antialiasing of its own. A smooth one that is neither enlarged
+  // nor sharpened needs no filter and goes straight to the canvas.
+  target(jagged) { return this.active && (jagged || this.scaled || this.sharp > 0) ? this.image : null }
   draw(material, image, target) {
     material.uniforms.uImage.value = image.texture
     this.quad.material = material
     this.renderer.setRenderTarget(target)
     this.renderer.render(this.scene, this.camera)
   }
-  // jagged: the picture comes without any antialiasing of its own.
   present(jagged) {
-    if (!this.active) return
+    if (!this.target(jagged)) return
     let image = this.image
-    if (jagged || !(this.scaled || this.sharp > 0)) {
+    if (jagged) {
       const last = !this.scaled && !this.sharp
       if (!last) this.even = this.buffer(this.even, image.width, image.height)
       this.draw(this.soft, image, last ? null : this.even)

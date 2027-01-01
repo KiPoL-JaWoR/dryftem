@@ -249,11 +249,15 @@ Etap 16, nie sprawdzono: zysk FPS i koszt filtrów na prawdziwej karcie i telefo
 
 Etap 17, poprawka AUTO: na iPadzie Pro M1 pomiar wybierał LOW. Pierwsze klatki po zmianie ustawień są wolne (bufory, szejdery), a stary pomiar brał je pod uwagę i nie liczył pracy procesora i karty równolegle. Teraz jest rozgrzewka i pomiar serii klatek, a po przejeździe AUTO samo się poprawia: 20 s w pełnej płynności podnosi poziom, 6 s poniżej 48 FPS przy najniższej rozdzielczości obniża go na stałe. Stare wyniki są mierzone od nowa. Testy w `tests/graphics-auto.mjs`.
 
+Etap 18, poprawki po audycie Codexa: Sudety przy 100% i ostrości 0% rysują się prosto na ekran, bez drugiego wygładzania. Wynik AUTO ucięty przez limit czasu jest tylko punktem startu następnego pomiaru. Wyostrzanie omija różnice wielkości ziarna obrazu, które w nocnych Sudetach zmieniało się w widoczną siatkę. Automatyczna rozdzielczość jest w `src/visual/Pace.js`: gdy zmniejszanie obrazu nic nie daje, wraca pełna ostrość, a stałe 30 FPS (tryb oszczędzania energii iPhone’a i iPada) nie obniża poziomu AUTO. Testy w `tests/pace.mjs`, `tests/upscaler.mjs` i `tests/graphics-auto.mjs`.
+
 Etap 17, nie sprawdzono: wynik na iPadzie po poprawce.
 
 Etap 18, wydajność dymu na ASPALU: na iPadzie Pro M1 (HIGH) średnio 54 FPS, przy bączkach w gęstym dymie chwilowo 28. Dym liczony jest teraz w połowie rozdzielczości i nakładany na gotowy obraz, a jego wzór pochodzi z tekstury. Kamyki na poboczu zostają w pełnej rozdzielczości. Automatyczna rozdzielczość reaguje szybciej poniżej 38 FPS. W scenie testowej (380 kłębów, renderowanie programowe) koszt dymu spadł z 2738 do 690 ms. Shadery dymu są gotowe podczas ładowania.
 
 Etap 18, nie sprawdzono: FPS na iPadzie po zmianie, dym w powtórce, w deszczu i w nocy.
+
+Etap 19, AUTO bez zjazdu na LOW: po jeździe poziom spada najwyżej o jeden względem pomiaru, dopiero po 10 s wolnej jazdy, a płynna jazda go przywraca. Stare wyniki są mierzone od nowa. Nie sprawdzono na iPadzie.
 
 ## 6. Następne zadania, w kolejności
 
