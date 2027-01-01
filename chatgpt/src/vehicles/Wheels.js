@@ -31,6 +31,7 @@ function lettering() {
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8
   wall = new T.MeshStandardMaterial({ map, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })
+  wall.tyreWall = true
   return wall
 }
 // Tread blocks and scuffed shoulders are drawn by the shader from hub position.

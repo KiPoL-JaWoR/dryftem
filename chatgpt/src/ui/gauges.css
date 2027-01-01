@@ -1,0 +1,76 @@
+/* Rev counter with the speed in the middle, boost gauge and handbrake lamp */
+#dial,#dialSide{display:none}
+body.play #dialSide{display:flex;align-items:center;gap:6px}
+#dial svg,#boostDial svg{display:block;width:100%;height:100%}
+#dial path,#boostDial path{fill:none}
+:is(#dial,#boostDial) .ticks{stroke:#f3f5f7;stroke-width:3.4}
+:is(#dial,#boostDial) .thin{stroke-width:1.8;opacity:.75}
+:is(#dial,#boostDial) .red{stroke:#ff3b25;stroke-width:8}
+:is(#dial,#boostDial) .back{stroke:#ffffff38;stroke-width:5}
+:is(#dial,#boostDial) .needle{stroke:#ff5a2e;stroke-width:5;stroke-linecap:round}
+#dial text{fill:#f3f5f7;font:700 15px var(--face);text-anchor:middle;dominant-baseline:central}
+#dial text.hot{fill:#ff6a55}
+/* Volkswagen lit its instruments in blue with red needles. */
+#dial.vw :is(text:not(.hot)){fill:#a9ccff}
+#dial.vw .ticks{stroke:#8fbcff}
+#dial.vw .needle{stroke:#ff3140}
+#dial.over .needle{stroke:#fff}
+#boostDial .hub{fill:#ff5a2e}
+#boostDial{position:relative;flex:none;width:var(--b);height:var(--b);border-radius:50%;background:#0a0f16d9;font-family:var(--face)}
+#boostDial b{position:absolute;left:0;right:0;bottom:17%;text-align:center;font:700 calc(var(--b)*.2)/1 var(--face);color:#fff;font-variant-numeric:tabular-nums}
+#boostDial small{position:absolute;left:0;right:0;bottom:3%;text-align:center;font:600 calc(var(--b)*.13)/1 var(--face);letter-spacing:0;color:#b9c6d4}
+#boostDial.on b{color:#8ff5ff}
+#handLamp{flex:none;width:var(--h);height:var(--h);padding:3px;border-radius:50%;background:#1a0705e6;color:#ff2d1c;filter:drop-shadow(0 0 5px #ff2d1c)}
+#handLamp svg{display:block;width:100%;height:100%}
+:is(#boostDial,#handLamp)[hidden]{display:none!important}
+
+body.play #hud #meter:not(.inside){--b:calc(var(--d)*.56);--h:calc(var(--d)*.4)}
+body.play #hud #meter.inside{--b:58px;--h:38px}
+html body.play #meter:not(.inside) #dial{display:block;position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#0a0f16e0 0 66%,#0a0f16b8 70% 100%);z-index:-1}
+html body.play #meter:not(.inside) #dialSide{position:absolute;left:calc(100% + 8px);top:0}
+
+/* Phones and tablets: a compact dial in the free space beside the score */
+html:not([data-screen=pc]) body.play #meter:not(.inside){--d:96px;left:110px;right:auto;top:46px;bottom:auto;width:var(--d);height:var(--d);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+html:not([data-screen=pc]) body.play #meter:not(.inside) #speed{font-size:calc(var(--d)*.27);line-height:1}
+html:not([data-screen=pc]) body.play #meter:not(.inside)>b:not(#reverse){font-size:calc(var(--d)*.085);line-height:1.2}
+html:not([data-screen=pc]) body.play #meter:not(.inside) #reverse{position:absolute;bottom:3%;font-size:12px!important;padding:1px 5px!important;line-height:1.1}
+html:not([data-screen=pc]) body.play #meter:not(.inside) #carFps{position:absolute;top:calc(100% + 2px);font-size:10px!important;white-space:nowrap}
+html:not([data-screen=pc]) body.play #meter.inside #dialSide{margin-top:4px}
+@media(orientation:landscape){html:not([data-screen=pc]) body.play #meter:not(.inside){left:25vw;--d:106px}}
+@media(min-width:700px) and (min-height:600px){html:not([data-screen=pc]) body.play #meter:not(.inside){left:22vw;top:3vh;--d:150px}}
+
+/* Computer: the large dial in the corner, the small ones to its left */
+html[data-screen=pc] body.play #meter:not(.inside) #dialSide{left:auto;right:calc(100% + 12px);top:auto;bottom:0;flex-direction:row-reverse;align-items:flex-end;gap:12px}
+html[data-screen=pc] body.play #hud #meter:not(.inside){--d:clamp(176px,13.6vw,280px);--h:calc(var(--d)*.3);--b:calc(var(--d)*.52)}
+
+/* Temperatures: green, yellow, red, and up to twice the size near the limit */
+#heat{margin-top:8px;font-family:var(--face);pointer-events:none}
+#heat[hidden],body:not(.play) #heat{display:none}
+#heat .chip{--hue:125;--grow:1;display:flex;align-items:baseline;gap:.35em;width:max-content;margin-bottom:3px;padding:1px .45em;border-radius:4px;background:#070c12b8;white-space:nowrap;color:hsl(var(--hue) 100% 72%);font-size:calc(13px*var(--grow));line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;transform-origin:left center;transition:font-size .25s,color .25s;text-shadow:0 0 .25em hsl(var(--hue) 100% 50%)}
+#heat i{font-style:normal;font-size:.72em;color:#dfe6ee;text-shadow:none}
+#heat b{color:inherit;font-weight:800}
+#heat em{font-style:normal;font-size:.5em;font-weight:800;color:#fff}
+#heat em:empty{display:none}
+#heat .warm{animation:heatPulse 1.1s ease-in-out infinite}
+#heat .hot{box-shadow:0 0 .7em hsl(var(--hue) 100% 50%);text-shadow:0 0 .2em hsl(var(--hue) 100% 50%),0 0 .6em hsl(var(--hue) 100% 50%);animation:heatAlarm .5s ease-in-out infinite}
+@keyframes heatPulse{50%{transform:scale(1.05);opacity:.85}}
+@keyframes heatAlarm{50%{transform:scale(1.1);background:hsl(var(--hue) 100% 24%/.9)}}
+@media(min-width:700px) and (min-height:600px){#heat .chip{font-size:calc(17px*var(--grow))}}
+html[data-screen=pc] body.play #drive #heat{grid-column:1/-1;order:-2;margin:0}
+
+/* Warning lamps of a failure. They stay until the repair and never stop the drive. */
+#alarms{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;gap:14px}
+#alarms button{width:64px;height:64px;min-width:0;padding:9px;border:2px solid currentColor;border-radius:14px;background:#140503e0;color:#ff2d1c;animation:lampPulse .9s ease-in-out infinite}
+#alarms button.tyre{color:#ffb01f}
+#alarms button.tyre.bare{color:#ff2d1c}
+#alarms button[hidden],body:not(.play) #alarms,body.cleanView #alarms{display:none}
+#alarms svg{display:block;width:100%;height:100%}
+#alarms button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+@keyframes lampPulse{50%{transform:scale(1.14);box-shadow:0 0 22px currentColor}}
+@media(orientation:portrait){html:not([data-screen=pc]) #alarms{bottom:calc(236px + env(safe-area-inset-bottom))}}
+#alarms button{position:relative}
+#alarms button[data-left]:after{content:attr(data-left);position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:1px 6px;border-radius:4px;background:currentColor;font:800 13px/1.3 var(--face);white-space:nowrap;-webkit-text-fill-color:#14100a}
+@media(max-height:500px) and (orientation:landscape){html:not([data-screen=pc]) #alarms{left:auto;right:24px;bottom:136px;transform:none}#alarms button{width:54px;height:54px}#heat{margin-top:5px}#heat .chip{font-size:calc(12px*var(--grow));margin-bottom:2px}}
+@media(prefers-reduced-motion:reduce){#heat .chip,#alarms button{animation:none}}
+/* Low screens: collision damage below the slip multiplier, clear of the dials */
+@media(max-height:500px) and (orientation:landscape){html:not([data-screen=pc]) body.play #damageBadge{left:57%;right:auto;top:122px;bottom:auto;transform:translateX(-50%);max-width:30vw;font-size:11px;padding:4px 8px}}

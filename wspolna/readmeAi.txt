@@ -40,6 +40,40 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: ChatGPT Codex
+WERSJA / COMMIT: gh-pages 00246e0, dwa osobne PR-y do weryfikacji
+WYKONANE ZMIANY:
+- PR roboczy: synchronizacja chatgpt/ z wersją wspólną, z zachowaniem
+  poprawki c.wind i jej testu z #28. PR integracyjny: tylko zmiana DUO
+  i testy w wersji wspólnej. Oba zawierają ten sam wpis dziennika.
+- Przy stabilnym P2P dwa nowe klienty pytają o stan pokoju co 2 s.
+  Pojedynek (także odliczanie), pauza i starszy partner: 450 ms.
+  Przekaźnik CB: 170 ms. Jazda bez kanału danych: 140 ms.
+- Zamknięcie lub błąd kanału oraz utrata połączenia budzą oczekującą
+  synchronizację. Brak telemetrii w jeździe wykrywamy po 300 ms
+  z kontrolą co najwyżej co 50 ms podczas oczekiwania na następny odczyt.
+ZMODYFIKOWANE PLIKI:
+- duo.js, room-sync.js, online-game.js, driver-profile.js, index.html,
+  tests/room-sync.mjs, tests/duo-poll.mjs, dziennik i kopia robocza.
+PRZEPROWADZONE TESTY:
+- Node 24, 11 testów oryginału i 13 wersji roboczej. Test pętli DUO
+  z atrapami HTTP, zegara i P2P obejmuje też klip, CB i wyjście z pokoju.
+- Kopia serwera pokoi z SQLite w pamięci: 6 scenariuszy serwera przeszło.
+  Sprawdzono lokalnie: po 9 s bez synchronizacji brak gotowości,
+  po ponad 12 s anulowanie rundy i po 90 s wygaśnięcie miejsca.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Brak testu na dwóch urządzeniach i pomiarów ruchu produkcyjnego.
+  Trwające żądanie HTTP może opóźnić przełączenie. Nie zmieniano serwerów.
+INFORMACJE DLA DRUGIEGO AI:
+- Piąty element pakietu pozycji P2P jest opcjonalny. Nie usuwaj go
+  przy zmianach wyglądu lub dźwięku. Dane przekazywane serwerowi bez zmian.
+ZALECANE KOLEJNE ZADANIA:
+- Dwie przeglądarki: jazda, start, jury, meta, CB, przerwanie P2P,
+  wznowienie, starszy klient. Nie przenosić do bety bez próby i zgody.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/budowanie, po połączeniu PR #43
 WYKONANE ZMIANY:

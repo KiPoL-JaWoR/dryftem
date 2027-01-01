@@ -1,5 +1,6 @@
+import {period,schedule} from './room-sync.js?v=poll1'
 import {pace} from './zones.js?v=j1'
-import {makeDual} from './dual.js?v=j1'
+import {makeDual} from './dual.js?v=rs1'
 import {partnerWheels} from './countersteer.js?v=622023ac16'
 import {makeCB} from './cb.js?v=3381324fd0'
 import {garage,models} from './coupe.js'
@@ -59,10 +60,23 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   smoke?.reset()
  }
  // Negotiate a silent audio slot alongside telemetry. Only a user action can attach a mic.
+ function demand(r){
+  if(cb.relaying)return 170
+  if(cup.contest||cup.celebrating||r.clips?.length||latest?.[12])return 450
+  return 0
+ }
+ function fresh(r,now){
+  // Paused peers may send telemetry only on their 450 ms poll.
+  return !!r.direct && now-r.direct<(other?.[12]?750:300)
+ }
+ function lost(r){
+  r.direct=0;r.peerDemand=0
+  r.poll?.fire()
+ }
  function disconnect(r){
   const pc=r.pc
   r.pc=r.channel=null;r.signal='';r.direct=0;r.received=-1
-  if(pc){cb.reset();pc.close()}
+  if(pc){cb.reset();pc.close();lost(r)}
   r.started=0;r.pending=null
  }
  const resetPrefix='v=0\r\na=x-duo-reset:'
@@ -118,17 +132,23 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
    }
    r.started=performance.now()
    const pc=r.pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]})
+   const checkState=()=>{
+    if(pc===r.pc&&room===r&&[pc.connectionState,pc.iceConnectionState].some(s=>['failed','disconnected','closed'].includes(s)))lost(r)
+   }
+   pc.addEventListener('connectionstatechange',checkState)
+   pc.addEventListener('iceconnectionstatechange',checkState)
    function attach(ch){
     if(pc!==r.pc||ch.label!=='aspal')return
     r.channel=ch
+    ch.onclose=ch.onerror=()=>{if(room===r&&r.channel===ch)lost(r)}
     ch.onmessage=e=>{
      if(room!==r||pc!==r.pc||!remote||typeof e.data!=='string'||e.data.length>700)return
      try{
-      const [seq,p,engine,look]=JSON.parse(e.data)
+      const [seq,p,engine,look,hint]=JSON.parse(e.data)
       if(!Number.isSafeInteger(seq)||seq<=r.received||!Array.isArray(p)||p.length!==13||!p.every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return
       if(Array.isArray(engine)&&engine.length===3&&engine.every(Number.isFinite))r.remoteEngine=engine
       applyAppearance(remote,look)
-      r.received=seq;other=p;lastUpdate=r.direct=performance.now();r.delay=.03
+      r.peerDemand=hint??450;r.received=seq;other=p;lastUpdate=r.direct=performance.now();r.delay=.03
      }catch{}
     }
    }
@@ -161,12 +181,12 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   const now=performance.now()
   if(now-(r.sent||0)<45)return
   r.sent=now
-  try{r.channel.send(JSON.stringify([++r.seq,latest,r.engine,r.look]))}catch{}
+  try{r.channel.send(JSON.stringify([++r.seq,latest,r.engine,r.look,fresh(r,now)?demand(r):140]))}catch{}
  }
  function leave(){
   if(!room)return
   cup.reset();const old=room;room=null
-  clearTimeout(old.timer)
+  clearTimeout(old.timer);old.poll?.stop()
   cb.pause();cb.leave();disconnect(old)
   request({code:old.code,key:old.key,guest:old.guest,action:'leave'}).catch(()=>{})
   hide();other=remote=latest=stamp=null;score=mult=0
@@ -199,7 +219,8 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
  buttons[1].onclick=()=>enter(true)
  async function sync(r){
   if(room!==r)return
-  let wait=140
+  r.poll=null
+  let wait=140,watch=false
   const sent=performance.now()
   try{
    if(latest&&!document.hidden){
@@ -222,7 +243,10 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
      if(r.pc)disconnect(r)
      cb.report('Czekam na drugiego kierowcę.')
     }
-    if(r.direct&&lastOK-r.direct<750){wait=cb.relaying||data.radio?.packets?.length?170:450}
+    if(fresh(r,lastOK)){
+     watch=true
+     wait=period(true,data.radio?.packets?.length?170:demand(r),r.peerDemand)
+    }
     else if(!data.profile||!data.pose||!models[data.profile.car]||data.age>10000){
      if(!data.profile)disconnect(r)
      other=null;remote=null;hide();wait=data.profile?380:750
@@ -245,7 +269,9 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
    cb.report('Brak odpowiedzi serwera. Ponawiam…')
    wait=900
   }
-  if(room===r)r.timer=setTimeout(()=>sync(r),wait)
+  if(room!==r)return
+  if(watch)r.poll=schedule(()=>sync(r),wait,sent,()=>period(fresh(r,performance.now()),demand(r),r.peerDemand))
+  else r.timer=setTimeout(()=>sync(r),wait)
  }
  function update(local,dt,quality,engine){
   if(!room)return
@@ -270,7 +296,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   }
   const motion={crash:vehicle.userData.hit,setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:partnerWheels(steering,wheel),brake,speed,slip,drifting:!!(smoking&1)&&!paused,lock:0,circle:0}
   vehicle.userData.sample=motion
-  vehicle.userData.lights(document.getElementById('weather').value==='night')
+  vehicle.userData.lights(/night$/.test(document.getElementById('weather').value))
   vehicle.userData.update(motion,brake,true)
   smoke??=effects(scene,g,camera,false)
   smoke.update(dt,pose,motion,quality,false,false)
@@ -286,7 +312,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
  function paint(clean=false,solid=false){
   if(!room)return
   cup.paint()
-  by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2 SERWER'):'1/2')
+  by('clock').textContent='DUO · '+room.code+' · '+(shown?(fresh(room,performance.now())?'2/2 P2P':'2/2 SERWER'):'1/2')
   by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam · '+Math.floor(score)+' pkt':other[12]?'Pauza rywala · '+Math.floor(score)+' pkt':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
   if(!shown)return
   g.save()

@@ -1,5 +1,6 @@
 import * as T from '../../three.js'
 import { bakeBoughs, bakeStalks, random } from './SudetyTextures.js'
+import { thawGLSL } from './SudetyLighting.js'
 import { ground, noise, tilt } from './SudetyRoad.js'
 
 const VARIANTS = 5, { sin, cos, PI, abs, floor, max, min, hypot } = Math
@@ -73,9 +74,9 @@ export class SudetyForest {
     const leaf = { map: this.boughs, vertexColors: true, side: T.DoubleSide, roughness: 0.86, alphaTest: 0.36 }
     // Alpha to coverage where the frame is multisampled, a plain test elsewhere.
     this.near = lighting.dress(new T.MeshStandardMaterial(leaf), {
-      key: 'spruce', wrap: 0.34, vertexHead: 'uniform float uTime;uniform vec3 uWind;', vertex: sway,
+      key: 'spruce', wrap: 0.34, vertexHead: 'uniform float uTime;uniform vec3 uWind;', vertex: sway, head: thawGLSL,
       // Boughs next to the chase camera dissolve instead of hiding the car.
-      surface: 'if(sDither(gl_FragCoord.xy)>=smoothstep(2.6,7.2,distance(cameraPosition,sW)))discard;if(!gl_FrontFacing)normal=-normal;\n',
+      surface: 'if(sDither(gl_FragCoord.xy)>=smoothstep(2.6,7.2,distance(cameraPosition,sW)))discard;if(!gl_FrontFacing)normal=-normal;\ndiffuseColor.rgb=sThaw(diffuseColor.rgb,vec3(.05,.1,.04),sW);\n',
     })
     const depth = new T.MeshDepthMaterial({ map: this.boughs, alphaTest: 0.36, side: T.DoubleSide })
     this.depth = depth
@@ -97,10 +98,10 @@ export class SudetyForest {
  vFace=vec2(position.x/.31,kind);vec2 side=vec2(e.y,-e.x)*(mod(kind,2.)>.5?-1.:1.);
  transformed=vec3(side.x*position.x,position.y,side.y*position.x);
  vMapUv=vec2((uv.x+mod(floor(kind*.5),${VARIANTS}.))/${VARIANTS}.,uv.y);}`,
-      head: 'varying vec2 vFace;\n',
+      head: 'varying vec2 vFace;\n' + thawGLSL,
       surface: `{vec3 e=normalize(cameraPosition-sW);vec3 r=normalize(vec3(e.z,0.,-e.x));float x=clamp(vFace.x*1.6,-1.,1.);
  vec3 w=normalize(r*x*.9+vec3(0.,.55,0.)+vec3(e.x,0.,e.z)*sqrt(max(.05,1.-x*x)));normal=normalize((viewMatrix*vec4(w,0.)).xyz);
- diffuseColor.rgb*=.72+.5*fract(vFace.y*.3771);}`,
+ diffuseColor.rgb=sThaw(diffuseColor.rgb,vec3(.05,.1,.04),sW)*(.72+.5*fract(vFace.y*.3771));}`,
     })
     this.farSet = new T.InstancedMesh(card, this.far, 4200)
     this.kind = new T.InstancedBufferAttribute(new Float32Array(4200), 1)
@@ -117,9 +118,9 @@ export class SudetyForest {
     }
     tuft.setAttribute('position', new T.Float32BufferAttribute(a, 3)); tuft.setAttribute('uv', new T.Float32BufferAttribute(b, 2)); tuft.setAttribute('normal', new T.Float32BufferAttribute(nn, 3))
     this.shrub = lighting.dress(new T.MeshStandardMaterial({ map: this.stalks, side: T.DoubleSide, roughness: 0.95, alphaTest: 0.3 }), {
-      key: 'shrub', wrap: 0.4, vertexHead: 'uniform float uTime;uniform vec3 uWind;',
+      key: 'shrub', wrap: 0.4, head: thawGLSL, vertexHead: 'uniform float uTime;uniform vec3 uWind;',
       vertex: `vMapUv.x=vMapUv.x*.5+(fract(instanceMatrix[3].x*3.7)>.62?.5:0.);\n` + sway.replace('.0011+.0009*g', '.007+.008*g'),
-      surface: 'if(!gl_FrontFacing)normal=-normal;\n',
+      surface: 'if(!gl_FrontFacing)normal=-normal;\ndiffuseColor.rgb=sThaw(diffuseColor.rgb,vec3(.2,.17,.08),sW);\n',
     })
     this.shrubSet = new T.InstancedMesh(tuft, this.shrub, 900)
     const rock = new T.IcosahedronGeometry(1, 2), q = rock.attributes.position
