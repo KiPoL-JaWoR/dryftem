@@ -41,6 +41,29 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: ChatGPT Codex
+WERSJA / COMMIT: synchronizacja z wspolna/ na gh-pages bac683d
+WYKONANE ZMIANY:
+- Zaktualizowano kopię roboczą chatgpt/ z wersji wspólnej przed zmianami
+  sprzęgła i dźwięku online. Dziennik pozostaje tylko we wspolna/.
+ZMODYFIKOWANE PLIKI:
+- chatgpt/ (w tym freeRevs, tests/clutch.mjs i src/audio/Exhausts.js).
+  Usunięto przestarzały chatgpt/fabula/art.js zgodnie ze stanem źródła.
+- wspolna/readmeAi.txt
+PRZEPROWADZONE TESTY:
+- Node 24.24.0: clutch, drift-pro, engine-sound i power-slide przeszły
+  na kodzie źródłowym synchronizacji.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Test dodatkowy przed poprawką wykazał c.kick = 0,24 s po 10 s bez gazu.
+  Nie testowano rozgrywki w przeglądarce.
+INFORMACJE DLA DRUGIEGO AI:
+- Bez zmian w kodzie wspolna/, claude/, beta/ i wersji głównej.
+ZALECANE KOLEJNE ZADANIA:
+- Poprawić zanik c.wind w osobnym PR, następnie zająć się wydechami.
+STATUS: ZAKOŃCZONE
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: ChatGPT Codex
 WERSJA / COMMIT: gh-pages bac683d, PR #24, katalog claude/
 WYKONANE ZMIANY:
 - Audyt tylko do odczytu. Przejrzano skalowanie, wyostrzanie, AUTO

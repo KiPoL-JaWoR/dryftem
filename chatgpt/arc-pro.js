@@ -123,7 +123,10 @@ function tick(c, h, input, throttle, brake, hand, assist, dry, scale, tune, buil
   let target = request + (counter - request) * help + sat * (1 - help)
   if(assist&&!tight&&!open)target+=strength*(arcSteer(c,target,input,a,true)-target)
   const rackLimit=(c.setup?.steerDeg??40)*PI/180
-  c.steering = follow(c.steering, clip(target,-rackLimit,rackLimit), 10 * rack + help * 15 + coast*(input*beta<=0?6:0), h)
+  // Past the stock 40 degrees the front tyres plough and stall a donut.
+  // Extended lock stays available everywhere else.
+  const lockLimit = tight ? min(rackLimit, 40*PI/180) : rackLimit
+  c.steering = follow(c.steering, clip(target,-lockLimit,lockLimit), 10 * rack + help * 15 + coast*(input*beta<=0?6:0), h)
   if(assist&&!tight&&strength)c.steering+=strength*(transfer(c,c.steering,h*strength,input)-c.steering)
   c.steering=clip(c.steering,-rackLimit,rackLimit)
   const tangent = tan(c.steering)

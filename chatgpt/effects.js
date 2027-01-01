@@ -68,7 +68,7 @@ export function effects(scene,g,camera,cpu){
      if(cpu){marks.push([x,z,u,v]);if(marks.length>420)marks.shift()}
      else{
       tmp.position.set((x+u)/2,.027,(z+v)/2);tmp.rotation.y=Math.atan2(u-x,v-z)
-      tmp.scale.set(.205,1,d+.048);tmp.updateMatrix()
+      tmp.scale.set(.205,1,d+.006);tmp.updateMatrix()
       strips.setMatrixAt(index,tmp.matrix);index=(index+1)%900;strips.count=min(900,strips.count+1);strips.instanceMatrix.needsUpdate=true
      }
     }
@@ -107,7 +107,7 @@ export function effects(scene,g,camera,cpu){
   grad.addColorStop(0,color);grad.addColorStop(.33,color+'89');grad.addColorStop(1,color+'00')
   g.fillStyle=grad;g.fillRect(-R,-R,2*R,2*R);g.restore()
  }
- function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true){
+ function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true,own=false,solid=false){
   const [X,,Z,a]=pose,W=g.canvas.width,H=g.canvas.height
   camera.updateMatrixWorld()
   const at=(u,y,v)=>project(X+cos(a)*u-sin(a)*v,y,Z+sin(a)*u+cos(a)*v)
@@ -124,8 +124,10 @@ export function effects(scene,g,camera,cpu){
    const rear=id===5||id===0||id===4||id===6?2.08:id===3?2.41:2.37
    g.globalCompositeOperation='lighter'
    for(const side of [-1,1]){
+    // A smashed lamp gives no light: bits 1, 2 are front and rear left, 4, 8 right.
+    const broken=(c.crash?.lamps||0)>>(side<0?0:2)
     if(view>1.8){
-     if(weather==='night'||c.brake>.1)glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
+     if(!own&&!(broken&2)&&(weather==='night'||c.brake>.1))glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
      if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
       const reach=burn*(c.setup?.turbo?5:3.4),h=.18+(c.setup?.height||0)/100
@@ -136,13 +138,13 @@ export function effects(scene,g,camera,cpu){
       glow(at(side*.53,h,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,h,rear+.27),.21,'#fff6b0',.98)
      }
     }
-    if(weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
+    if(!own&&!(broken&1)&&weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
      glow(at(side*.55,.66,-2.14),.85,'#d7eaff',.86)
      glow(at(side*.55,.66,-2.14),1.25,'#cfefff',.45,.048)
     }
    }
    g.globalCompositeOperation='source-over'
-   for(const b of grit){
+   for(const b of solid?[]:grit){
     const hit=project(b.x,b.y,b.z)
     if(!hit)continue
     const [x,y,k]=hit
@@ -158,7 +160,7 @@ export function effects(scene,g,camera,cpu){
     }
    }
    g.globalAlpha=1
-   for(const p of particles){
+   for(const p of own||solid?[]:particles){
     const screen=project(p.x,p.y,p.z)
     if(cpu){glow(screen,.35+p.age*.96,'#e4edf4',.43*(1-p.age/2.8));continue}
     if(!screen)continue
@@ -181,6 +183,8 @@ export function effects(scene,g,camera,cpu){
    }
    g.globalAlpha=1
   }
+  // SUDETY 2.0 draws the lamps, snow and smoke in 3D.
+  if(own)return
   if(police){
    const color=police.red?'#ff1624':'#168aff',p=police.car.position
    glow(project(p.x,1.56,p.z),1.45,color,.76)
@@ -199,5 +203,5 @@ export function effects(scene,g,camera,cpu){
    g.stroke()
   }
  }
- return {reset,update,paint}
+ return {reset,update,paint,strips}
 }

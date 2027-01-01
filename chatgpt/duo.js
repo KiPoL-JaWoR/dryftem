@@ -277,20 +277,20 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   const d=Math.hypot(p.x-local[0],p.z-local[1])
   room.distance=Math.round(d)
   const pan=((p.x-local[0])*Math.cos(local[2])+(p.z-local[1])*Math.sin(local[2]))/Math.max(3,d)
-  nearby(paused||age>1.8?null:{d,pan,speed,slip,drift,brake,engine:room.remoteEngine})
+  nearby(paused||age>1.8?null:{d,pan,speed,slip,drift,brake,car:remote.car,engine:room.remoteEngine})
   if(age<.55&&!paused){
    mult=bonus(local,other,d)
    score+=Math.min(.1,dt)*driftRate(local)*Math.max(1,mult)
   }
  }
- function paint(clean=false){
+ function paint(clean=false,solid=false){
   if(!room)return
   cup.paint()
   by('clock').textContent='DUO · '+room.code+' · '+(shown?(room.direct&&performance.now()-room.direct<750?'2/2 P2P':'2/2 SERWER'):'1/2')
   by('pb').textContent=performance.now()-Math.max(lastOK,room.direct||0)>6500?'Wznawiam połączenie…':!shown?'Czekam · '+Math.floor(score)+' pkt':other[12]?'Pauza rywala · '+Math.floor(score)+' pkt':room.distance+' m · '+Math.floor(score)+' pkt'+(mult?' ×'+mult:'')
   if(!shown)return
   g.save()
-  smoke.paint(pose,{brake:other[7],reverse:other[9]},null,'default',false,-1,0,remote.car,false,false)
+  smoke.paint(pose,{brake:other[7],reverse:other[9]},null,'default',false,-1,0,remote.car,false,false,false,solid)
   if(clean){g.restore();return}
   q.set(pose[0],2.18,pose[2]).project(camera)
   if(q.z>-1&&q.z<1&&Math.abs(q.x)<1&&Math.abs(q.y)<1){

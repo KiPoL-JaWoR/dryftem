@@ -1,6 +1,7 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {simulate,frontLateralGrip} from './arc-pro.js?v=tyre1'
+import {freeRevs} from './exhaust.js?v=snd1'
+import {simulate,frontLateralGrip} from './arc-pro.js?v=donut1'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.
 const {sin,cos,atan2,exp,abs,max,min,tanh,sign}=Math
@@ -39,7 +40,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(c.reverse){
   if(real)c.tyres=null
   if(c.easy)c.arcPower=0
-  c.wheelV=c.rpm=c.gear=undefined
+  c.wheelV=c.rpm=c.gear=undefined;c.revMix=0
   const stop=hand||throttle
   const accel=stop?-(2.4+(dry?4.6:1.6)*(throttle?1:pressure)):braking?braking*(dry?3.2:2.1):-2.4
   c.speed=limit(c.speed+accel*h,0,5)
@@ -64,6 +65,7 @@ export function integrate(c,h,input,throttle,braking,hand,assist,dry,gripScale=1
  if(clutch){c.wind=min(1,(c.wind||0)+h*throttle*5);c.kick=0}
  else if(c.wind){if(throttle>.3&&!braking&&!hand)c.kick=.24*c.wind;c.wind=0}
  const kick=c.kick/.24
+ freeRevs(c,h,clutch,tune.response)
  // Smoothly restore the rear contact patch off power on asphalt only.
  const road=dry?limit((gripScale-.60)/.15,0,1):0
  const easy=!!c.easy
