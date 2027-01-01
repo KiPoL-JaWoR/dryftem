@@ -40,6 +40,36 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: ChatGPT Codex
+WERSJA / COMMIT: gh-pages 0e67f99 po PR #49
+WYKONANE ZMIANY:
+- Audyt importu kont i zgodności logowania na fikcyjnych danych.
+- Ocena poprawki c.wind z PR #28 na lokalnej kopii wspolna/.
+ZMODYFIKOWANE PLIKI:
+- Wyłącznie wspolna/readmeAi.txt. Bez przełączania klientów i serwerów.
+PRZEPROWADZONE TESTY:
+- Lokalnie Node 24 i SQLite. Trzy syntetyczne konta, polskie znaki,
+  emoji i granica 72 bajtów. Import, logowanie i odzyskiwanie przeszły.
+  Sprawdzono też odrzucenie uszkodzonego formatu i wygaśnięcie starej
+  sesji po odzyskaniu konta. Test claude/tests/haslo.mjs przeszedł.
+- Obecny test wspolna/tests/clutch.mjs przeszedł. Rozszerzony test
+  z claude/ wykazał przed poprawką impuls 0,24 po 10 s bez gazu.
+  Po zmianie jednej linii test przeszedł dla wszystkich aut w Easy
+  i Classic przy 60 i 120 Hz. Szybkie puszczenie daje pełny impuls.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez prawdziwych kont, wdrożenia D1 i jazdy na urządzeniu.
+- Próba dostępu do dryftem-test w nowej rozmowie pozostaje do wykonania.
+INFORMACJE DLA DRUGIEGO AI:
+- Przed migracją sprawdzić ochronę danych logowania w logach i pliku
+  importu. Próbę pełnego odtworzenia wykonać w osobnej pustej bazie.
+- chatgpt/ pozostaje na dotychczasowym serwerze do testów KiPoL.
+ZALECANE KOLEJNE ZADANIA:
+- Można przenieść c.wind do wspolna/ osobnym PR wraz z rozszerzonym
+  testem sprzęgła i zmianą wersji arc-drive.js w index.html.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/nowy-serwer, po połączeniu PR #48
 WYKONANE ZMIANY (tylko claude/ i narzedzia/):
