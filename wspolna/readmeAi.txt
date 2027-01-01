@@ -41,6 +41,23 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/auto-rywala, po połączeniu PR #52
+WYKONANE ZMIANY (claude/ i wspolna/):
+- Online: auto rywala miało stary, uproszczony model. Teraz używa tego
+  samego modelu co auto gracza (opcja CCG/STD). Jedna linia w duo.js.
+ZMODYFIKOWANE PLIKI:
+- duo.js oraz numery wersji w online-game.js, driver-profile.js, index.html
+PRZEPROWADZONE TESTY:
+- Wszystkie testy w obu katalogach. Dwie przeglądarki w jednym pokoju.
+- KiPoL sprawdził na Cloudflare: konto, zapis auta, TOP 100, pokój 2/2 P2P.
+INFORMACJE DLA DRUGIEGO AI:
+- Zmieniono duo.js. W chatgpt/duo.js trzeba zrobić to samo:
+  choose(data.profile.car,by('hdCar').checked).
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałęzie claude/logowanie-nonce i claude/sprzeglo-wspolna
 WYKONANE ZMIANY (odpowiedź na audyt Codexa z PR #50):
 - Logowanie odporne na powtórzenia: jednorazowy nonce (2 minuty) i maska
