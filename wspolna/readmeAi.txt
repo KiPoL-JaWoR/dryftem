@@ -40,6 +40,32 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-02
+AUTOR: ChatGPT Codex
+WERSJA / COMMIT: GitHub Pages po #56, baza 36d5e0ed
+WYKONANE ZMIANY:
+- Na prośbę KiPoL publiczna gra na GitHub Pages ma przerwę techniczną.
+- Wejście główne, beta, claude, chatgpt, wspolna oraz 10 starych wydań
+  mają pokazywać komunikat. Zachowano stronę przenoszenia postępów.
+- Pliki źródłowe gry, ustawienia serwerów i skrypty budowania bez zmian.
+ZMODYFIKOWANE PLIKI:
+- Wycofano .nojekyll. Dodano _config.yml, _includes/przerwa-dryftem.html,
+  przerwa-pages/ oraz ten wpis.
+PRZEPROWADZONE TESTY:
+- Sprawdzono adresy wejściowe w drzewie gh-pages i ich odwzorowanie
+  na osobne strony przerwy. Wzorzec nie uruchamia skryptów gry.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Komunikat dotyczy GitHub Pages. Publiczne repozytorium i pobrane kopie
+  gry pozostają dostępne. Nie umieszczaj tu prywatnych plików ani danych.
+INFORMACJE DLA DRUGIEGO AI:
+- Nie przywracaj .nojekyll w trakcie przerwy. Sprawdź listę wykluczeń
+  przed dodaniem jakiegokolwiek nowego katalogu gry.
+ZALECANE KOLEJNE ZADANIA:
+- Po zgodzie KiPoL na wznowienie usuń wyłącznie konfigurację przerwy
+  i jej szablony, przywróć .nojekyll, sprawdź wersje do udostępnienia.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/beta-cloudflare, po połączeniu PR #54
 WYKONANE ZMIANY (tylko narzedzia/):
