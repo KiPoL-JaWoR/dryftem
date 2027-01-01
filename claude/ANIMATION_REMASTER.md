@@ -9,10 +9,10 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 | 1 | System animacji postaci | gotowe |
 | 2 | Ziomek | gotowe |
 | 3 | Mimika i ruch ust | gotowe, ruch ust według głośności i barwy głosu |
-| 4 | Scena „U Ziomka” 18+ | rozmowy i przeloty gotowe; reportaż ze Stanowskim nadal w starej grafice |
-| 5 | Pozostałe postacie | Skrzatu, Maciek, Maniek, Japczan i Wójt gotowi; policjant też gotowy, kelner do zrobienia |
+| 4 | Scena „U Ziomka” 18+ | rozmowy i przeloty gotowe; reportaż ze Stanowskim gotowy, czeka na połączenie (gałąź `claude/reportaz-2d`) |
+| 5 | Pozostałe postacie | Skrzatu, Maciek, Maniek, Japczan i Wójt gotowi; także policjant, Krzysztof Stanowski i kelner |
 | 6 | Ratujemy tor ASPAL | gotowe, połączone (PR 15) |
-| 7 | Rozwałka | gotowe, czeka na połączenie (gałąź `claude/rozwalka-2d`) |
+| 7 | Rozwałka | gotowe, połączone (PR 16) |
 | 8 | Serwis, laweta, ceremonia, menu | do zrobienia |
 | 9 | Optymalizacja i testy na urządzeniach | częściowo |
 
@@ -30,7 +30,8 @@ Praca tylko w `claude/`. Dialogi, nagrania, kolejność scen, zasady i cenzura b
 - `src/cartoon/Wreck.js` – auto do Rozwałki: kolejne uszkodzenia i odpadające części.
 - `src/cartoon/Fight.js` – reżyser Rozwałki: walka, narzędzia, efekty, ekipa, policja.
 - `smash.js` – nadal prowadzi zasady, czas, nagrody, teksty i dźwięk Rozwałki; obraz oddaje do `Fight.js`.
-- `workshop.js` – nadal prowadzi dialogi i dźwięk, obraz oddaje do `Yard.js`.
+- `src/cartoon/Report.js` – reżyser reportażu „Drukarka bokiem” i ruch ust z nagrania.
+- `workshop.js` – nadal prowadzi dialogi i dźwięk, obraz oddaje do `Yard.js` i `Report.js`.
 
 Nowa scena używa postaci tak: `new Puppet('Z').draw(g, { t, dir, talk, voice, gaze, walk })`. Stopy stoją w punkcie 0,0, a postać ma około 205 jednostek wysokości.
 
@@ -61,9 +62,8 @@ Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, wszystkich roz
 
 ## 6. Następne zadania
 
-1. Kelner i reportaż ze Stanowskim w nowym stylu (policjant już jest).
-2. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
-3. Test na iPadzie i telefonie.
+1. Serwis (`service.js`), laweta (`tow.js`), wrak (`wreck.js`), ceremonia (`tandem.js`).
+2. Test na iPadzie i telefonie.
 
 ## 7. Grafiki do wygenerowania przez ChatGPT
 
@@ -114,3 +114,19 @@ Pomiary w grze (ten sam komputer, okno 1920×1080, ekran 120 Hz, limit scen to 6
 Sprawdzono: wygraną i zatrzymanie w czasie rzeczywistym, nagrodę i ładunek w wyborze kierowcy, 0 RP po zatrzymaniu, zbyt szybkie kliknięcia, spację, powrót do scenek, układ 1920×1080, 1024×768, 844×390 i 375×812, wszystkie 55 par auto–narzędzie z kolejnymi zawodnikami, ukrycie karty w trakcie walki (czas staje), scenę „U Ziomka” i pierwszy rozdział „Ratujemy tor ASPAL”. Błędów nie było.
 
 Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, synchronizacji ust na słuch.
+
+## 10. Reportaż „Drukarka bokiem” i kelner
+
+Zdjęcia: `docs/animacje/reportaz-porownanie.jpg` (po lewej przed, po prawej po), `reportaz-sceny.jpg`.
+
+- Krzysztof Stanowski: rysowana karykatura z czarną marynarką, białą koszulą, zaczesanymi włosami, brodą i mikrofonem. Zostały napisy „SATYRA 18+” i informacja, że wizyta i wypowiedzi są zmyślone.
+- 20 ujęć zamiast dwóch stałych planów: wejście na plac, rozmowy zza ramienia, wizjer kamery, wspomnienie z oknami, brama z kłódką, zbliżenie „?!”, biuro Zuzmatu, faktura, drift drukarki, tablica wyników, wydruk zdjęcia, zakończenie.
+- Kelner: w grze nie było dotąd żadnej sceny ani kwestii kelnera, tylko „Widelec Kelnera” wśród znalezisk w „Ratujemy tor ASPAL”. Powstała więc sama postać. Pojawia się bez słów, gdy mowa o spotkaniu przy jednym stole, i niesie tacę z widelcem.
+- Ruch ust jest liczony z kopii nagrania, więc odtwarzanie dźwięku się nie zmieniło. Gdy nie da się go policzyć, usta poruszają się umownie.
+- Bez zmian: 13 kwestii, ich czas i kolejność, nagranie, pauza, przewijanie, list na komputerze Maćka, tryb z samymi napisami przy braku dźwięku.
+
+Pomiary (ten sam komputer, okno 1920×1080, płótno 2160×1215, ekran 120 Hz, limit 60): pierwsze 36 s dało 59 klatek na sekundę, najdłuższa przerwa 28 ms. W drugiej połowie najdłuższa przerwa to 43 ms, a średnio wyszło około 59 klatek (56,1 razem z dwiema sekundami po zakończeniu).
+
+Sprawdzono: całe 70 s odtwarzania, wszystkie ujęcia, przewijanie, pauzę, „Od nowa”, list, pięć zamknięć i otwarć, brak pliku dźwiękowego, układ 1920×1080, 1024×768, 844×390 i 375×812, wizytę Wójta, wejście do Rozwałki, ekran startowy „Ratujemy tor ASPAL”, mechanika używanego przez serwis i lawetę. Błędów w grze nie było.
+
+Nie sprawdzono: prawdziwego iPada i telefonu, Safari i Firefoksa, synchronizacji ust na słuch, pełnego przejazdu serwisu i lawety.

@@ -53,7 +53,7 @@ export class Puppet {
     if (!talk && t > this.moodUntil) this.mood = q.alarm && r.next() < w.nervous ? r.pick(['fear', 'awkward', 'suspicion']) : r.pick(['calm', 'calm', 'joy', 'doubt', 'smirk', 'tired', 'calm']), (this.moodUntil = t + r.between(2, 5))
     if (!talk && !this.act && t > this.idleAt && !q.walk) {
       const can = ['nod', 'scratch', 'shrug', 'glance']
-      if (item === 'tool' || item === 'cuffs') can.splice(1, 2)
+      if (item === 'tool' || item === 'cuffs' || item === 'tray') can.splice(1, 2)
       if (item === 'bottle' && q.drinks !== false) can.push('drink', 'drink', 'drink')
       if (w.arm === 'rest' && can.length > 2) can.splice(1, 1)
       const name = r.pick(can)
@@ -116,6 +116,8 @@ export class Puppet {
     }
     if (a?.name !== 'drink') { this.gulp = 0; if (!a && this.level < 0.16 && r.next() < dt * 0.2) this.level = 0.9 }
 
+    if (item === 'mic') { h.rx = talk ? 37 : 52; h.ry = talk ? -126 : -118; h.re = talk ? 1 : 0; h.ra = talk ? -0.5 : 0.5 }
+    if (item === 'tray') { h.rx = 42; h.ry = -136 + sin(t * 2.4) * 0.8; h.re = 0; h.ra = 0.03 * sin(t * 3); h.lx = -14; h.ly = -98; h.le = 1 }
     if (item === 'cuffs') { h.rx = 36; h.ry = -84; h.re = 0; h.ra = 0.3; h.lx = 30; h.ly = -81; h.le = 0 }
     // Blinking belongs to the lids alone, so it is not smoothed.
     let lid = 1
@@ -134,7 +136,7 @@ export class Puppet {
     this.live(q)
     const w = this.who, { f, b, h } = this, t = q.t, dir = q.dir || 1, flash = q.flash
     const walk = clamp(q.walk || 0), ph = t * 8.2
-    this.g = g; this.flash = flash
+    this.g = g; this.flash = flash; this.way = dir
     g.save()
     g.lineJoin = g.lineCap = 'round'
     // Contact shadow
@@ -163,6 +165,7 @@ export class Puppet {
     if (behind) this.arm(L, [h.lx, h.ly], h.le, this.palm)
     this.head(neck, nod, dir)
     if (!behind) this.arm(L, [h.lx, h.ly], h.le, this.palm)
+    if (w.wear === 'waiter') this.form(loop([[h.lx - 17, h.ly - 5], [h.lx - 4, h.ly - 9], [h.lx + 2, h.ly - 5], [h.lx + 1, h.ly + 30, 1], [h.lx - 14, h.ly + 33, 1]]), this.fade(h.lx - 16, 0, h.lx + 2, 0, '#c4cddd', '#ffffff'), { ink: 1.1 })
     this.arm(R, [hx, hy], h.re, 'grip', ha)
     g.restore()
   }
@@ -228,6 +231,16 @@ export class Puppet {
         for (const d of [-1, 1]) this.form(loop([[2 + d * 9, z - 9, 1], [2 + d * 20, z + 9, 1], [2 + d * 14, z + 13, 1], [5 + d * 1.4, z + 41, 1]]), shade(c, d < 0 ? -0.2 : 0.1), { ink: 0.9 })
         g.fillStyle = '#d8b04a'; for (const v of [45, 53]) { g.beginPath(); g.arc(6, z + v, 1.5, 0, TAU); g.fill() }
       }
+      if (w.wear === 'blazer') {
+        this.form(loop([[-12, z - 9, 1], [16, z - 9, 1], [11, z + 26], [7, z + 60, 1], [1, z + 60, 1], [-3, z + 26]]), this.fade(0, z, 0, z + 58, '#ffffff', '#b4c0d4'), { ink: 0.8 })
+        this.form(loop([[-3, z - 9, 1], [9, z - 9, 1], [4, z + 9, 1]]), shade(w.skin, -0.16), { ink: 0.6 }); for (const v of [16, 28, 40]) { g.fillStyle = '#8d99b0'; g.beginPath(); g.arc(4.6, z + v, 1.1, 0, TAU); g.fill() }
+        for (const d of [-1, 1]) this.form(loop([[2 + d * 11, z - 10, 1], [2 + d * 23, z + 8, 1], [2 + d * 17, z + 13, 1], [4 + d * 5, z + 45, 1]]), shade(c, d < 0 ? 0.05 : 0.2), { ink: 0.9 })
+        this.line([[-s * 0.7, z + 40], [-s * 0.36, z + 41]], shade(c, 0.35), 1.2)
+      }
+      if (w.wear === 'waiter') {
+        for (const d of [-1, 1]) this.form(loop([[2 + d * 15, z - 8, 1], [2 + d * 24, z + 2, 1], [2 + d * 27, z + 60, 1], [4, z + 60, 1], [4, z + 30, 1]]), shade(w.trim, d < 0 ? 0 : 0.12), { ink: 0.9 })
+        for (const v of [36, 45]) { g.fillStyle = '#d8b04a'; g.beginPath(); g.arc(7, z + v, 1.4, 0, TAU); g.fill() }
+      }
       if (w.wear === 'uniform') {
         this.form(loop([[-s * 0.72, z + 8], [-s * 0.2, z + 9], [-s * 0.24, z + 21], [-s * 0.68, z + 20]]), shade(c, 0.1), { ink: 0.8 }); g.fillStyle = w.badge; g.beginPath(); g.arc(17, z + 14, 4, 0, TAU); g.fill()
         g.fillStyle = w.trim; g.fillRect(-s - 4, z + 36, s * 2 + 16, 3.4); this.line([[3, z - 6], [5, z + 24], [4, z + 60]], dark, 1.2)
@@ -254,10 +267,11 @@ export class Puppet {
     if (w.wear === 'polo' || w.wear === 'check' || w.wear === 'uniform') for (const d of [-1, 1]) this.form(loop([[2 + d * 2, z - 5, 1], [2 + d * 14, z - 8], [2 + d * 15, z + 1], [3 + d * 7, z + 5, 1]]), shade(c, d < 0 ? -0.1 : 0.2), { ink: 0.9 })
     if (w.wear === 'overall') for (const d of [-1, 1]) this.form(loop([[2 + d * 2, z - 4, 1], [2 + d * 13, z - 9], [2 + d * 16, z + 1], [3 + d * 8, z + 7, 1]]), shade(c, d < 0 ? -0.25 : 0.08), { ink: 0.9 })
     if (w.wear === 'hoodie') this.form(loop([[-17, z - 4], [-12, z - 12], [2, z - 5], [15, z - 11], [19, z - 3], [9, z + 5], [-6, z + 5]]), this.fade(0, z - 12, 0, z + 5, shade(c, -0.4), shade(c, 0.05)), { ink: 1 })
+    if (w.wear === 'waiter') { this.form(loop([[3, z - 1], [-9, z - 7, 1], [-9, z + 5, 1]]), '#a3202c', { ink: 1 }); this.form(loop([[3, z - 1], [15, z - 7, 1], [15, z + 5, 1]]), '#c92a38', { ink: 1 }); g.fillStyle = '#7a1520'; g.fillRect(0.6, z - 3.6, 4.8, 5.4) }
     // The name, always readable
-    g.save(); g.translate(w.wear === 'suit' ? -11 : -1, z + (w.wear === 'suit' ? 25 : 30)); g.scale(dir, 1); g.textAlign = 'center'
-    g.font = `italic 900 ${w.wear === 'suit' ? 6.2 : w.wear === 'uniform' ? 8.6 : 10.5}px Arial`
-    if (w.wear === 'suit') { g.fillStyle = '#efe7cf'; g.fillRect(-12, -7, 24, 9.6); g.fillStyle = INK } else { g.lineWidth = 2.2; g.strokeStyle = shade(c, -0.6); g.strokeText(w.name, 0, 0); g.fillStyle = '#fff8ea' }
+    const tag = w.wear === 'suit' || w.wear === 'waiter'; g.save(); g.translate(tag ? -11 : -1, z + (tag ? 25 : 30)); g.scale(dir, 1); g.textAlign = 'center'
+    g.font = `italic 900 ${w.wear === 'waiter' ? 4.7 : tag ? 6.2 : w.wear === 'uniform' ? 8.6 : 10.5}px Arial`
+    if (tag) { g.fillStyle = '#efe7cf'; g.fillRect(-12, -7, 24, 9.6); g.fillStyle = INK } else { g.lineWidth = 2.2; g.strokeStyle = shade(c, -0.6); g.strokeText(w.name, 0, 0); g.fillStyle = '#fff8ea' }
     g.fillText(w.name, 0, 0); g.restore()
   }
   arm([ax, ay], [hx, hy], bend, palm, angle = 0) {
@@ -269,7 +283,7 @@ export class Puppet {
       const p = this.limb(ax, ay, k.jx, k.jy, k.x - cos(v) * 3, k.y - sin(v) * 3, 9.6, 7.6, 6.2)
       this.form(p, this.fade(ax - 9, ay, ax + 14, ay + 12, shade(c, -0.24), c, shade(c, 0.2)), { rim: 0.8 })
       this.line([[k.jx - cos(v) * 1 - 4, k.jy - 3], [k.jx + 1, k.jy], [k.jx + cos(v) * 5, k.jy + 3]], shade(c, -0.45), 1.1)
-      if (w.wear === 'suit') this.line([[k.x - cos(v) * 3 - sin(v) * 5.4, k.y - sin(v) * 3 + cos(v) * 5.4], [k.x - cos(v) * 3 + sin(v) * 5.4, k.y - sin(v) * 3 - cos(v) * 5.4]], '#eef3fa', 2.6)
+      if (w.wear === 'suit' || w.wear === 'blazer') this.line([[k.x - cos(v) * 3 - sin(v) * 5.4, k.y - sin(v) * 3 + cos(v) * 5.4], [k.x - cos(v) * 3 + sin(v) * 5.4, k.y - sin(v) * 3 - cos(v) * 5.4]], '#eef3fa', 2.6)
     } else {
       this.form(this.limb(mix(ax, k.jx, 0.35), mix(ay, k.jy, 0.35), k.jx, k.jy, k.x, k.y, 6.6, 6, 4.6), this.fade(k.jx - 6, 0, k.jx + 7, 6, shade(w.skin, -0.25), tint, shade(w.skin, 0.18)))
       const mx = mix(ax, k.jx, 0.72), my = mix(ay, k.jy, 0.72)
@@ -277,7 +291,7 @@ export class Puppet {
     }
     if (palm === 'grip') { const i = this.item
       if (i === 'none' || i === 'desk' || i === 'phone') this.hand(k.x, k.y, v, this.talked ? 'open' : 'rest')
-      else { if (i === 'papers') this.papers(k.x, k.y, angle); else if (i === 'notes') this.notes(k.x, k.y, angle); else if (i === 'wrench') this.wrench(k.x, k.y, angle); else if (i === 'tool') { g.save(); g.translate(k.x, k.y); g.rotate(angle); this.tool?.(g); g.restore() } else if (i === 'cuffs') this.cuffs(k.x, k.y); else if (i === 'keys') this.keys(k.x, k.y); else this.bottle(k.x, k.y, angle); this.fist(k.x, k.y, i === 'papers' || i === 'notes' ? 0.1 : angle, true) }
+      else { if (i === 'papers') this.papers(k.x, k.y, angle); else if (i === 'notes') this.notes(k.x, k.y, angle); else if (i === 'wrench') this.wrench(k.x, k.y, angle); else if (i === 'tool') { g.save(); g.translate(k.x, k.y); g.rotate(angle); this.tool?.(g); g.restore() } else if (i === 'cuffs') this.cuffs(k.x, k.y); else if (i === 'keys') this.keys(k.x, k.y); else if (i === 'mic') this.mic(k.x, k.y, angle, w); else if (i === 'tray') this.tray(k.x, k.y, angle); else this.bottle(k.x, k.y, angle); this.fist(k.x, k.y, i === 'papers' || i === 'notes' ? 0.1 : angle, true) }
     } else if (palm === 'hold') this.fist(k.x, k.y, this.h.ra, true); else if (palm === 'phone') { this.phone(k.x + 4, k.y, 0.16); this.fist(k.x, k.y, 0.1, true) } else this.hand(k.x, k.y, v, palm)
   }
   fingers(list, width) {
@@ -334,6 +348,19 @@ export class Puppet {
   cuffs(x, y) {
     const { g } = this
     g.lineWidth = 4.6; for (const [c, w] of [[INK, 4.6], ['#dfe6ef', 2.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x - 7, y - 1, 3.4, 8, 0.2, 0, TAU); g.moveTo(x - 10, y + 6); g.lineTo(x - 15, y + 9); g.stroke() }
+  }
+  mic(x, y, a) {
+    const { g } = this
+    g.save(); g.translate(x, y); g.rotate(a); this.form(loop([[-3, 17], [3, 17], [3.6, -14], [-3.6, -14]]), this.fade(-3, 0, 3, 0, '#3a3e4e', '#14161f'), { ink: 1.1 })
+    this.form(loop([[-6.6, -24], [-5, -33], [0, -36], [5, -33], [6.6, -24], [4, -17], [-4, -17]]), this.fade(-6, -30, 6, -20, '#59607a', '#1b1e2a'), { ink: 1.2 }); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(210,220,240,.3)'; g.fillRect(-4 + (i % 3) * 3.4, -32 + (i / 3 | 0) * 4, 1.2, 1.2) }
+    this.form(loop([[-9, -18, 1], [9, -18, 1], [9, -5, 1], [-9, -5, 1]]), this.fade(-9, 0, 9, 0, '#a5142f', '#e02a48'), { ink: 1.2 }); g.scale(this.way || 1, 1); g.fillStyle = '#fff'; g.font = '900 11px Arial'; g.textAlign = 'center'; g.fillText('0', 0, -7.6); g.restore()
+  }
+  tray(x, y, a) {
+    const { g } = this
+    g.save(); g.translate(x, y - 10); g.rotate(a); g.fillStyle = INK; g.beginPath(); g.ellipse(0, 0, 33, 6.4, 0, 0, TAU); g.fill(); g.fillStyle = this.fade(-30, 0, 30, 0, '#8b95a6', '#f4f7fb', '#7c8798'); g.beginPath(); g.ellipse(0, -1, 31, 4.8, 0, 0, TAU); g.fill()
+    this.form(loop([[-20, -3, 1], [-18, -15], [-8, -24], [4, -25], [15, -17], [18, -3, 1]]), this.fade(-20, 0, 18, 0, '#9aa5b6', '#ffffff', '#8792a4'), { ink: 1.2 }); this.form(loop([[-4, -25], [-1, -30], [3, -25]]), '#d8b04a', { ink: 0.9 })
+    // The famous fork
+    this.line([[25, -3], [26, -19]], INK, 3.4); this.line([[25, -3], [26, -19]], '#dfe6ef', 1.9); for (const d of [-3, 0, 3]) { this.line([[26, -19], [26 + d, -22], [26.4 + d, -30]], INK, 2.6); this.line([[26, -19], [26 + d, -22], [26.4 + d, -30]], '#dfe6ef', 1.3) } g.restore()
   }
   keys(x, y) {
     const { g } = this
@@ -463,6 +490,13 @@ export class Puppet {
   }
   top(tx, dir) {
     const { who: w, g } = this, c = w.cap || w.hair
+    if (w.hat === 'none' && w.style === 'swept') {
+      // Combed back from the forehead, higher at the front
+      const p = loop([[-46, -44], [-50, -74], [-44, -104], [-20, -122], [12, -127], [36, -119], [45, -102], [40, -90], [27, -94], [8 + tx, -93], [-6 + tx, -88], [-15, -74], [-19, -56], [-29, -60], [-34, -46]])
+      this.form(p, this.fade(-44, -60, 40, -118, shade(c, -0.4), c, shade(c, 0.26)), { ink: 2.6, rim: 0.8 })
+      this.within(p, () => { for (let i = 0; i < 9; i++) this.line([[42 - i * 5, -93 + i * 1.5], [20 - i * 6, -112 + i * 4], [-26 - i * 2.4, -100 + i * 7], [-46, -66 + i * 5]], i % 2 ? shade(c, 0.36) : shade(c, -0.38), 1.5) })
+      return
+    }
     if (w.hat === 'none') {
       const p = loop([[-46, -46], [-47, -76], [-38, -104], [-12, -119], [18, -117], [42, -104], [46, -88], [38, -80], [24, -88], [6 + tx, -83], [-9 + tx, -86], [-17, -72], [-20, -58], [-30, -62], [-34, -48]])
       this.form(p, this.fade(-40, -60, 40, -116, shade(c, -0.4), c, shade(c, 0.22)), { ink: 2.6, rim: 0.8 })
