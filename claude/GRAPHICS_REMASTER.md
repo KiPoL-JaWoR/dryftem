@@ -251,6 +251,10 @@ Etap 17, poprawka AUTO: na iPadzie Pro M1 pomiar wybierał LOW. Pierwsze klatki 
 
 Etap 17, nie sprawdzono: wynik na iPadzie po poprawce.
 
+Etap 18, wydajność dymu na ASPALU: na iPadzie Pro M1 (HIGH) średnio 54 FPS, przy bączkach w gęstym dymie chwilowo 28. Dym liczony jest teraz w połowie rozdzielczości i nakładany na gotowy obraz, a jego wzór pochodzi z tekstury. Kamyki na poboczu zostają w pełnej rozdzielczości. Automatyczna rozdzielczość reaguje szybciej poniżej 38 FPS. W scenie testowej (380 kłębów, renderowanie programowe) koszt dymu spadł z 2738 do 690 ms. Shadery dymu są gotowe podczas ładowania.
+
+Etap 18, nie sprawdzono: FPS na iPadzie po zmianie, dym w powtórce, w deszczu i w nocy.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

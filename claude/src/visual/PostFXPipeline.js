@@ -202,9 +202,11 @@ export class PostFXPipeline {
     car.visible = !inside
     snow.visible = showSnow
     spray.visible = showSpray
-    if (this.smoke) this.smoke.mesh.visible = this.smoking && this.smoke.alive
+    const smoky = this.smoke && this.smoking && this.smoke.alive, small = smoky && !this.smoke.grains
+    if (this.smoke) this.smoke.mesh.visible = smoky && !small
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)
+    if (small) this.smoke.drawSmall(renderer, frame, camera)
     scene.matrixWorldAutoUpdate = true
     U.uSmoke.value = this.smoke?.mesh.visible ? 1 : 0
     U.uCabinOn.value = this.cabin ? 1 : 0
@@ -228,6 +230,8 @@ export class PostFXPipeline {
   compile(scene, camera) {
     this.renderer.setRenderTarget(this.frame)
     this.renderer.compile(scene, camera)
+    this.smoke?.compile(this.renderer, this.frame, camera)
+    this.renderer.setRenderTarget(this.frame)
     // The shadow pass draws the same objects with the depth material.
     const drawn = []
     scene.traverse((o) => {

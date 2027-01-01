@@ -411,6 +411,7 @@ export function winter(scene, camera, renderer, settings, hd) {
     },
     compile() {
       warm = !!scene.environment
+      postFx.smoke = smoke
       postFx.compile(scene, camera)
     },
     draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion, view = null) {
