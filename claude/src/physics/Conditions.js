@@ -46,3 +46,22 @@ export function struggle(c, time, h) {
   return Math.max(0, time + (lost ? h : -h * 0.5))
 }
 export const ENOUGH = 1.1
+
+// Heat. air: °C around the tyres, cool: how well the air takes heat away,
+// engine and tyre: how many times longer than in full summer sun they last.
+const SUMMER = { air: 30, cool: 1, engine: 1, tyre: 1 }
+const weathers = [{
+  day: SUMMER, default: SUMMER,
+  sunset: { air: 24, cool: 1.05, engine: 1.1, tyre: 1.1 },
+  night: { air: 16, cool: 1.15, engine: 1.2, tyre: 1.2 },
+  fog: { air: 13, cool: 1.15, engine: 1.25, tyre: 1.25 },
+  hurricane: { air: 17, cool: 1.3, engine: 1.3, tyre: 1.2 },
+  rain: { air: 14, cool: 1.5, engine: 1.35, tyre: 1.7 },
+  snow: { air: -3, cool: 1.6, engine: 1.7, tyre: 1.9 },
+}, {
+  dry: { air: 12, cool: 1.2, engine: 1.25, tyre: 1.25 },
+  drynight: { air: 5, cool: 1.3, engine: 1.35, tyre: 1.35 },
+  rain: { air: 4, cool: 1.5, engine: 1.5, tyre: 1.8 },
+}]
+const WINTER = { air: -8, cool: 1.7, engine: 1.8, tyre: 2 }
+export const climate = (track, sky) => weathers[track ? 0 : 1][sky] || (track ? SUMMER : WINTER)

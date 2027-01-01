@@ -271,6 +271,10 @@ Etap 22, warunki w Sudetach (`src/physics/Conditions.js`): każda trasa ma włas
 
 Etap 22, nie sprawdzono: iPad, płynność na prawdziwej karcie, powtórka w nowych warunkach.
 
+Etap 23, zegary i awarie: `src/ui/Gauges.js` z `gauges.css` rysuje obrotomierz ze skalą modelu (E36 i E46 do 7, Golf IV do 8, V8 z wcześniejszym czerwonym polem), ciśnienie turbo, temperatury, kontrolkę ręcznego i kontrolki awarii. Awaria nie zatrzymuje jazdy, naprawa jest po dotknięciu kontrolki. Zakresy temperatur zależą od trasy i pogody (`climate` w `Conditions.js`): w słońcu około 2 razy dłużej niż dawniej, zimą jeszcze dłużej. Goła felga nie dymi.
+
+Etap 23, nie sprawdzono: iPad, pad i wibracje, kariera i gra online z kontrolkami awarii.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
