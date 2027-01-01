@@ -34,6 +34,7 @@ import {Upscaler} from './src/visual/Upscaler.js'
 import {hardware,autoProfile,measured,remember,findProfile,ceiling,learned,frameCost,afterDrive} from './src/visual/Hardware.js'
 import {Pace} from './src/visual/Pace.js'
 import {asksAtStart,askAtStart} from './src/ui/GraphicsPick.js'
+import {gpuHelp} from './src/ui/GpuHelp.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
@@ -856,6 +857,8 @@ if(renderer.cpu){$('#profiles').style.display='none'}else{
  })
  $('#askGfx').checked=asksAtStart()
  $('#askGfx').onchange=e=>askAtStart(e.target.checked)
+ const help=gpuHelp()
+ if(help)$('#profiles').after(help)
 }
 reflectUI()
 const chunks=new Map()

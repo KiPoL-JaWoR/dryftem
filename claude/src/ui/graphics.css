@@ -24,3 +24,13 @@
 #settings #ngPanel #sharpValue{margin-left:auto;color:var(--soft)}
 #settings #ngPanel #renderScale{min-height:40px;max-width:58%}
 #settings #ngPanel #compare{color:var(--text)}
+.gpuHelp{margin:0 0 14px;padding:0 14px;border:1px solid #ffffff26;border-radius:4px;background:#121a23;color:var(--text);font:400 14px/1.45 var(--face);text-align:left}
+.gpuHelp.warn{border-color:var(--amber)}
+.gpuHelp summary{padding:12px 0;font-weight:700;cursor:pointer}
+.gpuHelp summary:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.gpuHelp p{margin:0 0 8px}
+.gpuHelp .card{color:var(--soft)}
+.gpuHelp ol{margin:0 0 14px;padding-left:22px}
+.gpuHelp li{margin:5px 0}
+.gpuHelp code{font:13px monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#settings .gpuHelp{clear:both;margin-top:14px}
