@@ -283,6 +283,34 @@ effects.onclick=()=>{fx=!fx;save('dryftemFX',fx);syncFX()}
 const tyreDrivers={original:9,maciek:6,maniek:4,japczan:5,wojt:3,skrzatu:7}
 const tyreClips={},tyreLines={}
 function tyreClip(id){return tyreClips[id]??=clip('gumy'+id)}
+// The driver reports on the radio. Spoken by the voice of the device, which has
+// to be woken by a tap first: see wakeVoice.
+export function wakeVoice(){
+ try{if(voice){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch{}
+}
+export function report(line){
+ if(!voice||!playing)return false
+ try{
+  const polish=speechSynthesis.getVoices().find(v=>/^pl/i.test(v.lang))
+  if(!polish)return false
+  stopVoice()
+  const job=talk={preview:false},u=new SpeechSynthesisUtterance(line)
+  u.lang='pl-PL';u.voice=polish;u.rate=1.12;u.pitch={maniek:.8,maciek:.9,japczan:1.1,skrzatu:1.15,wojt:.75}[pilot.value]||.87
+  const done=()=>{if(talk===job)stopVoice()}
+  u.onend=u.onerror=done;job.timeout=setTimeout(done,6000)
+  speechSynthesis.cancel();speechSynthesis.speak(u)
+  return true
+ }catch{stopVoice();return false}
+}
+// A heavy slap and the clatter of the bead jumping over the rim.
+export function tyreOff(){
+ if(!playing||!fx||!ac)return
+ const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()
+ o.frequency.setValueAtTime(140,now);o.frequency.exponentialRampToValueAtTime(34,now+.2)
+ g.gain.setValueAtTime(.55,now);g.gain.exponentialRampToValueAtTime(.001,now+.34)
+ o.connect(g).connect(master);o.start(now);o.stop(now+.36)
+ broken?.burst(now)
+}
 export async function tyreHit(speed){
  if(!playing||!ac)return
  if(fx){
@@ -333,8 +361,8 @@ function breakdownSound(c,fail,seize,rpm,load){
  let rims=0,flat=0
  if(fail?.torn)for(let i=0;i<4;i++)if(fail.torn>>i&1){
   const pace=Math.min(1,Math.max(c.speed/13,i%2?Math.min(1,(c.spin||0)*(c.gas||0)):0))
-  const bare=Math.min(1,fail.rims[i]*14)
-  rims+=pace*bare*(c.sandMask?.25:1);flat+=c.speed>.6?(1-bare)*Math.min(1,.35+c.speed/15):0
+  const bare=fail.bare>>i&1
+  rims+=pace*bare*(c.sandMask?.25:1);flat+=!bare&&c.speed>.6?Math.min(1,.5+c.speed/15):0
  }
  broken.update({seize,rpm,load,rims:Math.min(1.3,rims),flat:Math.min(1,flat),v:Math.max(c.speed,8*(c.spin||0)*(c.gas||0)),duck:talk?.35:1})
 }

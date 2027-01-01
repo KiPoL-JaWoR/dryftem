@@ -263,6 +263,10 @@ Etap 20, awarie z wyborem (`src/physics/Breakdown.js`, `src/audio/BreakdownSound
 
 Etap 20, nie sprawdzono: brzmienie na słuch, iPad, jazda online i kariera.
 
+Etap 21, opona zlatująca z felgi: po przebiciu flak człapie około 6 s jazdy, potem opona spada z szarpnięciem, odtacza się osobno, a kierowca mówi „Panie, opona zleciała z felgi!” (głos urządzenia i napis). Zostaje goła felga, która iskrzy, rysuje asfalt i przez minutę traci średnicę, a nadwozie siada w tym rogu. Testy w `tests/breakdown.mjs`.
+
+Etap 21, nie sprawdzono: głos i dźwięki na słuch, iPad.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

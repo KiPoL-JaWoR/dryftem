@@ -31,6 +31,7 @@ function lettering() {
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8
   wall = new T.MeshStandardMaterial({ map, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })
+  wall.tyreWall = true
   return wall
 }
 // Tread blocks and scuffed shoulders are drawn by the shader from hub position.
@@ -46,7 +47,7 @@ vTy=position;
 if(uDown.z>0.){
  // An empty tyre lies on the road and spills over the rim, the rim stays round.
  float h=dot(position.yz,uDown.xy),r=length(position.yz);
- transformed.yz-=uDown.xy*max(0.,h-(.36-.1*uDown.z));
+ transformed.yz-=uDown.xy*max(0.,h-.26);
  transformed.x*=1.+.42*smoothstep(.12,.27,h)*smoothstep(.22,.27,r)*(1.-.45*smoothstep(.3,.327,r));
 }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
