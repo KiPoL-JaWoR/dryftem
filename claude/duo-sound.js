@@ -1,5 +1,7 @@
 import {loading} from './src/ui/Loading.js'
-import {revs,makeCut,makePops} from './exhaust.js?v=clutch1'
+import {EngineVoice,TurboVoice,soundKey,isTurbo,prepare} from './src/audio/EngineSound.js'
+import {exhaustOf} from './src/audio/Exhausts.js'
+import {revs,makeCut,makePops} from './exhaust.js?v=snd1'
 import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop
@@ -229,8 +231,10 @@ test.onclick=async()=>{startFX();if(ac&&ac.state!=='running')await ac.resume().c
 $('#settings').addEventListener('close',()=>{if(talk?.preview)stopVoice()})
 $('#voiceOn').checked=voice
 $('#voiceOn').onchange=e=>{voice=e.target.checked;save('dryftemVoice',voice);if(!voice)stopVoice()}
-let sixWave,eightWave,usingEight=false
-let ac,master,motor,skid,filter,source,gravel,gravelTone,stones
+let engineVoice,turboVoice,carId=0
+// The car decides how its engine sounds. Rendering starts while still in the menu.
+export function soundCar(id,setup){carId=id;prepare(soundKey(id,setup))}
+let ac,master,motor,skid,gravel,gravelTone,stones
 const ramp=(param,value,time=.055)=>param.setTargetAtTime(value,ac.currentTime,time)
 function startFX(){
  const Context=window.AudioContext||window.webkitAudioContext
@@ -243,16 +247,8 @@ function startFX(){
   alarm=ac.createOscillator();alarm.type='triangle';alarmGain=ac.createGain();alarmGain.gain.value=0
   alarm.connect(alarmGain).connect(master);alarm.start()
   motor=ac.createGain();motor.gain.value=0;firePop=makePops(ac)
-  filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.75;filter.connect(motor)
-  // Half-order rumble and the third-order firing pulses of a straight six.
-  source=ac.createOscillator()
-  cut=makeCut(ac,source,master);motor.connect(cut.gate)
-  const harmonics=[0,.06,.22,.07,.11,.08,1,.04,.12,.02,.08,.04,.54,0,.03,0,0,0,.28,0,0,0,0,0,.14]
-  sixWave=ac.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics))
-  const v8=[0,.18,.49,.21,.6,.11,.08,.14,1,.04,.12,.08,.28,.09,.04,.03,.38]
-  eightWave=ac.createPeriodicWave(new Float32Array(v8.length),new Float32Array(v8))
-  usingEight=false;source.setPeriodicWave(sixWave)
-  source.connect(filter);source.start()
+  engineVoice=new EngineVoice(ac,motor);turboVoice=new TurboVoice(ac,motor)
+  cut=makeCut(ac,engineVoice.detune,master);motor.connect(cut.gate)
   // Filtered wheel rumble with separate short, irregular impacts in the same loop.
   const bed=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),data=bed.getChannelData(0)
   let thud=0,roll=0
@@ -275,7 +271,7 @@ function startFX(){
  if(ac.state!=='running')ac.resume().catch(()=>{})
 }
 function syncFX(){
- if(!playing||!fx){cut?.set(false);rival?.cut.set(false)}
+ if(!playing||!fx){cut?.set(false);turboVoice?.quiet();rival?.cut.set(false)}
  effects.setAttribute('aria-pressed',String(fx))
  if(playing&&(fx||voice||jurySwitch.checked))startFX()
  if(master)ramp(master.gain,playing&&fx?1:0,.012)
@@ -349,10 +345,11 @@ export function soundFrame(c,dt,dry,pursuit){
  const load=c.reverse?.4:c.gas
  const rpm=revs(c)
  cut.set(!!c.limiting,!!c.setup?.v8)
- if(usingEight!==!!c.setup?.v8){usingEight=!!c.setup?.v8;source.setPeriodicWave(usingEight?eightWave:sixWave)}
- ramp(source.frequency,rpm/120,c.limiting?.011:.055)
- ramp(filter.frequency,460+rpm*.19+load*750)
- ramp(motor.gain,(c.pipeBroken?1.55:1)*(.105+.125*load+.045*c.speed/48)*(talk?.19:1))
+ // A pipe torn off in a crash sounds like no silencer at all.
+ engineVoice.use(soundKey(carId,c.setup,c.pipeBroken?'open':c.setup?.exhaust))
+ engineVoice.drive(rpm,rpm>0?load:0,c.limiting?.011:.055)
+ turboVoice.update(isTurbo(carId,c.setup),rpm,load,dt,c.setup?.exhaust==='open')
+ ramp(motor.gain,rpm>0?(c.pipeBroken?1.3:1)*(.34+.05*c.speed/48)*(talk?.19:1):0)
  const strength=slide?Math.min(1,.27+Math.abs(c.slip)*.78+c.spin*.17):0
  const loose=!!c.sandMask,pace=Math.min(1,c.speed/23)
  ramp(skid.gain,loose?0:strength*(dry?.62:.16)*(talk?.16:1),loose?.009:slide?.04:.105)
@@ -368,12 +365,13 @@ export function ignition(sec){
  if(!ac)return
  ramp(master.gain,1)
  const rev=Math.max(0,1-Math.abs(sec-3.7)/.78)
- ramp(source.frequency,sec<.52?3+Math.sin(sec*54)*2:8+rev*47,.04)
- ramp(motor.gain,.15+.17*rev);ramp(filter.frequency,600+rev*1300)
+ engineVoice.use(engineVoice.key||soundKey(carId))
+ engineVoice.drive(sec<.52?360+Math.sin(sec*54)*150:930+rev*5500,sec<.52?.3:rev,.04)
+ ramp(motor.gain,.36)
 }
 export function bang(c,lift){
  if(!fx||!ac||!playing)return
- const level=(lift?.36:.29)*(talk?.22:1)
+ const level=(lift?.36:.29)*(talk?.22:1)*exhaustOf(c.setup).pop
  firePop(master,!!c.setup?.v8,level,lift||Math.random()<.32)
 }
 
@@ -388,18 +386,17 @@ export function cbDuck(on){
 // A second motor uses the partner's telemetry, never the microphone stream.
 let rival
 function makeRival(){
- const bus=ac.createGain(),engine=ac.createOscillator(),tone=ac.createBiquadFilter()
+ const bus=ac.createGain(),tone=ac.createBiquadFilter()
  const motor=ac.createGain(),tyres=ac.createGain()
  bus.gain.value=motor.gain.value=tyres.gain.value=0
  const stereo=ac.createStereoPanner?.()
  if(stereo)bus.connect(stereo).connect(master)
  else bus.connect(master)
  tone.type='lowpass';tone.Q.value=.7
- engine.setPeriodicWave(sixWave)
- const cut=makeCut(ac,engine,bus)
- engine.connect(tone).connect(motor).connect(cut.gate);engine.start()
+ const engine=new EngineVoice(ac,tone),cut=makeCut(ac,engine.detune,bus)
+ tone.connect(motor).connect(cut.gate)
  tyres.connect(bus)
- return {bus,engine,tone,motor,tyres,stereo,eight:false,cut,nextPop:0}
+ return {bus,engine,tone,motor,tyres,stereo,cut,nextPop:0}
 }
 export function nearbyCar(car){
  if(!ac||!playing||!fx||!car||car.d>=55){
@@ -417,7 +414,8 @@ export function nearbyCar(car){
   firePop(a.bus,eight,.22*(talk?.22:1),false)
   a.nextPop=ac.currentTime+.32+Math.random()*.22
  }
- if(eight!==a.eight){a.eight=eight;a.engine.setPeriodicWave(eight?eightWave:sixWave)}
+ // The room does not send the exhaust, so a partner always has the sport one.
+ a.engine.use(soundKey(car.car,{v8:eight},'sport'))
  if(!a.player&&skid?.player?.buffer){
   const player=ac.createBufferSource();player.buffer=skid.player.buffer;player.loop=true
   player.connect(a.tyres);player.start(0,player.buffer.duration*.4);a.player=player
@@ -425,12 +423,47 @@ export function nearbyCar(car){
  const proximity=(1-d/55)**2/(1+d/18)
  const squeal=speed>2?Math.min(1,(drift?.43:0)+Math.max(0,Math.abs(slip)-.14)*1.3+(brake?.09:0)):0
  if(a.stereo)ramp(a.stereo.pan,Math.min(.92,Math.max(-.92,pan)),.07)
- ramp(a.engine.frequency,rpm/120,.058)
- ramp(a.tone.frequency,390+rpm*.19+gas*800,.08)
- ramp(a.motor.gain,.075+.115*gas,.06)
+ a.engine.drive(rpm,gas,.058)
+ ramp(a.tone.frequency,900+6500*proximity,.08)
+ ramp(a.motor.gain,.3,.06)
  if(a.player)ramp(a.player.playbackRate,.82+Math.min(.36,Math.abs(speed)*.006+squeal*.12),.07)
  ramp(a.tyres.gain,.40*squeal,.05)
  ramp(a.bus.gain,proximity,.07)
+}
+
+// Workshop: start the car with the chosen parts, two blips and the limiter.
+let trial
+export function tryEngine(id,setup){
+ if(trial){
+  const old=trial;trial=null;clearInterval(old.timer);ramp(old.bus.gain,0,.04)
+  setTimeout(()=>{old.voice.stop();old.turbo.whine.stop();old.turbo.air.stop();old.bus.disconnect()},400)
+ }
+ if(!setup)return
+ startFX();if(!ac)return
+ const bus=ac.createGain(),voice=new EngineVoice(ac,bus),turbo=new TurboVoice(ac,bus),gate=makeCut(ac,voice.detune,ac.destination)
+ bus.gain.value=0;bus.connect(gate.gate)
+ const run=trial={bus,voice,turbo,timer:0},shots=makePops(ac),parts={...setup},pop=exhaustOf(parts).pop
+ // [time, throttle]: crank, idle, a short blip, a long pull to the limiter.
+ const plan=[[0,0],[1.5,1],[1.95,0],[3.1,1],[5.2,0],[7.2,0]]
+ voice.use(soundKey(id,parts)).then(()=>{
+  if(trial!==run)return
+  let rpm=250,gas=0,limit=false,nextShot=0,last=ac.currentTime
+  const began=last
+  ramp(bus.gain,.55,.03)
+  run.timer=setInterval(()=>{
+   const now=ac.currentTime,t=now-began,dt=Math.min(.1,now-last);last=now
+   if(t>7.4){tryEngine();return}
+   const want=plan.findLast(p=>t>=p[0])[1],lift=want<gas&&gas>.9
+   gas+=(want-gas)*(1-Math.exp(-dt*14))
+   if(t<.55)rpm=300+110*Math.sin(t*50)
+   else rpm+=((want?8600:920)-rpm)*(1-Math.exp(-dt*(want?2.9:rpm<920?16:2.5)))
+   limit=want&&rpm>(limit?7300:7600);rpm=Math.min(7700,rpm)
+   gate.set(!!limit,!!parts.v8);voice.drive(rpm,t<.55?.3:gas,limit?.011:.04)
+   turbo.update(isTurbo(id,parts),rpm,gas,dt,parts.exhaust==='open')
+   if(parts.flame&&(limit||lift&&rpm>4200)&&now>=nextShot){nextShot=now+.28+Math.random()*.2;shots(bus,!!parts.v8,.5*pop,lift||Math.random()<.3)}
+   if(t>6.7)ramp(bus.gain,0,.15)
+  },25)
+ })
 }
 
 let cupBuffer,cupSource,cupSequence=0

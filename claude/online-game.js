@@ -10,11 +10,11 @@ import {GroundMarks} from './src/visual/GroundMarks.js'
 import {makeCrash} from './crash.js'
 import {tow} from './tow.js'
 import {pole,condition} from './impact.js'
-import {revs,exhaustState} from './exhaust.js?v=clutch1'
+import {revs,exhaustState} from './exhaust.js?v=snd1'
 import {service} from './service.js?v=e35f88d188'
 import {controller} from './controller.js?v=1be61399a1'
 import {wheelView} from './countersteer.js?v=easy1'
-import {online} from './duo.js?v=e1'
+import {online} from './duo.js?v=snd1'
 import {configureSteering} from './steeringLayout.js?v=8b6f5f9a3a'
 import {forest} from './src/visual/Forest.js'
 import {renderStudio} from './studioRaster.js'
@@ -33,7 +33,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=clutch1"
+import {soundCar,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=snd1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -391,8 +391,8 @@ function openCustoms(){
  const inRoom=duo?.active&&mode===2
  if((mode!==0&&!inRoom)||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
- carState.setup=settings(activeCar);refreshPower();record()
-},(dialog,id)=>showroom(dialog,id,graphics))
+ carState.setup=settings(activeCar);refreshPower();record();soundCar(activeCar,carState.setup)
+},(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts))
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
  for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)
@@ -754,6 +754,7 @@ function reflectUI(){
 const choose=renderer.cpu?garage(null):null
 let fallbackCar,activeCar=starterId
 function loadBody(id){
+ soundCar(id,settings(id))
  if(choose)fallbackCar=choose(id,hdBox.checked)
  else winterFX.select(id,hdBox.checked)
 }

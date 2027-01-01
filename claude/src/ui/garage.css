@@ -228,3 +228,5 @@
 #vipPanel #vipWarn{font-size:17px;font-weight:600;line-height:1.35;margin:10px 0;overflow-wrap:anywhere}
 #vipPanel #vipPlay{background:var(--amber);color:#14100a}
 #vipPanel footer{background:var(--ink)}
+#customs #ccRev{grid-column:1/-1;min-height:42px;border:1px solid var(--amber);color:var(--amber);background:transparent}
+#customs .ccExhaust{margin-bottom:10px}

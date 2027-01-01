@@ -2,6 +2,7 @@ import {bodyDamage} from '../../wreck.js'
 import {seatOffset,wheelTurn} from '../../cabin.js'
 import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
+import { fitTips } from './Exhausts.js'
 import { glowDisc } from '../visual/CarSignals.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
@@ -504,6 +505,7 @@ export class VehicleFactory {
       if(model.team)blackRim.color.set(s.rim||0x25232a)
       for(const [o,y] of solid)o.position.y=y+s.height/100
       car.userData.drop=s.height/100
+      fitTips(tips,s.exhaust||'')
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100
       if(s.sticker){
