@@ -41,6 +41,19 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/odpusc-gaz, po połączeniu PR #41
+WYKONANE ZMIANY (claude/ i wspolna/):
+- Ostrzeżenie przy gorącej oponie: „ODPUŚĆ GAZ!" zamiast „WYPROSTUJ AUTO".
+ZMODYFIKOWANE PLIKI:
+- src/ui/Gauges.js, index.html (numer wersji)
+PRZEPROWADZONE TESTY:
+- tests/heat.mjs w obu katalogach i podgląd HUD w Chromium.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Brak.
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/przerywniki, na podstawie gh-pages 8356529
 WYKONANE ZMIANY (claude/ i wspolna/, te same):
 - Pozostałe przerywniki 2D w stylu „U Ziomka 18+": awaria na trasie, serwis
