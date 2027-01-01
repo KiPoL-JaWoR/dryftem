@@ -28,6 +28,8 @@ import {beginRun,endRun} from './records.js?v=easy1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
+import {hardware,autoProfile,measured,remember,findProfile,ceiling} from './src/visual/Hardware.js'
+import {asksAtStart,askAtStart} from './src/ui/GraphicsPick.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
@@ -579,6 +581,8 @@ try{renderer=new T.WebGLRenderer({canvas:$('#world'),antialias:false,alpha:true,
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.06,280)
 const center=s=>14*sin(s/45)+21*sin(s/73)+5*sin(s/26),slope=s=>(center(s+1)-center(s-1))/2
 const graphics=new VisualSettings(matchMedia('(pointer:coarse)').matches),fx=graphics.fx,panel=$('#settings')
+// A save moved from another device brings that device's profile along.
+if(graphics.pick==='auto'&&graphics.state.profile!==autoProfile())graphics.chooseAuto(autoProfile())
 let inside=graphics.inside,resume=false
 const labels=['Tekstury proceduralne','Mapy normalnych','Chropowatość powierzchni','Okluzja otoczenia · GTAO','Niebo HDRI','Miękkie cienie · PCSS','Odbicia na drodze','Rozpraszanie podpowierzchniowe','Cząsteczki · deszcz, śnieg i rozbryzgi','Światło wolumetryczne','Rozmycie ruchu','Korekcja barw','Poświata świateł · Bloom','Dym opon','Relief poboczy i tarki','Drzewa fraktalne','Maski roślinności','Przepływ wody · Flow Map']
 
@@ -768,8 +772,8 @@ function reflectUI(){
   if(i>=14)e.disabled=!graphics.next
   if(flags[i]==='planar')e.disabled=!graphics.getProfileConfig().planar
  })
- document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===graphics.state.profile;e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
- $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*adaptiveScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
+ document.querySelectorAll('#profiles button').forEach(e=>{const on=e.dataset.profile===(graphics.pick==='auto'?'AUTO':graphics.state.profile);e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on))})
+ $('#details').textContent=renderer.cpu?'Tryb uproszczony. Wszystkie efekty graficzne wymagają WebGL. Sprawdź akcelerację sprzętową przeglądarki.':(graphics.pick==='auto'?'AUTO · ':'')+graphics.state.profile+(graphics.custom?' · własne':'')+' · obraz '+Math.round(graphics.state.resolutionScale*adaptiveScale*100)+'% · '+(fx[5]?'cienie '+winterFX.lighting.shadowSize+' px':'bez cieni')+' · '+(fx[6]?'odbicia '+Math.round(graphics.state.mirrorScale*100)+'%':graphics.state.reflections==='env'?'odbicia otoczenia':'bez odbić')
  if(graphics.inside!==inside)graphics.set('inside',inside)
 }
 const choose=renderer.cpu?garage(null):null
@@ -826,7 +830,13 @@ if(renderer.cpu){$('#profiles').style.display='none'}else{
  $('#compare').onclick=()=>{graphics.set('next',!graphics.next);changeGraphics(false);sudetyRoute();updateLights()}
  $('#adaptive').onchange=e=>{graphics.set('auto',e.target.checked);changeGraphics()}
  labels.forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="checkbox">';l.onchange=e=>{graphics.set(flags[i],e.target.checked);changeGraphics()};$('#options').append(l)})
- document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{graphics.setProfile(e.dataset.profile);graphics.set('next',true);changeGraphics()})
+ document.querySelectorAll('#profiles button').forEach((e,i)=>e.onclick=()=>{
+  if(e.dataset.profile==='AUTO'){graphics.chooseAuto(autoProfile());graphics.set('auto',true)}
+  else{graphics.pick='manual';graphics.setProfile(e.dataset.profile)}
+  graphics.set('next',true);changeGraphics()
+ })
+ $('#askGfx').checked=asksAtStart()
+ $('#askGfx').onchange=e=>askAtStart(e.target.checked)
 }
 reflectUI()
 const chunks=new Map()
@@ -1684,6 +1694,22 @@ window.addEventListener('pagehide',()=>duo.leave())
 workshop(drawFallbackCar);selectRoute('original');window.onpagehide=record
 // Link the shaders and draw the first frames behind the loading screen.
 // The driver works in parallel, so the page stays responsive meanwhile.
+// Times real frames of this game. Reading one pixel back waits for the card.
+async function tuneGraphics(pause){
+ const gl=renderer.getContext(),pixel=new Uint8Array(4)
+ const frame=()=>{const from=performance.now();render();renderer.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);return performance.now()-from}
+ const profile=await findProfile(async id=>{
+  graphics.chooseAuto(id,false);changeGraphics()
+  frame();await pause(0)
+  const first=frame()
+  // A very slow device needs no second opinion.
+  if(first>60)return first
+  const times=[first]
+  for(let i=0;i<4;i++){await pause(0);times.push(frame())}
+  return times.sort((a,b)=>a-b)[2]
+ },graphics.state.profile,ceiling())
+ graphics.chooseAuto(profile);changeGraphics();remember(profile);render()
+}
 async function prepare(){
  if(!winterFX)return
  const pause=ms=>new Promise(done=>setTimeout(done,ms))
@@ -1701,6 +1727,7 @@ async function prepare(){
  loading.show(.88,'Rozgrzewam opony')
  await pause(30)
  render()
+ if(graphics.pick==='auto'&&!measured()){loading.show(.9,'Dobieram grafikę do sprzętu');await pause(30);await tuneGraphics(pause)}
  loading.show(.96)
  await pause(30)
 }

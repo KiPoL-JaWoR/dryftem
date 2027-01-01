@@ -87,7 +87,10 @@ export class VisualSettings {
       data = JSON.parse(localStorage.getItem(KEY)) || {}
     } catch {}
     this.next = data.next ?? true
-    this.auto = data.auto ?? false
+    // 'auto' follows the measured hardware, 'manual' is the player's own choice.
+    // Saves from before the chooser never asked, so they get the new default.
+    this.pick = data.pick || (data.profile || legacy.profile != null ? 'manual' : 'auto')
+    this.auto = data.pick ? !!data.auto : true
     this.inside = !!(data.inside ?? legacy.inside)
     const old = ['LOW', 'HIGH', 'ULTRA'][legacy.profile] || (legacy.ultra ? 'ULTRA' : null)
     this.setProfile(
@@ -106,6 +109,15 @@ export class VisualSettings {
     if (!Object.hasOwn(profiles, profile)) return
     this.state = { ...profiles[profile] }
     this.sync(save)
+  }
+  chooseAuto(profile, save = true) {
+    this.pick = 'auto'
+    this.setProfile(profile, save)
+  }
+  choose(pick, auto) {
+    this.pick = pick
+    this.auto = auto
+    this.sync(true)
   }
   getProfileConfig() {
     return profiles[this.state.profile]
@@ -134,7 +146,7 @@ export class VisualSettings {
     s.bloomIntensity = s.bloom ? p.bloomIntensity || 0.45 : 0
     if (save)
       try {
-        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 3, next:this.next, auto:this.auto, inside: this.inside }))
+        localStorage.setItem(KEY, JSON.stringify({ ...s, revision: 3, pick: this.pick, next:this.next, auto:this.auto, inside: this.inside }))
       } catch {}
   }
 }

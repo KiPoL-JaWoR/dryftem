@@ -239,6 +239,10 @@ Etap 14, dźwięk silników i wydechy (`src/audio/`, `src/vehicles/Exhausts.js`)
 
 Etap 14, nie sprawdzono: brzmienie na słuch, prawdziwy telefon, Safari, jazda online. Pokój online nie przesyła rodzaju wydechu, więc partner zawsze brzmi jak z wydechem sportowym.
 
+Etap 15, wybór grafiki przy starcie (`src/ui/GraphicsPick.js`, `src/visual/Hardware.js`): AUTO zgaduje profil z nazwy karty, a podczas ładowania mierzy prawdziwe klatki i zapamiętuje wynik dla tego sprzętu i ekranu. Telefony kończą na HIGH, CINEMATIC jest tylko do ręcznego wyboru. Automatyczna rozdzielczość jest domyślnie włączona. Sprawdzono w Chromium: 1280×720, 390×844, 844×390, zapamiętany wybór, stare zapisy i opcje; testy w `tests/graphics-auto.mjs`.
+
+Etap 15, nie sprawdzono: pomiar na prawdziwej karcie graficznej i telefonie (test działał tylko z renderowaniem programowym, więc zawsze wybierał LOW), Safari i Firefox, logowanie na konto.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
