@@ -1,4 +1,7 @@
 const lines={"original":[6,"Złota felga! Dajcie jeszcze trzy, to wrócę na kołach!","Ja mu dałem wygrać. Muszę mu przecież coś pospawać!","Remis? To ja biorę felgę, a ty powietrze!"],"maciek":[3,"Automat sam wygrał! Ja tylko trzymałem kebaba!","Skrzynia miała sześć biegów. Ja znalazłem dwa!","No pięknie! Nawet skrzynia nie wie, co wybrać!"],"skrzatu":[4,"Takiego kąta to ja nawet w oknach nie robię!","Przegrałem o włos! A mierzyłem laserem!","Remis? Panowie, trzeba jeszcze raz wymierzyć!"],"japczan":[2,"Złoto jest moje! Raty możecie sobie zostawić!","Ja go dogonię! Tylko bank musi zatwierdzić przyspieszenie!","Pół pucharu? To resztę rozłożymy na raty!"],"maniek":[1,"Bez ręcznego! A mówią, że trzeba mieć hamulce!","Kto mi znowu założył klocki odwrotnie?","Remis? I to na jednym komplecie klocków!"],"wojt":[0,"Ogłaszam jutro dniem wolnym od jazdy na wprost!","Składam protest! Ten zakręt był poza granicą gminy!","Remis! Gmina ufunduje po pół ziemniaka!"]}
+import {serviceArt} from './workshop.js'
+import {sceneLips} from './sound.js'
+import {HERO,Roadside} from './src/cartoon/Roadside.js'
 const pilots=['Wójt','Maniek','Japczan','Maciek','Skrzatu','','Ziomek']
 const by=id=>document.getElementById(id)
 export function makeDual(request,room,models,voice=()=>{}){
@@ -6,7 +9,19 @@ export function makeDual(request,room,models,voice=()=>{}){
  let race,peer,ready=false,busy=false,last=0,seen='',time=0,stamp=0,alarm,talk,again,notice=''
  const close=d=>{if(d.open)d.close()}
  const stop=()=>{clearTimeout(talk);voice('stop')}
- pod.onclose=stop
+ // The podium itself: drawn while the window is open, see Roadside.js.
+ const scene=by('cupScene'),show=new Roadside(serviceArt.logo)
+ let cast=null,raf=0,painted=0
+ function paintPodium(now){
+  if(!pod.open||!cast)return
+  raf=requestAnimationFrame(paintPodium)
+  if(document.hidden||now-painted<15)return
+  const dt=painted?Math.min(.1,(now-painted)/1000):0
+  painted=now;cast.age+=dt
+  show.fit(scene);show.step(dt)
+  show.podium(scene.getContext('2d'),cast.age,{pair:cast.pair,tie:cast.tie,speaker:pod.dataset.speaker===''?'':+pod.dataset.speaker,lips:sceneLips()})
+ }
+ pod.onclose=()=>{stop();cancelAnimationFrame(raf);cast=null;show.release()}
  by('cupReturn').onclick=()=>close(pod)
  by('cupHide').onclick=()=>close(list)
  async function top(){
@@ -70,7 +85,10 @@ export function makeDual(request,room,models,voice=()=>{}){
    voice('judge',high>=.62?[6,14,22][ratios.indexOf(high)]:[7,15,23][ratios.indexOf(Math.min(...ratios))])
   }
   pod.dataset.speaker='';pod.classList.toggle('tie',tie)
-  pod.showModal()
+  pod.showModal();pod.scrollTop=0
+  cast={pair:order.map(p=>HERO[p.pilot]||'Z'),tie,age:0};painted=0
+  show.begin(null,'','original',Date.now()%97)
+  raf=requestAnimationFrame(paintPodium)
   talk=setTimeout(()=>{say(0);talk=setTimeout(()=>say(1),5100)},race.jury?4250:1100)
  }
  function draw(){

@@ -1,5 +1,5 @@
 import {pace} from './zones.js?v=j1'
-import {makeDual} from './dual.js?v=j1'
+import {makeDual} from './dual.js?v=rs1'
 import {partnerWheels} from './countersteer.js?v=622023ac16'
 import {makeCB} from './cb.js?v=3381324fd0'
 import {garage,models} from './coupe.js'

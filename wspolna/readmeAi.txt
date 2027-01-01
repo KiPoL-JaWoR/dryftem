@@ -41,6 +41,26 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/przerywniki, na podstawie gh-pages 8356529
+WYKONANE ZMIANY (claude/ i wspolna/, te same):
+- Pozostałe przerywniki 2D w stylu „U Ziomka 18+": awaria na trasie, serwis
+  (opony i silnik), laweta oraz podium po pojedynku.
+- Teksty, nagrania, czasy i kolejność bez zmian. Usta ruszają się do nagrań.
+- Z workshop.js usunięte stare rysunki, których nic już nie używa.
+ZMODYFIKOWANE PLIKI:
+- nowy src/cartoon/Roadside.js; service.js, tow.js, dual.js, dual.css, duo-sound.js,
+  workshop.js, index.html, ANIMATION_REMASTER.md i numery wersji
+PRZEPROWADZONE TESTY:
+- Wszystkie testy w obu katalogach.
+- Chromium bez karty graficznej: serwis opony i silnika od kontrolki do powrotu
+  na tor, laweta, podium z danymi próbnymi, telefon w pionie i w poziomie.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono iPada, synchronizacji ust na słuch ani podium w prawdziwym
+  pojedynku online.
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/temperatury-hud, na podstawie gh-pages 3d85ed6
 WYKONANE ZMIANY (claude/ i wspolna/, te same):
 - Goła felga z tyłu nie dymi. Dymi tylko koło, które ma oponę.
