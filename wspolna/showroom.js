@@ -4,6 +4,9 @@ import {renderStudio} from './studioRaster.js'
 import * as T from './three.js'
 import {VehicleFactory} from './src/vehicles/VehicleFactory.js'
 import {models} from './coupe.js'
+import {exhaustLine} from './src/vehicles/Exhausts.js'
+import {exhaustOf} from './src/audio/Exhausts.js'
+import {engineName} from './src/audio/EngineSound.js'
 import {chassis} from './drift.js'
 
 const {sin,cos,min,max,PI,hypot}=Math
@@ -29,7 +32,7 @@ export function rig(model){
  }
  const sub=()=>{const group=new T.Group();parts.add(group);return group}
  const coils=[]
- const straight=sub(),v8=sub(),turbo=sub(),diff=sub(),lever=sub(),cage=sub(),extra=sub()
+ const straight=sub(),v8=sub(),turbo=sub(),diff=sub(),lever=sub(),cage=sub(),extra=sub(),muffler=sub()
  const end=model.wagon?2.41:model.coupe?2.37:2.08
  for(const sign of [-1,1]){
   block(parts,rubber,.47*sign,.25,0,.105,.135,3.8)
@@ -72,7 +75,8 @@ export function rig(model){
  block(parts,0x394554,0,.22,.21,1.24,.075,1.61)
  block(extra,rubber,0,.475,1.09,1.12,.32,.43)
  pipe(lever,0xf34422,0,.59,.13,.032,.55,'y').rotation.x=-.24
- block(parts,rubber,0,.23,end-.37,1.33,.16,.29)
+ block(muffler,rubber,0,.23,end-.37,1.33,.16,.29)
+ const line=exhaustLine(end);parts.add(line)
  root.add(parts)
  function update(s,cut,testSteer){
   // The vehicle caches the last configuration by identity. Never mutate the saved one.
@@ -83,6 +87,7 @@ export function rig(model){
   parts.visible=cut;parts.position.y=s.height/100
   for(const o of panels)o.visible=!cut
   for(const o of sprites)o.visible=false
+  muffler.visible=!line.userData.fit(s.exhaust)
   straight.visible=!s.v8;v8.visible=s.v8;turbo.visible=s.turbo||!!model.turbo
   diff.visible=s.lsd;lever.visible=s.hydro;lever.position.x=s.rhd?.115:-.115
   extra.visible=!s.light;cage.visible=s.light
@@ -92,7 +97,7 @@ export function rig(model){
    wheel.scale.x=1+(2.2-(wheel.position.z>0?s.pressure:s.frontBar))*.07
   }
  }
- return {root,update,parts,wheels,interior}
+ return {end,root,update,parts,wheels,interior}
 }
 
 function lighting(scene){
@@ -179,7 +184,7 @@ export function showroom(dialog,id,graphics){
   }
   const aspect=W/H
   const dist=max(5.65,9.7/aspect)/zoom
-  const target=new T.Vector3(0,cut?.52:.7,focus==='front'?-.58:focus==='engine'?-1.15:focus==='back'?1.27:0)
+  const target=focus==='pipes'?new T.Vector3(-.5,.23,car.end-.1):new T.Vector3(0,cut?.52:.7,focus==='front'?-.58:focus==='engine'?-1.15:focus==='back'?1.27:0)
   camera.aspect=aspect;camera.updateProjectionMatrix()
   camera.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(dist).add(target)
   camera.lookAt(target);camera.updateMatrixWorld()
@@ -210,6 +215,7 @@ export function showroom(dialog,id,graphics){
   if(['lsd','diffLock','hydro','light','rhd'].includes(field))view('cut')
   if(['turbo','v8'].includes(field)&&!cut)view('engine')
   if(field==='paint'&&cut)view('all')
+  if(field==='exhaust'&&!cut&&focus!=='pipes')view('pipes')
   if(['sticker','pipe'].includes(field)&&focus!=='back')view('back')
   if(['rim','height'].includes(field)&&focus!=='side')view('side')
   if(['spring'].includes(field)&&(!cut||focus==='engine'))view('cut')
@@ -218,17 +224,17 @@ export function showroom(dialog,id,graphics){
   if(field==='angle'||field==='steerDeg'){view('side');testSteer=true}
   if(field==='reset')view('all')
   car.update(s,cut,testSteer)
-  const installed=[s.v8?'V8':id===5?'R4':'R6',(s.turbo||models[id].turbo)&&'Turbo',s.lsd&&'Szpera',s.hydro&&'Hydro',s.angle&&'Skręt +',s.light&&'Bez kanapy',s.pipe&&'XL',s.rhd?'RHD':'LHD'].filter(Boolean)
+  const installed=[engineName(id,s),s.exhaust&&exhaustOf(s).name,s.lsd&&'Szpera',s.hydro&&'Hydro',s.angle&&'Skręt +',s.light&&'Bez kanapy',s.pipe&&'XL',s.rhd?'RHD':'LHD'].filter(Boolean)
   caption.textContent=installed.join(' · ')
-  stage.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(focus==='all'&&cut?'cut':focus))))
+  stage.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(focus==='all'&&cut?'cut':focus==='pipes'?'back':focus))))
   request()
  }
  function view(id){
   focus=id==='cut'?'all':id
   cut=id==='cut'||id==='engine';testSteer=false
-  ;[yaw,pitch,zoom]=({all:[-2.33,.245,1.05],front:[-2.98,.14,1.28],side:[-PI/2,.095,1.02],back:[-.22,.19,1.33],cut:[-2.27,.62,.94],engine:[-2.73,.79,1.95]})[id]
+  ;[yaw,pitch,zoom]=({all:[-2.33,.245,1.05],front:[-2.98,.14,1.28],side:[-PI/2,.095,1.02],back:[-.22,.19,1.33],pipes:[-.38,.1,2.9],cut:[-2.27,.62,.94],engine:[-2.73,.79,1.95]})[id]
  }
- function scale(n){zoom=clamp(n,.72,focus==='all'||focus==='side'?1.83:2.13);request()}
+ function scale(n){zoom=clamp(n,.72,focus==='pipes'?3.6:focus==='all'||focus==='side'?1.83:2.13);request()}
  function turn(x,y){yaw+=x;pitch=clamp(pitch+y,.045,1.42);request()}
  function gap(){const [a,b]=fingers.values();return hypot(a.x-b.x,a.y-b.y)}
  canvas.onpointerdown=e=>{

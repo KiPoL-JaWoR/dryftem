@@ -320,6 +320,7 @@ export function winter(scene, camera, renderer, settings, hd) {
       postFx.setSize(w, h)
       sampling()
     },
+    compile() { postFx.compile(scene, camera) },
     draw(X, z, yaw, inside, v, steer, angle, t, high, brake, snow, track, motion) {
       car.position.set(X, 0, -z)
       car.rotation.y = -yaw

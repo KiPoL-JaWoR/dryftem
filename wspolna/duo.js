@@ -277,7 +277,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   const d=Math.hypot(p.x-local[0],p.z-local[1])
   room.distance=Math.round(d)
   const pan=((p.x-local[0])*Math.cos(local[2])+(p.z-local[1])*Math.sin(local[2]))/Math.max(3,d)
-  nearby(paused||age>1.8?null:{d,pan,speed,slip,drift,brake,engine:room.remoteEngine})
+  nearby(paused||age>1.8?null:{d,pan,speed,slip,drift,brake,car:remote.car,engine:room.remoteEngine})
   if(age<.55&&!paused){
    mult=bonus(local,other,d)
    score+=Math.min(.1,dt)*driftRate(local)*Math.max(1,mult)
