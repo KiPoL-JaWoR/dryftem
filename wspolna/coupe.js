@@ -1,7 +1,10 @@
-import {coachwork} from './coachwork.js'
+import {coachwork as classic} from './coachwork.js'
+import {remaster} from './src/vehicles/Bodywork.js'
 import { VEHICLES, police } from './src/vehicles/VehicleLibrary.js'
 import { VehicleFactory } from './src/vehicles/VehicleFactory.js'
 export { VEHICLES as models }
+// The remastered body where it is ready, the earlier one for the remaining cars.
+export const coachwork=ctx=>remaster(ctx)||classic(ctx)
 
 export function garage(env) {
   const factory = new VehicleFactory(!!env),

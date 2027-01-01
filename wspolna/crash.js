@@ -3,13 +3,13 @@ import {crashArt} from './crashArt.js'
 import {crashSound} from './sound.js'
 const {min,max,sin,cos,abs,hypot}=Math
 const by=id=>document.getElementById(id)
-export function makeCrash(scene,cpu,buzz){
+export function makeCrash(scene,cpu,buzz,hot=null,rich=()=>false,airy=()=>false){
  const level=by('damageLevel'),debug=by('damageDebug'),multi=by('damageDual'),hud=by('damageBadge')
  level.value=read('dryftem_damageLevel','2')
  multi.checked=read('dryftem_damageDual','0')==='1'
  multi.onchange=()=>write('dryftem_damageDual',+multi.checked)
  level.onchange=()=>write('dryftem_damageLevel',level.value)
- const art=crashArt(scene)
+ const art=crashArt(scene,hot)
  let clock=0,events=[],fallen={},cool=new Map(),shake=0,slow=0,lastFX=-1,notice='',until=0,pulseEnd=0,peerPulse=0,serial=0,police=null,lastIncoming=0
  const enabled=()=>Number(level.value)
  function reset(){
@@ -46,7 +46,7 @@ export function makeCrash(scene,cpu,buzz){
    }
    if(other?.kind==='partner'){pulseEnd=clock+.38;serial=serial%7+1;peerPulse=serial*16+min(15,max(1,Math.round(k/5)))}
    const lost=(before?.parts||0)^(c.crash.parts||0)
-   emit({...e,lost,glass:before?.lamps!==c.crash.lamps,color:c.setup.paint||model.paintConfig.color,yaw:heading})
+   emit({...e,lost,glass:before?.lamps!==c.crash.lamps,color:c.setup.paint||model.paintConfig.color,yaw:heading,v:c.speed})
    shake=min(.55,.06+k*.007)
    if(k>55&&!duo.active)slow=.28
    buzz(100+min(300,k*3),min(.96,k/60),.44)
@@ -59,14 +59,14 @@ export function makeCrash(scene,cpu,buzz){
    if(!e)return
    if(o.g&&(e.soft||o.kind==='latarnia'&&e.approach>8)){
     fallen={...fallen,[o.id]:{t:clock,dx:-e.nx,dz:-e.nz,speed:min(9,1+e.approach*.42)}}
-    if(e.soft)emit({...e,scatter:true,yaw:heading})
+    if(e.soft)emit({...e,scatter:true,yaw:heading,v:c.speed})
     if(e.kind==='pachołek')crashSound(4,false,false)
    }
    const key=o.mobile?o.kind:o
    if((cool.get(key)||0)<=clock&&e.impact>1.6){
     cool.set(key,clock+.33);hurt(e,o)
    }else if(!e.soft&&c.speed>4&&clock-lastFX>.13){
-    lastFX=clock;emit({...e,scrape:true});crashSound(5,false,true)
+    lastFX=clock;emit({...e,scrape:true,yaw:heading,v:c.speed});crashSound(5,false,true)
    }
   }
   for(const o of near)test(o)
@@ -89,7 +89,7 @@ export function makeCrash(scene,cpu,buzz){
    }
   }
   if((c.frontBump+c.rearBump>.45&&c.setup.height<=-2||c.crash?.pipe)&&c.speed>6&&clock-lastFX>.18){
-   lastFX=clock;emit({cx:A.x-A.s,cz:A.z+A.c,nx:-A.s,nz:A.c,scrape:true})
+   lastFX=clock;emit({cx:A.x-A.s,cz:A.z+A.c,nx:-A.s,nz:A.c,scrape:true,yaw:heading,v:c.speed})
    crashSound(4,false,true)
   }
   if(A.x!==startX||A.z!==startZ)return [A.x-startX,A.z-startZ]
@@ -105,13 +105,13 @@ export function makeCrash(scene,cpu,buzz){
    if(c.coolant>=120&&!d.dead){c.crash={...d,dead:true};repair(id,c.crash);c.fault=null}
   }
  }
- return {reset,tick,mechanics,snapshot,enabled,after(){clock+=1/60},
+ return {art:art.group,reset,tick,mechanics,snapshot,enabled,after(){clock+=1/60},
   get real(){return enabled()===2},
   get rate(){return enabled()&&slow>0?.36:1},
   outgoing(d){return multi.checked&&enabled()?2+2*((d?.parts||0)+16*(d?.lamps||0)+256*peerPulse):0},
   draw(stage,state,pose,d,play,replay=false){
    const on=!!enabled()&&(play||replay)
-   art.draw(stage,state,pose,d,on,debug.checked&&!replay&&on)
+   art.draw(stage,state,pose,d,on,debug.checked&&!replay&&on,rich(),airy())
    if(!replay){
     const show=on&&(d||debug.checked)
     hud.hidden=!show

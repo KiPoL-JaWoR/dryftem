@@ -1,5 +1,5 @@
 /* Loading screen with Ziomek: a strip of three panels, one panel at a time in portrait. */
-#loading{--text:#f4f6f8;--amber:#ffb749;--face:Arial,sans-serif;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#061420;color:var(--text);overflow:hidden;outline:none;font-family:var(--face);transition:opacity .3s}
+#loading{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#061420;color:var(--text);overflow:hidden;outline:none;font-family:var(--face);transition:opacity .3s}
 #loading.gone{opacity:0}
 #loading::backdrop{background:#061420}
 #loading.gone::backdrop{background:transparent}

@@ -3,9 +3,10 @@ import {seatOffset,wheelTurn} from '../../cabin.js'
 import * as T from '../../three.js'
 import { CarMaterials } from './CarMaterials.js'
 import { fitTips } from './Exhausts.js'
+import { glowDisc } from '../visual/CarSignals.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
-function batch(group) {
+export function batch(group) {
   const sets = new Map()
   for (const mesh of group.children) {
     if (!mesh.isMesh || mesh.material.map) continue
@@ -378,7 +379,9 @@ export class VehicleFactory {
     }
     const tips=new T.Group()
     car.add(tips)
+    // Where the flames leave the pipes.
     tips.userData.at = (coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]).map((x) => [x, 0.18, rear + 0.04])
+    car.userData.tips = tips
     for (let x of coupe ? [-0.59, -0.48, 0.48, 0.59] : [-0.54, -0.437]) {
       mesh(new T.CylinderGeometry(0.051, 0.051, 0.23, 18), silver, x, 0.18, rear - 0.08,tips).rotation.x =
         Math.PI / 2
@@ -434,6 +437,7 @@ export class VehicleFactory {
     g.fillStyle = gr
     g.fillRect(0, 0, 128, 128)
     let map = new T.CanvasTexture(c)
+    const glows = []
     for (let s of [-1, 1]) {
       let sp = new T.Sprite(
         new T.SpriteMaterial({
@@ -444,10 +448,12 @@ export class VehicleFactory {
           depthWrite: false,
         }),
       )
-      sp.position.set(0.61 * s, 0.646, rear + 0.033)
-      sp.scale.set(0.96, 0.41, 1)
+      sp.position.set(0.61 * s, 0.68, rear + 0.09)
+      sp.scale.set(0.8, 0.34, 1)
+      glows.push(sp.material)
       car.add(sp)
     }
+    let beacons
     if (model.police) {
       const blue = lamp(0x0062d4),
         r = lamp(0xff1226),
@@ -464,6 +470,7 @@ export class VehicleFactory {
       }
       box(0, 0.39, -2.16, 1.64, 0.18, 0.04, blue)
       decal(0.4, -2.19, 0.9, 0.16, 'POLICJA', '#0062d4', 'white').rotation.y = Math.PI
+      beacons = { r, b }
       car.userData.flash = (red, on) => {
         r.emissiveIntensity = red && on ? 3 : 0
         b.emissiveIntensity = !red && on ? 3 : 0
@@ -497,6 +504,7 @@ export class VehicleFactory {
       if(s.rim)rim.color.set(s.rim)
       if(model.team)blackRim.color.set(s.rim||0x25232a)
       for(const [o,y] of solid)o.position.y=y+s.height/100
+      car.userData.drop=s.height/100
       fitTips(tips,s.exhaust||'')
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100
@@ -514,8 +522,14 @@ export class VehicleFactory {
       wheels.forEach((wheel, i) => {
         // Steering about the vertical axis is the parent transformation of axle roll.
         const warped=motion.crash?.bent&(1<<i),puncture=motion.crash?.flat&(1<<i)
-        wheel.scale.y=puncture?.77:1
-        wheel.position.y=(puncture?.26:.326)+.034*(motion.jounce?.[i]||0)
+        const skin=tyreState&&tyres[i],empty=skin&&tyreState.flat>>i&1
+        wheel.scale.y=puncture&&!empty?.77:1
+        wheel.position.y=(puncture||empty?.26:.326)+.034*(motion.jounce?.[i]||0)
+        if(tyres[i]){
+          const a=motion.roll[i]
+          tyres[i].uDown.value.set(-Math.cos(a),-Math.sin(a),empty?1:0)
+          tyres[i].uWorn.value.set(skin&&tyreState.wear?.[i]||0,skin&&tyreState.hot?.[i]||0)
+        }
         const tilt=(i<2?-1:1)*(motion.setup?.[i%2?'rearCamber':'camber']||0)*Math.PI/180
         if (detailed) {
           wheel.rotation.order='YXZ'
@@ -526,15 +540,36 @@ export class VehicleFactory {
       })
       red.emissiveIntensity = brake ? 3 : lampsOn ? 0.4 : 0
       reverse.emissiveIntensity = motion.reverse ? 1.5 : 0
+      // Lamps bloom only while they burn.
+      for (const m of glows) m.opacity = brake ? .34 : lampsOn ? .2 : 0
       red.color.set(brake ? 0xff7350 : lampsOn ? 0xff2511 : 0x791827)
       paint.roughness = rough ? (enhanced ? .156-.042*wet : .18) : .38
       paint.envMapIntensity=enhanced?1.34+.18*wet:1.18
       if(paint.isMeshPhysicalMaterial)paint.clearcoatRoughness=enhanced?.058:.085
     }
-    sculpt?.({model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,lamps:onTrack?{red,white,reverse}:null})
-    if (onTrack && sculpt) for (const wheel of wheels) batch(wheel.children[0])
+    // Drawing only: which indicators burn and how hot the discs of each axle are.
+    const signals=[[],[]],discs=[],spots=car.userData.blinkers=[]
+    car.userData.signal=(bits,heat)=>{
+      signals.forEach((set,i)=>{
+        const on=bits>>i&1
+        for(const m of set){
+          m.rest??=[m.emissive.clone(),m.emissiveIntensity]
+          if(on)m.emissive.setHex(0xff7208);else m.emissive.copy(m.rest[0])
+          m.emissiveIntensity=on?2.6:m.rest[1]
+        }
+      })
+      discs.forEach((m,i)=>glowDisc(m,heat?.[i]||0))
+    }
+    // Flat, worn and hot tyres by wheel, also only shown; null is the plain look.
+    const tyres=[]
+    let tyreState=null
+    car.userData.rubber=(s)=>{tyreState=s}
+    sculpt?.({signals,discs,tyres,spots,model,body,windows,lights,paint,glass,rubber,silver,sticker,rear,wheels,interior,tips,beacons,lamps:onTrack?{red,white,reverse}:null})
+    // Lenses rest dark until somebody switches the bar on.
+    if(sculpt)car.userData.flash?.(true,false)
+    if (onTrack && sculpt) for (const wheel of wheels) { batch(wheel.children[0]); batch(wheel) }
     if (detailed) for (const g of [body, lights, windows, interior]) batch(g)
-    const deform=bodyDamage(car,wheels,rear)
+    const deform=bodyDamage(car,wheels,rear,!!sculpt)
     return { root: car, body: detailed ? body : car, wheels, glass: windows, lights, interior }
   }
 }

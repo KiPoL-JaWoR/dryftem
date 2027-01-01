@@ -79,3 +79,30 @@
 #campaign .strip strong{font:italic 900 clamp(18px,2.1vw,30px) Arial}
 #campaign:not(.scene):not(.drive) #stageUI{align-items:flex-start}
 #campaign #stageUI .pedals,#campaign #stageUI .pedals button{touch-action:none}
+
+/* Remaster 2D: komiksowa karta zadania, części hamulca, układ pionowy */
+#campaign{--ink:#120d1c}
+#campaign article{animation:cardIn .42s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes cardIn{from{opacity:0;transform:translateX(-36px) rotate(-1.4deg)}}
+#campaign button{transition:transform .08s}
+#campaign button:active{transform:translateY(2px)}
+#campaign :is(button,input):focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#campaign .meter{height:40px;border:3px solid var(--ink);border-radius:20px;background:linear-gradient(#ffffff40,#fff0 45%,#0003),linear-gradient(90deg,#33507c 0 39%,#1fbf90 39% 61%,#33507c 61%);box-shadow:0 0 0 1px #526989}
+#campaign .meter i{top:3px;height:28px;width:34px;margin-left:-14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dff8e6 45%,#9fd8b0);border:2px solid var(--ink);box-sizing:border-box}
+#campaign .rotor{border:0;background:radial-gradient(circle,#c9d1dc 0 9%,#12131c 9.5% 11%,#4a5468 11.5% 44%,#12131c 44.5% 47%,#aeb8c8 48%,#dfe5ee 60%,#8d97a8 82%,#c3cad6 97%,#12131c 98%);box-shadow:0 4px 0 #0006}
+#campaign .rotor b{background:linear-gradient(#ffc56e,#f08a24);border:3px solid var(--ink)}
+#campaign .rotor i:before{border:2px solid var(--ink)}
+#campaign progress{appearance:none;border:2px solid var(--ink);border-radius:9px;overflow:hidden;background:#24334f;box-shadow:0 0 0 1px #526989}
+#campaign progress::-webkit-progress-bar{background:#24334f}
+#campaign progress::-webkit-progress-value{background:linear-gradient(#ffd98a,#f0a02c)}
+#campaign progress::-moz-progress-bar{background:linear-gradient(#ffd98a,#f0a02c)}
+#campaign .deed{background:linear-gradient(150deg,#fff3c4,#ffd97a 60%,#f3bd4c);color:#412d19;padding:15px;text-align:center;border:5px double #956425;font:bold 17px Georgia,serif;box-shadow:0 4px 0 #0006}
+#campaign:not(.scene):not(.drive) #stageUI{background:linear-gradient(90deg,#070b11d0,#070b1100 54%)}
+@media(max-aspect-ratio:3/2){#campaign:not(.scene):not(.drive) canvas{object-position:88% 50%}}
+@media(max-height:530px) and (orientation:landscape){#campaign:not(.scene):not(.drive) article{width:min(480px,55vw)}}
+@media(orientation:portrait) and (max-width:900px){
+ #campaign:not(.scene):not(.drive) canvas{top:54px;height:40dvh;object-position:94% 50%}
+ #campaign:not(.scene):not(.drive) #stageUI{padding-top:39dvh;background:linear-gradient(#07102100 30%,#071021 43%)}
+ #campaign article{margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){#campaign article{animation:none}}
