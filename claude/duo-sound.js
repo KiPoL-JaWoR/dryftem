@@ -1,5 +1,5 @@
 import {loading} from './src/ui/Loading.js'
-import {revs,makeCut,makePops} from './exhaust.js?v=14f962b3ba'
+import {revs,makeCut,makePops} from './exhaust.js?v=clutch1'
 import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop

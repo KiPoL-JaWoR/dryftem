@@ -116,7 +116,7 @@ async function play(){
  switcher.textContent=active?'Profil · '+active.nick+' · Wyloguj':'Gość · Zaloguj się'
  gate.close();loading.open()
  try{
-  await import('./online-game.js?v=w1')
+  await import('./online-game.js?v=clutch1')
   for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   loading.abort()
