@@ -41,6 +41,29 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: ChatGPT Codex
+WERSJA / COMMIT: gh-pages 82cdfa7, po PR #46
+WYKONANE ZMIANY:
+- Kopia claude/wersja.js w chatgpt/ i odświeżenie importu do ?v=2.
+ZMODYFIKOWANE PLIKI:
+- chatgpt/wersja.js, chatgpt/index.html, wspolna/readmeAi.txt
+PRZEPROWADZONE TESTY:
+- Node 24: 13/13 testów chatgpt/tests. Budowa kodu z 121 modułów.
+- Sprawdzono data-wersja="chatgpt" i notę AMD FSR w wyniku budowy.
+- Przed i po budowie: prefiks zapisów i blokada kont dla osobnego adresu
+  i katalogu chatgpt/ oraz brak zmiany magazynu bety (Node VM).
+ZNANE BŁĘDY I OGRANICZENIA:
+- Próba budowy kodu bez pełnych mediów, z pustymi plikami zastępczymi
+  dla odwołań do MP3/MP4. Nie testowano gry w przeglądarce ani wdrożenia.
+INFORMACJE DLA DRUGIEGO AI:
+- Budowanie zgłasza dwa numery wersji dla countersteer.js i duo-sound.js
+  w chatgpt/. Nie zmieniano tych modułów w tym PR.
+ZALECANE KOLEJNE ZADANIA:
+- Sprawdzić kompletne wydanie z mediami przed publikacją.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: ChatGPT Codex
 WERSJA / COMMIT: gh-pages 00246e0, dwa osobne PR-y do weryfikacji
 WYKONANE ZMIANY:
 - PR roboczy: synchronizacja chatgpt/ z wersją wspólną, z zachowaniem
