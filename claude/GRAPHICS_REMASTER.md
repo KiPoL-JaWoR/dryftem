@@ -247,6 +247,10 @@ Etap 16, skalowanie obrazu (`src/visual/Upscaler.js`): scena 3D w mniejszej rozd
 
 Etap 16, nie sprawdzono: zysk FPS i koszt filtrów na prawdziwej karcie i telefonie, Safari i Firefox.
 
+Etap 17, poprawka AUTO: na iPadzie Pro M1 pomiar wybierał LOW. Pierwsze klatki po zmianie ustawień są wolne (bufory, szejdery), a stary pomiar brał je pod uwagę i nie liczył pracy procesora i karty równolegle. Teraz jest rozgrzewka i pomiar serii klatek, a po przejeździe AUTO samo się poprawia: 20 s w pełnej płynności podnosi poziom, 6 s poniżej 48 FPS przy najniższej rozdzielczości obniża go na stałe. Stare wyniki są mierzone od nowa. Testy w `tests/graphics-auto.mjs`.
+
+Etap 17, nie sprawdzono: wynik na iPadzie po poprawce.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

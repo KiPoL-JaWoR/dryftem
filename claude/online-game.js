@@ -29,7 +29,7 @@ import {updateLoads,drawLoads} from './src/physics/Loads.js'
 import {tandemIntro} from './tandem.js?v=f039733901'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {Upscaler} from './src/visual/Upscaler.js'
-import {hardware,autoProfile,measured,remember,findProfile,ceiling} from './src/visual/Hardware.js'
+import {hardware,autoProfile,measured,remember,findProfile,ceiling,limit,frameCost,afterDrive} from './src/visual/Hardware.js'
 import {asksAtStart,askAtStart} from './src/ui/GraphicsPick.js'
 import {workshop} from './workshop.js'
 import {patrol} from './pursuit.js'
@@ -466,7 +466,7 @@ $('#masterRestart').onclick=restartMaster
 function exitToMenu(){
  if(season.active)return returnCareer()
  if(!duo?.active&&(mode===1||mode===2))finishRank()
- record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);step(0)
+ record();straighten();x=z=points=lapTime=lastLap=laps=0;state(0);learnFromDrive();step(0)
 }
 $('#backMenu').onclick=()=>{
  if(!duo?.active)return exitToMenu()
@@ -603,6 +603,7 @@ for(const input of [hdBox,fpsBox]){
 }
 fps.hidden=!fpsBox.checked
 let adaptiveScale=1,slow=0,fast=0,plainScaling=false
+const drive={good:0,bad:0}
 // Share of the screen's resolution drawn in 3D; never below half.
 const sceneScale=()=>graphics.auto?Math.max(Math.min(graphics.scale,.5),graphics.scale*adaptiveScale):graphics.scale
 const ab=[{n:0,ms:0},{n:0,ms:0}]
@@ -637,6 +638,8 @@ function frameRate(now){
   compareStats()
   if(graphics.auto && !$('#cinema').open){
    slow=rate<48?slow+1:0;fast=rate>57?fast+1:0
+   if(rate>57&&adaptiveScale===1)drive.good++
+   if(rate<48&&adaptiveScale<=.65)drive.bad++
    // Still slow at the smallest size: save the cost of the filters as well.
    if(slow>=4&&adaptiveScale<=.65&&upscaler.active&&!plainScaling){plainScaling=true;slow=0;resize();reflectUI()}
    const scale=clamp(adaptiveScale+(slow>=2?-.1:fast>=6?.05:0),.65,1)
@@ -1719,18 +1722,21 @@ workshop(drawFallbackCar);selectRoute('original');window.onpagehide=record
 // Times real frames of this game. Reading one pixel back waits for the card.
 async function tuneGraphics(pause){
  const gl=renderer.getContext(),pixel=new Uint8Array(4)
- const frame=()=>{const from=performance.now();render();renderer.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);return performance.now()-from}
- const profile=await findProfile(async id=>{
+ const flush=()=>{renderer.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
+ const profile=await findProfile(id=>{
   graphics.chooseAuto(id,false);changeGraphics()
-  frame();await pause(0)
-  const first=frame()
-  // A very slow device needs no second opinion.
-  if(first>60)return first
-  const times=[first]
-  for(let i=0;i<4;i++){await pause(0);times.push(frame())}
-  return times.sort((a,b)=>a-b)[2]
+  return frameCost(render,flush,()=>pause(0))
  },graphics.state.profile,ceiling())
  graphics.chooseAuto(profile);changeGraphics();remember(profile);render()
+}
+// The measurement sees only the start of the track; drives correct AUTO.
+// Called in the menu, where a new profile may take a moment to load.
+function learnFromDrive(){
+ const {good,bad}=drive;drive.good=drive.bad=0
+ if(renderer.cpu||graphics.pick!=='auto'||!graphics.auto||graphics.render||graphics.custom||!graphics.next)return
+ const next=afterDrive(graphics.state.profile,limit(),good,bad)
+ if(!next)return
+ graphics.chooseAuto(next.profile);remember(next.profile,next.limit);changeGraphics()
 }
 async function prepare(){
  if(!winterFX)return
