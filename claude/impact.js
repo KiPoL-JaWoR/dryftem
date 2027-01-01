@@ -119,5 +119,5 @@ export function repair(id,d=null){
 }
 export function summary(d){
  if(!d)return 'Auto sprawne'
- return [Math.round(d.total)+'% szkód',d.zone,d.lamps&&'lampy',d.parts&&'nadwozie',d.pull&&'geometria',d.flat&&'opona',d.turbo&&'turbo',d.pipe&&'wydech',d.leak&&'chłodnica',d.dead&&'laweta'].filter(Boolean).join(' · ')
+ return [Math.round(d.total)+'% szkód',d.zone,d.lamps&&'lampy',d.parts&&'nadwozie',d.pull&&'geometria',d.flat&&'opona',d.turbo&&'turbo',d.pipe&&'wydech',d.leak&&'chłodnica',d.seized&&'silnik zatarty',d.dead&&'laweta'].filter(Boolean).join(' · ')
 }

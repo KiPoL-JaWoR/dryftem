@@ -10,13 +10,13 @@ export function makeCrash(scene,cpu,buzz,hot=null,rich=()=>false,airy=()=>false)
  multi.onchange=()=>write('dryftem_damageDual',+multi.checked)
  level.onchange=()=>write('dryftem_damageLevel',level.value)
  const art=crashArt(scene,hot)
- let clock=0,events=[],fallen={},cool=new Map(),shake=0,slow=0,lastFX=-1,notice='',until=0,pulseEnd=0,peerPulse=0,serial=0,police=null,lastIncoming=0
+ let clock=0,events=[],grind=[],status='',fallen={},cool=new Map(),shake=0,slow=0,lastFX=-1,notice='',until=0,pulseEnd=0,peerPulse=0,serial=0,police=null,lastIncoming=0
  const enabled=()=>Number(level.value)
  function reset(){
-  clock=shake=slow=peerPulse=lastIncoming=serial=until=0;lastFX=-1;events=[];fallen={};cool.clear();police=null;notice=''
+  clock=shake=slow=peerPulse=lastIncoming=serial=until=0;lastFX=-1;events=[];grind=[];fallen={};cool.clear();police=null;notice=''
   hud.hidden=true;art.clear()
  }
- function snapshot(){return {clock,events,fallen,police}}
+ function snapshot(){return {clock,events,fallen,police,grind}}
  function emit(e){
   events=[...events.filter(q=>clock-q.at<8).slice(-13),{...e,at:clock}]
  }
@@ -98,14 +98,29 @@ export function makeCrash(scene,cpu,buzz,hot=null,rich=()=>false,airy=()=>false)
   const d=c.crash
   if(!d||enabled()!==2)return
   if(d.pull)c.yaw+=d.pull*dt*min(c.speed,18)*.33
-  if(d.flat)c.speed*=Math.exp(-dt*.32)
   if(d.leak){
    c.coolant=(c.coolant??max(85,c.water||0))+dt*(1.9+c.speed*.085)
    c.water=max(c.water||0,c.coolant)
-   if(c.coolant>=120&&!d.dead){c.crash={...d,dead:true};repair(id,c.crash);c.fault=null}
+   // Boiled dry: the driver decides what happens next.
+   if(c.coolant>=120){c.coolant=120;if(c.fail&&c.fail.boil==null)c.fault='engine'}
   }
  }
- return {art:art.group,reset,tick,mechanics,snapshot,enabled,after(){clock+=1/60},
+ // Bare rims grinding along the road. wheels: how hard each one sprays.
+ let wait=[0,0,0,0]
+ function rims(c,dt,[X,,Z],heading,wheels){
+  if(!enabled())clock+=dt
+  if(grind.length&&clock-grind[0].at>1.4)grind=grind.filter(e=>clock-e.at<1.4)
+  for(let i=0;i<4;i++){
+   if(!wheels[i]){wait[i]=0;continue}
+   wait[i]-=dt
+   if(wait[i]>0)continue
+   wait[i]=.075
+   const u=i<2?-.8:.8,w=i%2?1.37:-1.33,C=cos(heading),S=sin(heading),way=heading-c.slip+(c.reverse?Math.PI:0)
+   // Thrown backwards, off the lower edge of the wheel.
+   grind=[...grind.slice(-37),{at:clock,cx:X+C*u-S*w,cz:Z+S*u+C*w,nx:-S*.9,nz:C*.9,scrape:true,rim:wheels[i],yaw:way,v:c.speed*.7}]
+  }
+ }
+ return {set status(text){status=text},art:art.group,reset,tick,mechanics,snapshot,enabled,rims,after(){clock+=1/60},
   get real(){return enabled()===2},
   get rate(){return enabled()&&slow>0?.36:1},
   outgoing(d){return multi.checked&&enabled()?2+2*((d?.parts||0)+16*(d?.lamps||0)+256*peerPulse):0},
@@ -113,9 +128,9 @@ export function makeCrash(scene,cpu,buzz,hot=null,rich=()=>false,airy=()=>false)
    const on=!!enabled()&&(play||replay)
    art.draw(stage,state,pose,d,on,debug.checked&&!replay&&on,rich(),airy())
    if(!replay){
-    const show=on&&(d||debug.checked)
+    const show=on&&(d||debug.checked)||play&&status
     hud.hidden=!show
-    if(show)hud.textContent=clock<until?notice:debug.checked?'Obrysy kolizji':summary(d)
+    if(show)hud.textContent=clock<until?notice:status?status:debug.checked?'Obrysy kolizji':summary(d)
    }
   },
   shake(cam,c){

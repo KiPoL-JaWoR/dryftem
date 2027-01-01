@@ -115,7 +115,7 @@ void main(){
         this.add(SMOKE, cx, cy, cz, wind.x * 0.4, 0.9, wind.z * 0.4, 0.35, 5, 0.3)
     }
     // Coolant boiling over after a hard hit, drawn even with snow effects off.
-    if (dt > 0 && car.crash?.leak) for (let i = this.rate(STEAM, dt, (16 + 14 * min(1, amount)) * (car.crash.dead ? 1.5 : 1)); i--;) {
+    if (dt > 0 && (car.crash?.leak || car.fail?.boil != null)) for (let i = this.rate(STEAM, dt, (16 + 14 * min(1, amount)) * (car.crash?.dead || car.fail?.boil != null ? 1.5 : 1)); i--;) {
       const low = random() < 0.3, [px, pz] = at((random() - 0.5) * 1.15, low ? -2.02 : -1.25 - 0.55 * random())
       this.add(STEAM, px, y + (low ? 0.5 : 0.92), pz, sin(travel) * v * 0.55 + (random() - 0.5) * 0.6, (0.9 + 1.1 * random()) * (1 - min(0.6, v / 30)) + 0.3, -cos(travel) * v * 0.55 + (random() - 0.5) * 0.6, 0.12 + 0.1 * random(), 1.4 + 1.5 * random(), 0.42 + 0.2 * random())
     }

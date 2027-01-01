@@ -185,13 +185,13 @@ void main(){
       // The patrol and the second player burn their tyres in the same air.
       for (const o of others) if (abs(o.x - x) + abs(o.z - z) < 110) this.emit(dt, { ...o, wet, amount, share: 0.6 })
     }
-    if (dt && car.crash?.leak) this.boil(dt, x, z, yaw, v, car, amount)
+    if (dt && (car.crash?.leak || car.fail?.boil != null)) this.boil(dt, x, z, yaw, v, car, amount)
     this.advance(dt, wind)
   }
   // Coolant boiling over: out of the grille and along the gap of the bonnet.
   boil(dt, x, z, yaw, v, car, amount) {
     const C = cos(yaw), S = sin(yaw), travel = yaw - (car.slip || 0) + (car.reverse ? PI : 0), calm = 1 - min(0.6, v / 30)
-    for (let i = this.count(STEAM, dt, (13 + 7 * max(1, amount)) * (car.crash.dead ? 1.5 : 1)); i--;) {
+    for (let i = this.count(STEAM, dt, (13 + 7 * max(1, amount)) * (car.crash?.dead || car.fail?.boil != null ? 1.5 : 1)); i--;) {
       const u = (random() - 0.5) * 1.15, low = random() < 0.3, w = low ? -2.02 : -1.25 - 0.55 * random()
       this.add(STEAM, x + C * u - S * w, low ? 0.5 : 0.92, z + S * u + C * w, sin(travel) * v * 0.55 + (random() - 0.5) * 0.6, (0.9 + 1.1 * random()) * calm + 0.3, -cos(travel) * v * 0.55 + (random() - 0.5) * 0.6,
         0.1 + 0.1 * random(), 1.3 + 1.5 * random(), 0.3 + 0.2 * random())

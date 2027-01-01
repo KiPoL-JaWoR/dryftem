@@ -54,13 +54,15 @@ export function thermal(c,s,h,gas){
  const side=Math.max(-.24,Math.min(.24,c.bias+c.slip*.22))
  c.rearTemp??=[24,24];c.rearWear??=[0,0]
  for(let i=0;i<2;i++){
+  // A tyre already torn has nothing left to burst.
+  if(c.fail?.torn>>(i?3:1)&1){c.rearTemp[i]=Math.max(24,c.rearTemp[i]-h*6);continue}
   const load=heat*(1+(i?-side:side)),T=c.rearTemp[i]
   c.rearTemp[i]=Math.min(200,T+h*(load*13-(T-24)*(.028+c.speed*.00085)))
   c.rearWear[i]=Math.min(.99,c.rearWear[i]+h*load*(.003+Math.max(0,T-85)*.00014))
  }
  c.temp=Math.max(...c.rearTemp);c.wear=Math.max(...c.rearWear)
  c.water=Math.min(120,(c.water??82)+h*(gas?(1.94+Number(s.turbo)*.37)*(.35+.65*c.gas):0)-h*((c.water??82)-80)*(.029+c.speed*.0023))
- if(c.water>=120)c.fault='engine'
+ if(c.water>=120&&c.fail?.boil==null)c.fault='engine'
  else if(c.temp>=200){
   const i=c.rearTemp[0]===c.rearTemp[1]?Number(side<0):Number(c.rearTemp[1]>c.rearTemp[0])
   c.fault=i?'right':'left';c.rearWear[i]=c.wear=1
