@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {buduj,dozwolone} from './buduj.mjs'
+import {zbierz,sprawdz,zapisz,paczka,znany,FORMAT} from './postepy/zapisy.js'
+
+class Magazyn{
+ constructor(d={},max=Infinity){this.m=new Map(Object.entries(d));this.max=max}
+ get length(){return this.m.size} key(i){return [...this.m.keys()][i]??null}
+ getItem(k){return this.m.get(k)??null} removeItem(k){this.m.delete(k)}
+ setItem(k,v){if(this.m.size>=this.max&&!this.m.has(k))throw Error('QuotaExceededError');this.m.set(k,String(v))}
+}
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'dryftem-'))
+test.after(()=>fs.rmSync(tmp,{recursive:true,force:true}))
+
+for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
+ const r=await buduj(n,{cel:path.join(tmp,n)}),czytaj=p=>fs.readFileSync(path.join(r.cel,p),'utf8')
+ const html=czytaj('index.html'),js=r.pliki.filter(([p])=>p.endsWith('.js')).map(([p])=>czytaj(p)).join('\n')
+ assert.ok(r.pliki.every(([p])=>dozwolone.test(p)))
+ assert.ok(!r.pliki.some(([p])=>/tests|docs|readmeAi|\.md$|\.map$|wydanie-/.test(p)))
+ assert.ok(!/importmap|github\.io|<!--/.test(html))
+ assert.ok(!/sourceMappingURL/.test(js))
+ // Gra musi używać dźwięku online, a nie pliku, który mapa importów podmienia.
+ const wejscia=Object.keys(r.wynik.metafile.inputs)
+ assert.ok(wejscia.some(p=>p.endsWith('/duo-sound.js')))
+ const robocza=n==='claude'||n==='wspolna'
+ assert.equal(html.includes('data-wersja="'+n+'"'),robocza)
+ assert.equal(r.pliki.some(([p])=>p==='postepy.html'),!robocza)
+ // Każdy plik wpisany w HTML i CSS istnieje w wydaniu.
+ for(const [,u] of html.matchAll(/(?:src|href)="(\.\/[^"?]+)/g))assert.ok(fs.existsSync(path.join(r.cel,u)),u)
+})
+test('przenoszenie postępów',()=>{
+ const stary=new Magazyn({beta_dryftemCar:'4',dryftem_beta_career_v1:'{"rep":5}','rozne':'x','driver-beta-ticket-v1':'{"token":"t"}','claude:beta_dryftemCar':'2','beta_rozwałka_v1_a':'1'})
+ const p=JSON.parse(JSON.stringify(paczka(zbierz(stary))))
+ assert.deepEqual(Object.keys(p.dane).sort(),['beta_dryftemCar','beta_rozwałka_v1_a','dryftem_beta_career_v1'])
+ const nowy=new Magazyn({inne:'1'});zapisz(nowy,sprawdz(p))
+ assert.equal(nowy.getItem('dryftem_beta_career_v1'),'{"rep":5}');assert.equal(nowy.getItem('inne'),'1')
+})
+test('zły plik niczego nie zmienia',()=>{
+ for(const z of [null,{},[],{format:FORMAT},{format:FORMAT,dane:[]},{format:FORMAT,dane:{obcy:'1'}},{format:FORMAT,dane:{beta_dryftemCar:3}},{format:FORMAT,dane:{beta_dryftemSettings:'x'.repeat(2e6+1)}}])assert.throws(()=>sprawdz(z))
+ assert.throws(()=>sprawdz({format:FORMAT,dane:{dryftem_beta_career_v1:'{zepsute'}}))
+ const m=new Magazyn({beta_dryftemCar:'1'},2)
+ assert.throws(()=>zapisz(m,{beta_dryftemCar:'2',beta_summer:'1',beta_steering:'1'}))
+ assert.deepEqual([...m.m],[['beta_dryftemCar','1']])
+ assert.ok(!znany('driver-beta-ticket-v1')&&!znany('dryftem_pending_rank_v1'))
+})
+test('kopie dla starego adresu są aktualne',()=>{
+ for(const f of ['zapisy.js','styl.css'])assert.equal(fs.readFileSync(new URL('./postepy/'+f,import.meta.url),'utf8'),fs.readFileSync(new URL('../przenosiny/'+f,import.meta.url),'utf8'))
+})

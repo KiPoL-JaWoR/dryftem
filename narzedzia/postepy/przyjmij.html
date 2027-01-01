@@ -1,0 +1,16 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Wczytaj postępy | #DRYFTEM</title>
+<style>/*STYL*/</style>
+<main>
+<h1>Wczytaj postępy</h1>
+<p id="stan" role="status">Wybierz plik „dryftem-postepy.json” pobrany ze starej strony gry.</p>
+<section id="nowe" hidden>
+<h2>Zostanie wczytane</h2><ul id="przychodzi"></ul>
+<div id="konflikt" hidden><h2>Na tej stronie masz już</h2><ul id="obecne"></ul><p>Wczytanie zastąpi te postępy. Możesz je najpierw zapisać do pliku.</p></div>
+<button id="kopia" hidden>Zapisz obecne postępy do pliku</button>
+<button id="wczytaj" class="glowny">Wczytaj postępy</button>
+</section>
+<label class="przycisk">Wybierz plik z postępami<input id="plik" type="file" accept=".json,application/json"></label>
+<a id="graj" class="przycisk glowny" href="./" hidden>Graj</a>
+<p class="male">Postępy zostają w Twojej przeglądarce. Nie wysyłamy ich na serwer.</p>
+</main>
+<script type="module" src="./przyjmij.js"></script></html>

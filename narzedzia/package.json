@@ -1,0 +1,11 @@
+{
+ "name": "dryftem-narzedzia",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "buduj": "node buduj.mjs",
+  "podglad": "node podglad.mjs",
+  "test": "node --test test.mjs"
+ },
+ "devDependencies": { "esbuild": "0.28.2" }
+}
