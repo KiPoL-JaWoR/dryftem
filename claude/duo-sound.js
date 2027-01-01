@@ -1,3 +1,4 @@
+import {loading} from './src/ui/Loading.js'
 import {revs,makeCut,makePops} from './exhaust.js?v=14f962b3ba'
 import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
@@ -216,7 +217,7 @@ $('#junior').onclick=()=>chooseEdition(false)
 $('#adult').onclick=()=>chooseEdition(true)
 change.onclick=()=>{stopVoice();edition.showModal()}
 chooseEdition(false)
-edition.showModal()
+loading.ready.then(()=>edition.showModal())
 pilot.onchange=()=>{previewIndex=0;pilotLabel();try{localStorage.beta_dryftemPilot=pilot.value}catch{}}
 for(const b of document.querySelectorAll('[data-pilot]'))b.onclick=()=>{
  stopVoice();pilot.value=b.dataset.pilot;pilot.onchange()

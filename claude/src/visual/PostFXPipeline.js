@@ -234,7 +234,13 @@ export class PostFXPipeline {
     for (const [o] of drawn) o.material = this.depth
     this.renderer.compile(scene, camera)
     for (const [o, own] of drawn) o.material = own
+    // The mirrored ground and the final pass have programs of their own.
+    const ground = drawn.filter(([, own]) => own === this.terrain)
+    for (const [o] of ground) o.material = this.mirrorTerrain
+    for (const [o] of ground.slice(0, 1)) this.renderer.compile(o, camera, scene)
+    for (const [o, own] of ground) o.material = own
     this.renderer.setRenderTarget(null)
+    this.renderer.compile(this.post, this.screen)
   }
   dispose() {
     for (const resource of [
