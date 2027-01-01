@@ -32,6 +32,7 @@
   Object.defineProperty(window,'localStorage',{configurable:true,value:store})
  }catch{}
 
+ // Dotyczy prawdziwego serwera. Wersja Claude łączy się z serwerem próbnym (serwer.js), więc działają w niej konta i zapis wyników.
  // Ranking graczy tylko do odczytu, konta wyłączone. Pokoje online działają normalnie.
  const server='https://dryftem-top20.captivatingbug32.chatgpt.site/'
  const send=window.fetch.bind(window)

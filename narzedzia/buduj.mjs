@@ -123,6 +123,8 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
  const licencje=['#DRYFTEM zawiera elementy osób trzecich na ich własnych licencjach.\n','=== Three.js ===',fs.readFileSync(path.join(repo,'three-license.txt'),'utf8')]
  const fsr=path.join(kod,'ASSET_LICENSES.md')
  if(zrodla.some(p=>p.endsWith('/Upscaler.js')))licencje.push('=== AMD FidelityFX Super Resolution 1 ===',fs.readFileSync(fsr,'utf8').split('## AMD FidelityFX Super Resolution 1 (MIT)')[1]?.trim()??stop('Brak noty AMD w ASSET_LICENSES.md'))
+ const bcrypt=zrodla.find(p=>p.endsWith('/bcrypt.js'))
+ if(bcrypt)licencje.push('=== bcryptjs ===',fs.readFileSync(path.join(path.dirname(bcrypt),'bcrypt-license.txt'),'utf8'))
  pisz('licencje.txt',licencje.join('\n'))
 
  const csp=["default-src 'self'","script-src 'self' "+skroty.join(' '),"style-src 'self' 'unsafe-inline'","img-src 'self' data: blob:",

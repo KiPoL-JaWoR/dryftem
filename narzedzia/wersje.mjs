@@ -8,4 +8,4 @@ export const wersje={
  glowna:{kod:null,worker:'dryftem'}, // katalog odczytujemy z <base> w głównym index.html
 }
 export const staryAdres='https://kipol-jawor.github.io'
-export const serwery=['https://dryftem-top20.captivatingbug32.chatgpt.site','https://dryftem-duo.captivatingbug32.chatgpt.site']
+export const serwery=['https://dryftem-serwer.dryftem.workers.dev','https://dryftem-top20.captivatingbug32.chatgpt.site','https://dryftem-duo.captivatingbug32.chatgpt.site']

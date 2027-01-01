@@ -1,10 +1,12 @@
 // Pick a storage context before any game module reads the garage or career.
+import {serwer} from './serwer.js?v=cf1'
+import {przygotuj} from './haslo.js?v=cf1'
 import {loading} from './src/ui/Loading.js'
 import {askGraphics} from './src/ui/GraphicsPick.js'
 const by=id=>document.getElementById(id)
 const gate=by('driverGate'),form=by('driverForm'),fields=form.elements
 const report=by('driverReport'),status=by('driverStatus'),switcher=by('driverSwitch')
-const api='https://dryftem-top20.captivatingbug32.chatgpt.site/beta/profile'
+const api=serwer+'/beta/profile'
 const recordKey='driver-beta-ticket-v1'
 let native
 try{native=window.localStorage}catch{}
@@ -119,7 +121,7 @@ async function play(){
  await askGraphics().catch(e=>console.error('Wybór grafiki',e))
  loading.open()
  try{
-  await import('./online-game.js?v=rs2')
+  await import('./online-game.js?v=cf1')
   for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   loading.abort()
@@ -142,7 +144,8 @@ form.onsubmit=e=>{
  run(async()=>{
   if(op!=='login'&&fields.password.value!==fields.repeat.value)throw Error('Hasła muszą być identyczne.')
   const remember=fields.remember.checked
-  const result=await request(op,{nick:fields.nick.value,password:fields.password.value,remember,code:fields.code.value,
+  const nick=fields.nick.value,proof=await przygotuj(op,nick,fields.password.value,request)
+  const result=await request(op,{nick,proof,remember,code:fields.code.value,
    data:op==='register'&&fields.copy.checked?extract(native):{}})
   form.reset()
   active=result

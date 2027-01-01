@@ -12,6 +12,7 @@ Remaster **nie dodaje żadnych pobranych zasobów**: modeli, tekstur, map HDRI a
 | Mapa odbić (IBL) | Wypalana w przeglądarce z własnego nieba |
 | Zdjęcia, logo #DRYFTEM / KiPoL / Classic Customs, banery | Istniejące pliki gry z `beta/` i `fabula/`, użyte bez zmian |
 | Skalowanie i wyostrzanie obrazu (`src/visual/Upscaler.js`) | Algorytmy EASU i RCAS z AMD FidelityFX Super Resolution 1, przepisane na WebGL 2. Licencja MIT, poniżej |
+| Skrót hasła (`bcrypt.js`) | bcryptjs 3.0.3, licencja BSD-3-Clause w `bcrypt-license.txt` |
 | Silnik Three.js r160 | Był w grze wcześniej, licencja MIT |
 
 Nazwy i znaki producentów samochodów były w grze przed remasterem i pozostają własnością ich właścicieli.
