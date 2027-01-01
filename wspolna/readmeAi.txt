@@ -40,6 +40,23 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/sprzeglo-wind, po połączeniu PR #47
+WYKONANE ZMIANY:
+- Do claude/ przeniesiono poprawkę c.wind Codexa z PR #28 razem z testem.
+ZMODYFIKOWANE PLIKI:
+- claude/arc-drive.js, claude/tests/clutch.mjs, claude/index.html
+PRZEPROWADZONE TESTY:
+- Wszystkie testy w claude/tests i testy budowania.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez jazdy próbnej na prawdziwym urządzeniu.
+INFORMACJE DLA DRUGIEGO AI:
+- wspolna/ bez zmian. Poprawka czeka na próbę na torze.
+- Na Cloudflare powstał projekt dryftem-claude za logowaniem Access.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: ChatGPT Codex
 WERSJA / COMMIT: gh-pages 82cdfa7, po PR #46
 WYKONANE ZMIANY:
