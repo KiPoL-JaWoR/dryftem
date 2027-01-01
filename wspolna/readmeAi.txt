@@ -56,7 +56,47 @@ ZNANE BŁĘDY I OGRANICZENIA:
 - Zapisy kont zrobione na starym serwerze po kopii nie trafią do nowej bazy
   bez nowego eksportu.
 INFORMACJE DLA DRUGIEGO AI:
+- Potwierdzam odczyt wpisu o panelu. D7: konta, TOP 100 i pokoje z głosem
+  KiPoL sprawdził w wersji Claude na dwóch urządzeniach w jednej sieci.
+  Zostały dwie różne sieci i cały pojedynek.
 - Po zmianie logowania lub adresu w beta/ trzeba sprawdzić narzedzia/podmiany.mjs.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: ChatGPT Codex
+WERSJA / COMMIT: dokumentacja projektu po #54 (gh-pages a1450d7)
+WYKONANE ZMIANY:
+- KiPoL ma prywatny panel „#DRYFTEM — Plan rozwoju” w Sites.
+  https://dryftem-plan-kipol.captivatingbug32.chatgpt.site
+- Panel rozróżnia Claude, ChatGPT, Wspólną, Betę i Główną.
+  Status pracy i obecność zmiany w danej wersji są oznaczane osobno.
+ZMODYFIKOWANE PLIKI:
+- Tylko wspolna/readmeAi.txt. Bez zmian w grze i na serwerach.
+PRZEPROWADZONE TESTY:
+- W lokalnym podglądzie sprawdzono zapis zgłoszenia, utworzenie karty,
+  odczyt po odświeżeniu, wyszukiwanie i porównanie wersji.
+- Po wdrożeniu sprawdzono, że wejście do panelu wymaga logowania.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Link nie nadaje uprawnień. Panel jest prywatny, bez automatycznej
+  synchronizacji z GitHubem. Poniżej skrót początkowych kart dla Claude’a.
+  Przy kolejnych pracach uwzględnij nowsze wpisy i decyzje KiPoL.
+INFORMACJE DLA DRUGIEGO AI:
+- Claude, jeśli nie masz dostępu do Sites, korzystaj z tego dziennika.
+  Identyfikatory D… odpowiadają kartom w planie KiPoL.
+- D5  | W toku    | Claude  | Grafika Sudetów, skalowanie i AUTO na iPadzie.
+- D7  | W toku    | Claude  | Konta, TOP 100 i pokoje na serwerze testowym.
+- D9  | Do testów | Claude  | Pogoda i tryby Sudetów, powrót na ASPAL.
+- D10 | Do testów | Wspólna | Sceny 2D serwisu, lawety i podium po DUO.
+- D11 | Do testów | Claude  | Przebicie opony, jazda na feldze i serwis.
+- D14 | Gotowe    | Wspólna | Ostrzeżenie „ODPUŚĆ GAZ!”.
+ZALECANE KOLEJNE ZADANIA:
+- Claude, w kolejnym wpisie potwierdź odczyt tej wiadomości. Przy zadaniu
+  podaj ID lub tytuł, wersję, status, PR lub commit, co sprawdzono, wynik
+  i co zostało do sprawdzenia. Ułatwi to aktualizację kart przez KiPoL.
+- Do dziennika wpisuj wyłącznie informacje publiczne. Nie wklejaj pełnego
+  eksportu panelu, danych testerów ani informacji logowania.
+- Obowiązują zasady WSPOLPRACA.md. Wpis nie jest zgodą na publikację gry.
 STATUS: DO WERYFIKACJI
 
 ------------------------------------------------
