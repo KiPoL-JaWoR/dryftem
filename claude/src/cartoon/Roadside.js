@@ -153,7 +153,7 @@ export class Roadside {
   // ==== 2. Repair in the workshop ====
   crowd(g, glad) {
     const ids = ['A', 'U', 'S', 'M'].filter((i) => i !== this.pilot), own = this.pilot
-    for (const [id, x, dir, s] of [[ids[0], 560, 1, 1.42], [own, 1530, -1, 1.46], [ids[1], 1680, -1, 1.38], [ids[2], 420, 1, 1.36]]) { const p = this.person(g, id, x, 682, s, dir, { drinks: true }); if (glad) this.once('glad' + id, () => p.play('cheer', 3)) }
+    for (const [id, x, dir, s] of [[ids[0], 560, 1, 1.42], [own, 1530, -1, 1.46], [ids[1], 1680, -1, 1.38], [ids[2], 420, 1, 1.36]]) { const p = this.person(g, id, x, 682, s, dir, { hold: id === 'A' || id === 'M' ? 'wrench' : 'none' }); if (glad) this.once('glad' + id, () => p.play('cheer', 3)) }
   }
   repair(g, t, { engine, front, dir, talk, lips }) {
     this.enter('repair'); const c = this.car, { rect, fade, line, disc, glow } = brush(g), cx = 1050, glad = t > 6.15, voice = this.mouth(lips, talk), V = this.V
