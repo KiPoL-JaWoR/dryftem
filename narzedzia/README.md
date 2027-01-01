@@ -36,7 +36,7 @@ Na GitHub Pages obie gry używają starych serwerów ChatGPT Sites. Na Cloudflar
 - Po ustaleniu nowego adresu trzeba wpisać go w `przenosiny/adres.js`.
 - Zasady są w `narzedzia/postepy/zapisy.js`. Po zmianie skopiuj plik do `przenosiny/`, pilnuje tego test.
 
-## Cloudflare Workers Builds (wersje robocze)
+## Cloudflare Workers Builds
 
 Najpierw Access, dopiero potem pierwsza publikacja.
 
@@ -48,3 +48,6 @@ Najpierw Access, dopiero potem pierwsza publikacja.
 | Polecenie publikacji | `npx wrangler@4.177.0 deploy --config wydanie/claude.wrangler.json` |
 
 Nazwa projektu musi być taka sama jak `worker` w `wersje.mjs`.
+Dla innej wersji zmień `claude` w obu poleceniach, na przykład na `beta`.
+
+Cloudflare zakłada projekt na gałęzi `main` i pierwsze budowanie kończy się błędem „root directory not found”. Trzeba wtedy ustawić w Settings → Build gałąź `gh-pages`. Nowe budowanie ruszy po następnym połączeniu z `gh-pages`.
