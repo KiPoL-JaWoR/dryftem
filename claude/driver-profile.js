@@ -1,6 +1,6 @@
 // Pick a storage context before any game module reads the garage or career.
 import {serwer} from './serwer.js?v=cf1'
-import {przygotuj} from './haslo.js?v=cf1'
+import {przygotuj} from './haslo.js?v=cf2'
 import {loading} from './src/ui/Loading.js'
 import {askGraphics} from './src/ui/GraphicsPick.js'
 const by=id=>document.getElementById(id)
@@ -144,8 +144,8 @@ form.onsubmit=e=>{
  run(async()=>{
   if(op!=='login'&&fields.password.value!==fields.repeat.value)throw Error('Hasła muszą być identyczne.')
   const remember=fields.remember.checked
-  const nick=fields.nick.value,proof=await przygotuj(op,nick,fields.password.value,request)
-  const result=await request(op,{nick,proof,remember,code:fields.code.value,
+  const nick=fields.nick.value,klucz=await przygotuj(op,nick,fields.password.value,request)
+  const result=await request(op,{nick,...klucz,remember,code:fields.code.value,
    data:op==='register'&&fields.copy.checked?extract(native):{}})
   form.reset()
   active=result
