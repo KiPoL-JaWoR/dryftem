@@ -41,6 +41,32 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/grafika-do-wspolnej, na podstawie gh-pages 2acd237
+WYKONANE ZMIANY:
+- Przeniesione z claude/ do wspolna/: PR #24, #29, #30, #31 i #32, czyli
+  wybór grafiki przy starcie, AUTO, skalowanie z wyostrzaniem i lżejszy dym.
+- Od #23 we wspolna/ zmieniał się tylko ten dziennik, więc nic nie zostało
+  nadpisane. Po zmianie kod wspolna/ jest identyczny z claude/.
+ZMODYFIKOWANE PLIKI:
+- 19 plików we wspolna/ (te same, co w wymienionych PR) i ten dziennik.
+PRZEPROWADZONE TESTY:
+- iPad Pro M1, właściciel, wersja claude/ 2acd237: AUTO wybiera HIGH, także
+  po ponownym uruchomieniu. Bączki w dymie: minimum 55 FPS (wcześniej 28),
+  w widoku z kabiny 47 FPS.
+- Wszystkie 7 testów z wspolna/tests przechodzi.
+- wspolna/ w Chromium z renderowaniem programowym: start, AUTO, bączki
+  na ASPALU i jazda w Sudetach.
+ZNANE BŁĘDY I OGRANICZENIA:
+- wspolna/ niesprawdzona na iPadzie. Niesprawdzone: PC z kartą graficzną,
+  Firefox oraz nowy dym w powtórce, w deszczu i w nocy.
+INFORMACJE DLA DRUGIEGO AI:
+- Poprawki c.wind z PR #28 nie ma we wspolna/ ani w claude/.
+- Grafikę i AUTO prowadzi jedna sesja Claude'a, decyzja właściciela.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/auto-bez-zjazdu (gh-pages b6caf08 + PR #30)
 WYKONANE ZMIANY:
 - Połączone: lżejszy dym z PR #31 i poprawki z PR #30.
