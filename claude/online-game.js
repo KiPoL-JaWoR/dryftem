@@ -1,6 +1,7 @@
 import {hurricane,stormTraffic,gust} from './hurricane.js?v=gust1'
 const traffic=stormTraffic()
 import {career} from './career.js?v=maniek1'
+import {loading} from './src/ui/Loading.js'
 import {dash,carSheet,resultTiles} from './src/ui/Dash.js'
 import {tyreYard} from './tyre-yard.js?v=1'
 import {HotEffects} from './src/visual/HotEffects.js'
@@ -32,7 +33,7 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=gust1"
+import {stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=w1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
 import {garage,models} from './coupe.js'
@@ -1658,7 +1659,32 @@ duo=online(scene,g,camera,()=>({car:activeCar,setup:settings(activeCar)}),(guest
  exitToMenu()
 },!!renderer.cpu,cbDuck,nearbyCar,cupVoice)
 window.addEventListener('pagehide',()=>duo.leave())
-workshop(drawFallbackCar);selectRoute('original');requestAnimationFrame(loop);window.onpagehide=record
+workshop(drawFallbackCar);selectRoute('original');window.onpagehide=record
+// Link the shaders and draw the first frames behind the loading screen.
+// The driver works in parallel, so the page stays responsive meanwhile.
+async function prepare(){
+ if(!winterFX)return
+ const pause=ms=>new Promise(done=>setTimeout(done,ms))
+ loading.show(.35,'Kompilacja szejderów')
+ await pause(30)
+ winterFX.look(weather()==='default'?'day':weather(),unit,false)
+ winterFX.compile()
+ const limit=performance.now()+20000
+ for(;;){
+  const all=renderer.info.programs,ready=all.filter(p=>p.isReady()).length
+  loading.show(.35+.5*ready/all.length,'Kompilacja szejderów '+ready+'/'+all.length)
+  if(ready===all.length||performance.now()>limit)break
+  await pause(40)
+ }
+ loading.show(.88,'Rozgrzewam opony')
+ await pause(30)
+ render()
+ loading.show(.96)
+ await pause(30)
+}
+prepare().catch(e=>console.error('Przygotowanie grafiki',e)).then(()=>loading.finish()).then(()=>{
+ last=performance.now();requestAnimationFrame(loop)
+})
 function software(){
  const b=$('#world'),ctx=b.getContext('2d')
  function renderCPU(){

@@ -231,6 +231,10 @@ Etap 12: wyciek i kapcie na E46 Coupé i Golfie, w dzień i w nocy, na ASPALU i 
 
 Etap 12, nie sprawdzono: zużycie powyżej 15% w zwykłej jeździe (mocniejsze stopnie obejrzano na podstawionych danych), wyciek radiowozu po prawdziwym zderzeniu, powrót na tor po serwisie, jazda online, kariera, prawdziwy iPad i iPhone, Safari i Firefox.
 
+Etap 13, ekran ładowania (`src/ui/Loading.js`, grafiki w `loading/`): pojawia się po wyborze profilu i trwa do okna wyboru wersji. Pasek liczy wczytane pliki i gotowe szejdery. Sprawdzono w Chromium z renderowaniem programowym: 1280×720 i 390×844 od startu do pościgu, wygląd także w 844×390, błąd wczytywania gry i start bez WebGL.
+
+Etap 13, nie sprawdzono: prawdziwy telefon i karta graficzna, logowanie na konto, Safari i Firefox. Poza ekranem ładowania zostają szejdery Kameleona i Team 01 oraz moduły Sudetów i kabiny 3D.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.
