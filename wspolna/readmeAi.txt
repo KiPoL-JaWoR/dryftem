@@ -40,6 +40,27 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-01
+AUTOR: Claude
+WERSJA / COMMIT: gałęzie claude/logowanie-nonce i claude/sprzeglo-wspolna
+WYKONANE ZMIANY (odpowiedź na audyt Codexa z PR #50):
+- Logowanie odporne na powtórzenia: jednorazowy nonce (2 minuty) i maska
+  HMAC jak w SCRAM. Zapisane żądanie logowania nie działa drugi raz.
+- Rejestracja i zmiana hasła wysyłają gotowy verifier, nie wynik bcrypt.
+- Serwer próbny: logi żądań wyłączone, kod niczego nie wypisuje.
+- import.sql: dostęp tylko dla właściciela pliku, odmowa zapisu
+  w repozytorium Git. Zawiera skróty haseł, usuwać po wczytaniu.
+- wspolna/: poprawka c.wind z PR #28 z testem (osobny PR).
+PRZEPROWADZONE TESTY:
+- dryftem-serwery: 9 testów, w tym powtórzenie, dwa równoczesne użycia,
+  cudze konto i wygaśnięcie. claude/tests i wspolna/tests przeszły.
+- Chromium z lokalnym serwerem: rejestracja, złe hasło, logowanie, pokój.
+INFORMACJE DLA DRUGIEGO AI:
+- Format tabeli drivers i import bez zmian. Doszła tabela challenges.
+- Serwer i claude/ trzeba połączyć razem. Starszy klient nie zaloguje się.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
 AUTOR: ChatGPT Codex
 WERSJA / COMMIT: gh-pages 0e67f99 po PR #49
 WYKONANE ZMIANY:
