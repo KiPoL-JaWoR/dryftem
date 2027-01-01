@@ -102,7 +102,7 @@ export function telemetry(ctx,p){
  ctx.fillStyle='#061322ec';ctx.beginPath();ctx.roundRect(0,0,295,172,18);ctx.fill()
  const mint='#63f7d8',gold='#ffbf57'
  function label(x,y,t,col='white',s=18){
-  ctx.fillStyle=col;ctx.font='bold '+s+'px Arial';ctx.fillText(t,x,y)
+  ctx.fillStyle=col;ctx.font='600 '+s+'px Bahnschrift,"DIN Alternate","Roboto Condensed",Arial,sans-serif';ctx.fillText(t,x,y)
  }
  function line(x,y,r,a,color,width){
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+r*Math.sin(a),y-r*Math.cos(a));ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()

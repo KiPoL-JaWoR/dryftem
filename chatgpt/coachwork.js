@@ -1,4 +1,4 @@
-import {teamKit} from './team.js?v=76e955e10d'
+import {teamKit} from './team.js?v=t1'
 import * as T from './three.js'
 const {abs,sin,cos,sqrt,PI,min,max,exp}=Math
 const mix=(a,b,t)=>a+(b-a)*t

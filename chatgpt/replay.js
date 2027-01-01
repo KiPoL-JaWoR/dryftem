@@ -1,11 +1,13 @@
-import {orbitControls,followPath,picks,montage,telemetry} from './replayPro.js?v=5542c62ee0'
+import {orbitControls,followPath,picks,montage,telemetry} from './replayPro.js?v=g1'
+import {smoothPath,direct,extraShot,finishShot,expose} from './src/replay/Shots.js?v=g1'
+const FACE='Bahnschrift,"DIN Alternate","Roboto Condensed","Helvetica Neue",Arial,sans-serif'
 const $=id=>document.getElementById(id)
 const turn=(a,b,k)=>a+k*Math.atan2(Math.sin(b-a),Math.cos(b-a))
 export function interpolate(a,b,time){
  if(time>=b.time)return {...b}
  if(a.segment!==b.segment)return {...(time>=b.time?b:a)}
  const k=b.time===a.time?0:(time-a.time)/(b.time-a.time),p={...a,time}
- for(const key of ['X','Z','speed','steering','slip','z','x'])p[key]+=k*(b[key]-a[key])
+ for(const key of ['X','Z','sx','sz','speed','steering','slip','z','x'])p[key]+=k*(b[key]-a[key])
  for(const key of ['yaw','bearing','flight'])p[key]=turn(a[key],b[key],k)
  p.roll=a.roll.map((r,i)=>turn(r,b.roll[i],k))
  p.wheelAngles=a.wheelAngles.map((r,i)=>r+k*(b.wheelAngles[i]-r))
@@ -33,14 +35,16 @@ export function tripods(frames){
 export function cameraShot(cam,p,stations,view,vertical,orbit){
  let x=p.X,y=.64,z=p.Z
  cam.rotation.order='YXZ'
- if(view==='free'){
+ const extra=extraShot(cam,p,view,vertical)
+ if(extra)[x,y,z]=extra
+ else if(view==='free'){
   const a=orbit.az-p.yaw,c=Math.cos(a),s=Math.sin(a),d=orbit.r*Math.cos(orbit.el)
   x+=orbit.pan*c;z-=orbit.pan*s;y+=orbit.lift
   cam.position.set(x+s*d,Math.max(.16,y+orbit.r*Math.sin(orbit.el)),z+c*d)
   cam.fov=vertical?74:48
  }else if(view==='fpv'){
   const a=p.flight,c=Math.cos(a),s=Math.sin(a),d=(vertical?8:6)+Math.min(3,p.speed*.09)
-  cam.position.set(x-d*s+1.25*c,2.1+Math.min(p.speed*.055,2),z+d*c+1.25*s)
+  cam.position.set(p.sx-d*s+1.25*c,2.1+Math.min(p.speed*.055,2),p.sz+d*c+1.25*s)
   x+=s*1.6;z-=c*1.6
   cam.fov=vertical?69:49
  }else if(view==='wheel'||view==='front'){
@@ -55,23 +59,28 @@ export function cameraShot(cam,p,stations,view,vertical,orbit){
   cam.fov=360/Math.PI*Math.atan((vertical?5.8:2.7)/Math.hypot(x-s.X,z-s.Z,1.56))
  }else{
   const c=Math.cos(p.bearing),s=Math.sin(p.bearing)
-  cam.position.set(x+4*c-7.6*s,9,z+4*s+7.6*c)
+  cam.position.set(p.sx+4*c-7.6*s,9,p.sz+4*s+7.6*c)
   cam.fov=vertical?62:42
  }
  cam.aspect=vertical?9/16:16/9
  cam.lookAt(x,y,z)
  if(view==="fpv")cam.rotateZ(p.bank)
+ finishShot(cam,p,view)
  cam.updateProjectionMatrix()
  cam.updateMatrixWorld()
+ return [x,y,z]
 }
-export function replay(draw,restore,audio){
+// `film` tells whether this machine should start with the cinema lens on.
+export function replay(draw,restore,audio,film=()=>false){
  const panel=$('cinema'),canvas=$('take'),ctx=canvas.getContext('2d'),seek=$('timeline'),play=$('rpPlay')
  const portrait=$('portrait'),save=$('rpSave'),link=$('rpLink'),note=$('rpNote'),speed=$('rpRate')
  let frames=[],stations=[],time=0,start=0,end=0,cursor=0,playing=false,vertical=false,view='drone',job=null,dirty=true
  let clip=null,source=null,baseTime=0,baseCursor=0,rate=1,waiting=0
  const diag=$('rpDiag'),box=$('rpData'),jump=$('rpJump'),read=$('rpRead')
  const orbit=orbitControls(canvas,()=>dirty=true)
- const shots=$('rpShot'),highlights=$('rpBest'),hud=$('rpHud')
+ const shots=$('rpShot'),highlights=$('rpBest'),hud=$('rpHud'),lens=$('rpLens')
+ let optics=null
+ lens.onclick=()=>{optics=!optics;lens.setAttribute('aria-pressed',String(optics));dirty=true}
  let raw=null,originalClip=null,cuts=[],edited=false,overlay=false
  function switchView(){
   view=shots.value;dirty=true
@@ -181,13 +190,14 @@ export function replay(draw,restore,audio){
  function open(){
   if(frames.length<2)return
   raw=frames;cuts=picks(raw);edited=false
+  if(optics===null)lens.setAttribute('aria-pressed',String(optics=film()))
   originalClip=clip=audio?.snapshot(raw[0].time,raw.at(-1).time)
   setupTimeline();panel.showModal();run(true)
  }
  function setupTimeline(){
   highlights.setAttribute('aria-pressed',String(edited))
   highlights.textContent=edited?'Cały przejazd':'Auto-montaż'
-  followPath(frames)
+  followPath(frames);smoothPath(frames);direct(frames)
   events=frames.filter(p=>p.mark)
   jump.disabled=!events.length
   jump.textContent=events.length?'Zdarzenia ('+events.length+') ›':'Brak zdarzeń'
@@ -215,26 +225,41 @@ export function replay(draw,restore,audio){
   canvas.width=on?720:1280;canvas.height=on?1280:720;dirty=true
  }
  portrait.onclick=()=>format(!vertical)
+ // The ride as it was when the shutter opened, 1/90 s of playback earlier.
+ function opened(p,i){
+  const open=Number(speed.value)/90,time=cursor-open,k=time<start?-1:Math.floor((time-start)*60)
+  if(k<0||frames[k].segment!==p.segment||[k+1,i,i+1].some(n=>frames[n].jump||frames[n].resetCar))return null
+  const q={...interpolate(frames[k],frames[k+1],time),station:p.station,shot:p.shot,shotAt:p.shotAt}
+  const o=p.otherFrame,n=frames[i+1].otherFrame
+  q.otherFrame=o&&n&&o.obj===n.obj?{X:o.X-(n.X-o.X)*open*60,Z:o.Z-(n.Z-o.Z)*open*60,rotation:o.rotation-(turn(o.rotation,n.rotation,1)-o.rotation)*open*60}:null
+  return q
+ }
  function paint(){
   const i=Math.max(0,Math.min(frames.length-2,Math.floor((cursor-start)*60)))
   if(!box.hidden)report(Math.min(frames.length-1,Math.round((cursor-start)*60)))
   const p=interpolate(frames[i],frames[i+1],cursor)
-  p.closeUp=view==='front'||view==='wheel'
-  draw(ctx,p,cam=>cameraShot(cam,p,stations,view==="auto"?(p.shot||"drone"):view,vertical,orbit),frames,i)
+  const shot=view==="auto"?(p.shot||"drone"):view
+  p.closeUp=shot==='front'||shot==='wheel'||shot==='mount'
+  draw(ctx,p,cam=>{
+   let target
+   const place=q=>{target=cameraShot(cam,q,stations,shot,vertical,orbit)}
+   if(optics)cam.userData.lens=expose(cam,p,opened(p,i),shot,()=>target,place)
+   else place(p)
+  },frames,i)
   const w=canvas.width,h=canvas.height
   const fade=ctx.createLinearGradient(0,0,0,h)
   fade.addColorStop(0,'#030913af');fade.addColorStop(.21,'#03091300')
   fade.addColorStop(.76,'#03091300');fade.addColorStop(1,'#030913cb')
   ctx.fillStyle=fade;ctx.fillRect(0,0,w,h)
-  ctx.font='italic 1000 46px Arial';ctx.fillStyle='#ffba43';ctx.fillText('#',38,76)
+  ctx.font='italic 1000 46px Arial';ctx.fillStyle='#ffb749';ctx.fillText('#',38,76)
   ctx.fillStyle='white';ctx.fillText('DRYFTEM',64,76)
-  ctx.font='bold 22px Arial';ctx.fillText(p.title,42,110,w-88)
-  ctx.fillStyle='#ffba43';ctx.fillRect(42,h-94,6,56)
-  ctx.font='italic bold 34px Arial';ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' KM/H',63,h-68)
-  ctx.fillStyle='white';ctx.font='bold 20px Arial';ctx.fillText(p.car,63,h-38,w-100)
+  ctx.font='600 22px '+FACE;ctx.fillText(p.title,42,110,w-88)
+  ctx.fillStyle='#ffb749';ctx.fillRect(42,h-94,6,56)
+  ctx.font='bold 36px '+FACE;ctx.fillText(Math.round(Math.abs(p.speed)*3.6)+' km/h',63,h-68)
+  ctx.fillStyle='white';ctx.font='600 20px '+FACE;ctx.fillText(p.car,63,h-38,w-100)
   if(overlay)telemetry(ctx,p)
   if(p.crash){
-   ctx.font='bold 18px Arial';ctx.fillStyle='#ffbc72'
+   ctx.font='600 18px '+FACE;ctx.fillStyle='#ffbc72'
    ctx.fillText('Uszkodzenia '+Math.round(p.crash.total)+'% · '+p.crash.zone,42,141,w-100)
   }
   dirty=false

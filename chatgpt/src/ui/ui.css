@@ -1,0 +1,307 @@
+/* Remaster 8: one look for the menu, the HUD and the panels.
+   Amber = the main action or a chosen item. Mint = switched on. Everything else stays neutral. */
+:root{
+ --ink:#0a0f16;--panel:#0d141deb;--glass:#0b111ab8;--line:#ffffff24;--soft:#b4c0cd;--text:#f4f6f8;
+ --amber:#ffb749;--mint:#7fe9c8;--alarm:#ff6047;
+ --face:Bahnschrift,"DIN Alternate","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+}
+body{font-family:var(--face)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+
+/* Shared buttons */
+#top button,#drive #assist,#screenOpen,#menu #creator,#menu #actions :is(#careerOpen,#duoOpen,#records,#films,#igProfile,#hang,#rescue,#rpOpen),#toggleHud{
+ background:var(--glass);color:var(--text);border:1px solid var(--line);border-radius:4px;font-family:var(--face);font-weight:600;font-style:normal;letter-spacing:.02em;transform:none;box-shadow:none}
+:is(#top button,#drive #assist,#screenOpen,#menu #creator,#toggleHud,#menu #actions :is(#careerOpen,#duoOpen,#records,#films,#igProfile,#hang,#rescue,#rpOpen)):hover{background:#1d2834;color:#fff;border-color:#ffffff70}
+#top #music[aria-pressed=true],#top #vipOpen[aria-pressed=true]{color:var(--mint);border-color:#7fe9c866;background:var(--glass)}
+#top [aria-pressed=false]:not(#vipOpen){color:#8d99a6}
+#drive #assist[aria-pressed=true]{color:var(--mint);border-color:#7fe9c866}
+#drive #assist[aria-pressed=false]{color:var(--amber);border-color:#ffb74977}
+#screenOpen svg,#toggleHud svg{color:var(--soft)}
+#menu #actions :is(#duoOpen,#careerOpen){font-weight:700}
+#menu #actions #igProfile svg{transform:none}
+#menu #actions #go{background:var(--amber);color:#14100a;border-radius:3px;font-style:italic}
+#menu #actions #go:hover{background:#fff}
+#menu #creator span{font-family:var(--face);color:var(--soft);letter-spacing:.02em;text-transform:none;font-size:12px}
+#menu #location{font-family:var(--face);font-weight:600;letter-spacing:.06em}
+#menu #best{font-family:var(--face);font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--soft)}
+#menu #venue{font-family:var(--face);color:var(--soft)}
+#menu #info{font-family:var(--face);font-weight:400}
+#menu #preview{background:none;border:0;padding:0;font-family:var(--face);letter-spacing:.02em;font-weight:600;color:var(--soft)}
+#menu #help{background:none;padding:0;font-family:var(--face);font-weight:400;color:var(--soft)}
+#menu kbd{font-family:var(--face);background:#ffffff14;border:0;border-radius:3px;padding:3px 7px}
+
+/* Car cards */
+#menu #garage button,#menu #garage button:nth-child(n){background:var(--glass);border:1px solid var(--line);border-radius:4px;box-shadow:none;color:var(--text);font-family:var(--face);font-weight:600}
+#menu #garage button:nth-child(n) em{color:var(--soft);font-family:var(--face);font-weight:400}
+#menu #garage button:nth-child(n):hover{background:#1d2834;border-color:#ffffff70}
+#menu #garage button:nth-child(n)[aria-pressed=true]{background:#2a2112f2;border-color:var(--amber);box-shadow:inset 0 3px var(--amber)}
+#menu #garage button:nth-child(n)[aria-pressed=true] em{color:#ffd69a}
+#menu #garage button:nth-child(8) em:before{background:#8e3fd6}
+#menu #garage button:nth-child(9) em:before{background:#16181c}
+#carSheet{display:none}
+
+/* HUD, every screen */
+#hud>small,#hud #km,#hud #condition{font-family:var(--face);font-weight:600;letter-spacing:.02em}
+#hud>small{text-transform:none;color:#dfe6ee}
+#hud #score,#hud #speed{font-family:var(--face);font-style:normal;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#hud #meter>b:not(#reverse){font-family:var(--face);color:#dfe6ee;font-weight:600}
+#hud #combo{font-family:var(--face);font-style:normal;font-weight:700}
+#hud #lap,#hud #pursuit,#hud #challenge,#drive #gauge,#damageBadge{background:var(--glass);border:1px solid var(--line);border-radius:4px;font-family:var(--face);font-weight:600;letter-spacing:.01em}
+#hud #pb{color:var(--soft)}
+#hud #juryLive{border-top-color:var(--line);font-family:var(--face);font-weight:600}
+#hud #juryLive b{color:#fff}
+#hud #juryLive #juryTotal{color:var(--amber)}
+#damageBadge{border-left:3px solid var(--alarm)}
+#drive #gauge{font-variant-numeric:tabular-nums}
+/* The bright bands are 36-52 degrees, where the jury gives most points for the angle. */
+#drive #scale{background:linear-gradient(90deg,var(--alarm) 0 5%,#66727f 5% 11%,var(--amber) 11% 23%,#66727f 23% 77%,var(--amber) 77% 89%,#66727f 89% 95%,var(--alarm) 95%)}
+#dial{display:none}
+
+/* Panels */
+:is(#setup,#settings,#edition,#ranking,#gallery,#duoDialog,#screenPicker,#gpPanel,#airPanel,#career,#driverGate,#creatorStory){background:var(--ink);border:1px solid #ffffff2e;border-radius:6px;font-family:var(--face)}
+:is(#ranking,#gpPanel,#career) header,#gallery:not(.watching)>.filmHead{background:var(--ink)}
+:is(#setup,#settings,#edition,#ranking,#gallery,#duoDialog,#screenPicker,#gpPanel,#airPanel,#career,#driverGate) h2{font-family:var(--face);font-style:normal;font-weight:700;letter-spacing:-.01em}
+#setup :is(button,select,label,.field,#rule,#demo,#carTune),#crew small,#settings :is(button,select,label,p),#physics span{font-family:var(--face)}
+#setup button,#settings button{background:#161f2a;border-color:#ffffff26;border-radius:4px}
+#setup :is(.field,label),#physics{text-transform:none;letter-spacing:.01em;color:var(--soft);font-size:14px}
+#setup #raceSelect select{background:#161f2a;border:1px solid #ffffff26;border-radius:4px;font-size:14px}
+#setup #crew small{text-transform:none;letter-spacing:0;opacity:.85}
+#setup button[aria-pressed=true],#setup #physics #proDrive[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#14100a}
+#setup #carTune{color:var(--soft)}
+#setup #customize{color:var(--text)}
+#setup #lotChoice:not([hidden]){background:none;padding-left:0;color:var(--text)}
+#setup #lotStart{accent-color:var(--amber)}
+#setup #routeMap{background:#05090e;border-radius:4px}
+#setup #launch{font-family:var(--face);font-style:normal;font-weight:700;background:var(--amber);color:#14100a}
+#setup #launch:hover{background:#fff}
+.setupCol{display:contents}
+#settings #profiles .on{background:var(--amber);color:#14100a}
+
+/* Result */
+#finish :is(h2,p,small,button,#juryFinish){font-family:var(--face)}
+#finish h2{font-style:normal;font-weight:700;letter-spacing:-.02em;text-transform:none}
+#finish>small{letter-spacing:.04em;color:var(--amber)}
+#finish button{background:#161f2a;border:1px solid #ffffff40;border-radius:4px}
+#finish #retry{background:var(--amber);color:#14100a;border-color:var(--amber)}
+#finish button:hover{background:#fff;color:#14100a}
+#summary.tiles{display:flex;justify-content:center;gap:clamp(18px,4vw,56px);margin:0 0 22px}
+#summary.tiles span{display:flex;flex-direction:column;color:var(--soft);font-weight:400;font-size:clamp(12px,1.1vw,16px)}
+#summary.tiles b{color:#fff;font-size:clamp(20px,2.6vw,40px);font-variant-numeric:tabular-nums}
+#finish #juryFinish{color:var(--text);margin-bottom:20px}
+
+/* Desktop and landscape tablet: a clear picture in the middle, cars along the bottom */
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
+ #menu{padding:0 4vw;background:linear-gradient(90deg,#070b11d9,#070b1180 26%,transparent 52%),linear-gradient(transparent 62%,#070b11e6)}
+ #menu #location{margin-top:calc(3vh + 62px)}
+ #menu h1{font-size:min(6.6vw,12vh);margin:.6vh 0 1.4vh}
+ #menu #preview{width:min(250px,20vw);margin-bottom:1.4vh}
+ #menu #info{max-width:min(330px,27vw);font-size:14px;line-height:1.4}
+ #menu #actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(330px,27vw);margin:2.4vh 0 1.4vh}
+ #menu #actions #go{grid-column:1/-1;margin:0 0 0 4px;height:clamp(50px,7.4vh,72px);font-size:clamp(20px,1.7vw,30px)}
+ #menu #actions :is(#careerOpen,#duoOpen){height:46px;font-size:16px;padding:0}
+ #menu #actions :is(#rpOpen,#clubButtons,#filmLinks){grid-column:1/-1}
+ #menu #actions #clubButtons:not(:has(>button:not([hidden]))){display:none}
+ #menu #actions #clubButtons{display:flex;flex-direction:row;gap:8px}
+ #menu #actions #clubButtons button{flex:1;height:42px;padding:0 6px;font-size:14px;margin:0}
+ #menu #actions :is(#records,#films){flex:1;height:40px;font-size:14px}
+ #menu #actions #igProfile{height:40px}
+ #menu #actions #filmLinks{gap:8px}
+ #menu #venue{margin-top:.8vh}
+ body:not(.play):not(.paused) #menu #garage{left:4vw;right:4vw;width:auto;bottom:calc(2.4vh + 44px);display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+ #menu #garage button:nth-child(n){height:clamp(58px,7.6vh,76px);padding:8px 8px 6px 10px;font-size:clamp(13px,1vw,18px);white-space:nowrap;overflow:hidden}
+ #menu #garage button:nth-child(n) em{font-size:clamp(11px,.8vw,14px);margin-top:5px;gap:5px}
+ #menu #garage button:nth-child(n) em:before{flex:none;width:9px;height:9px}
+ #menu #help{left:4vw;bottom:2.4vh;height:36px;align-items:center;gap:1.3vw;font-size:13px;max-width:none;flex-wrap:nowrap;white-space:nowrap}
+ #menu #creator{right:4vw;bottom:2.4vh;height:36px;font-size:16px}
+ body.paused #menu h1{font-size:min(5vw,9vh)}
+ body.paused #menu #info{font-size:18px;font-weight:600}
+ body:not(.paused) #carSheet:not([hidden]){display:block;position:absolute;right:4vw;bottom:calc(2.4vh + 44px + clamp(58px,7.6vh,76px) + 26px);width:min(300px,23vw);padding:0 0 0 16px;border-left:3px solid var(--amber);text-shadow:0 1px 8px #000b}
+ #carSheet h2{font:700 clamp(24px,2.1vw,40px)/1.05 var(--face);margin:0 0 12px}
+ #carSheet .stats{display:flex;gap:22px}
+ #carSheet .stats div{display:flex;flex-direction:column-reverse}
+ #carSheet b{color:#fff;font:700 clamp(17px,1.25vw,24px)/1.15 var(--face);white-space:nowrap}
+ #carSheet span{color:#dbe2ea;font:400 13px/1.4 var(--face)}
+ #carSheet p{margin:12px 0 0;font:400 15px/1.35 var(--face)}
+ #top{top:3vh}
+ #top button{height:40px;padding:0 13px;font-size:13px}
+ body:not(.play):not(.paused) #drive{left:4vw;top:3vh;width:128px}
+ #drive #assist{height:40px;font-size:13px;letter-spacing:.01em}
+ #screenOpen{left:calc(4vw + 136px);top:3vh;height:40px;font-weight:600}
+ #menu #garageBadge{--size:clamp(92px,min(9vw,15vh),150px);top:calc(3vh + 96px)}
+
+ #setup[open]{width:min(900px,94vw);padding:22px 28px 26px;display:grid;grid-template-columns:1fr 1fr;column-gap:34px;align-content:start}
+ #setup header,#setup #launch{grid-column:1/-1}
+ #setup .setupCol{display:flex;flex-direction:column;min-width:0}
+ #setup .setupCol>*{flex:none}
+ #setup #setupTitle{order:-1;margin:2px 0 14px;font-size:26px}
+ #setup #crew{order:-1;gap:6px}
+ #setup #crew button{height:56px;font-size:16px}
+ #setup #demo{order:-1;margin-bottom:6px}
+ #setup .field{margin-top:8px}
+ #setup #routes button{height:46px;font-size:14px}
+ #setup #routeMap{height:clamp(80px,13vh,124px)}
+ #setup #launch{margin-top:14px;height:54px;font-size:20px}
+ #finish{padding-top:24vh;background:linear-gradient(#070b1199,#070b11eb)}
+ #finish button{height:50px;padding:0 24px;font-size:17px}
+}
+
+/* Driving with a keyboard or a pad: instruments sit in the lower corners */
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
+ html[data-screen=pc] body.play #hud{padding:3vh 4vw}
+ html[data-screen=pc] #hud>small{font-size:15px}
+ html[data-screen=pc] #hud #score{font-size:clamp(44px,4.2vw,84px);line-height:1}
+ html[data-screen=pc] #hud #km{font-size:16px}
+ html[data-screen=pc] #hud #lap,html[data-screen=pc] #hud #pursuit{top:calc(3vh + 50px);padding:12px 14px;font-size:15px}
+ html[data-screen=pc] #hud #pb,html[data-screen=pc] #hud #juryLive{font-size:13px}
+ html[data-screen=pc] #hud #combo{top:9%;font-size:clamp(26px,2.4vw,46px)}
+ html[data-screen=pc] body.play #drive{left:4vw;top:auto;bottom:4vh;width:clamp(230px,17vw,330px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ html[data-screen=pc] body.play #drive #gauge{grid-column:1/-1;order:-1;margin:0;padding:10px 14px 18px;font-size:14px;line-height:34px}
+ html[data-screen=pc] body.play #drive #slip{font-size:30px}
+ html[data-screen=pc] body.play #drive #scale{height:8px;margin-top:8px}
+ html[data-screen=pc] body.play #drive #needle{top:-5px;width:4px;height:18px;margin-left:-2px}
+ html[data-screen=pc] body.play #drive #assist{height:34px;font-size:12px}
+ html[data-screen=pc] body.play #drive #assist:last-child,html[data-screen=pc] body.play #drive:has(#masterRestart[hidden]) #assist{grid-column:1/-1}
+ html[data-screen=pc] body.play #masterRestart{position:static;width:100%;height:34px;margin:0;background:var(--glass);color:var(--text);border:1px solid var(--line);border-radius:4px;font:600 12px var(--face)}
+ html[data-screen=pc] body.play #meter{--d:clamp(176px,13.6vw,280px);left:auto;top:auto;right:4vw;bottom:3vh;width:var(--d);height:var(--d);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+ html[data-screen=pc] #meter #dial{display:block;position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#0a0f16d9 0 66%,#0a0f1680 68% 100%);z-index:-1}
+ html[data-screen=pc] #meter #speed{font-size:calc(var(--d)*.31);line-height:1}
+ html[data-screen=pc] #meter>b:not(#reverse){font-size:calc(var(--d)*.075)}
+ html[data-screen=pc] #meter #reverse{position:absolute;top:19%;line-height:1}
+ html[data-screen=pc] #meter #carFps{position:absolute;bottom:5%;font-family:var(--face)!important;color:var(--soft)!important;font-size:11px!important;white-space:nowrap}
+ html[data-screen=pc] #meter.inside #dial{opacity:0}
+}
+#dial svg{width:100%;height:100%;display:block}
+#dial path{fill:none;stroke-width:7}
+#dial .back{stroke:#ffffff2b}
+#dial .red{stroke:#ff604780}
+#dial .revs{stroke:#f4f6f8}
+#dial .revs.hot{stroke:var(--alarm)}
+#dial .ticks{stroke:#ffffff8c;stroke-width:2}
+#hud #meter{isolation:isolate}
+
+/* Narrow and touch screens keep their proven positions */
+@media(max-width:999px),(max-height:619px),(orientation:portrait){
+ #menu #actions :is(#careerOpen,#duoOpen,#records,#films){padding:0 12px}
+}
+@media(prefers-reduced-motion:reduce){#garageBadge span,#garageBadge span:after{animation:none}}
+#top :is(#vipOpen,#airOpen){transform:none;border:1px solid var(--line);background:var(--glass);color:var(--text);font:600 13px var(--face);letter-spacing:.02em;border-radius:4px;box-shadow:none}
+#top #airOpen{right:0}
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
+ #top :is(#vipOpen,#airOpen){height:36px;padding:0 13px;top:calc(100% + 8px)}
+ #top #vipOpen{right:126px}
+ #top #airOpen{min-width:118px}
+ #menu #garageBadge{top:calc(3vh + 100px)}
+ html[data-screen=pc] #hud #km{display:inline-block;margin-top:8px}
+}
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
+ body.paused #drive{left:4vw;top:3vh;width:128px}
+ body.paused #menu #actions #go{font-size:clamp(17px,1.35vw,24px);padding:0 12px;white-space:nowrap}
+ /* In the cabin the car has its own gauges, so the number moves above the slip panel. */
+ html[data-screen=pc] body.play #meter.inside{left:4vw;right:auto;bottom:calc(4vh + 134px);width:auto;height:auto;flex-direction:row;align-items:baseline;gap:8px}
+ html[data-screen=pc] #meter.inside #reverse{position:static}
+ html[data-screen=pc] #meter.inside #carFps{position:static}
+ html[data-screen=pc] #meter.inside #speed{font-size:clamp(40px,3.4vw,66px)}
+ html[data-screen=pc] #meter.inside>b:not(#reverse){font-size:16px}
+ html[data-screen=pc] #meter.inside #dial{display:none}
+}
+dialog{color-scheme:dark}
+#settings #crashOptions,#settings #ngPanel{background:#121a23;border:0;border-radius:4px;padding:10px 12px}
+#settings #crashOptions small,#settings #ngPanel small{color:var(--soft);font:400 13px/1.45 var(--face);text-transform:none;letter-spacing:0}
+#settings .choice{font:400 15px var(--face)}
+#settings select{background:#1d2834;color:var(--text);border:1px solid #ffffff26;border-radius:4px}
+#settings :is(#gpOpen,#driverSwitch,#changeEdition,#summerReplay){background:#161f2a;color:var(--text);border:1px solid #ffffff26;font:600 15px var(--face)}
+#settings :is(#carStats,#voiceInfo){color:var(--soft)!important}
+#settings button:hover{background:#263340}
+#finish #rpFinish{background:#161f2a;color:var(--text);border-color:#ffffff40}
+body:has(#finish:not([hidden])) :is(#menu,#drive,#screenOpen){visibility:hidden}
+@media(min-width:1000px) and (min-height:620px) and (max-height:820px) and (orientation:landscape){
+ body:not(.paused) #menu #preview{position:absolute;left:43vw;top:calc(3vh + 72px);width:170px;margin:0}
+ #menu #location{margin-top:calc(3vh + 54px)}
+ #menu #actions{margin:1.6vh 0 1vh;gap:7px}
+ #menu #actions :is(#careerOpen,#duoOpen){height:42px}
+ #menu #actions :is(#records,#films,#igProfile),#menu #actions #clubButtons button{height:36px}
+ #menu #venue{margin-top:3px}
+}
+@media(min-width:2200px) and (min-height:1200px) and (orientation:landscape){
+ #menu #location{font-size:20px;margin-top:calc(3vh + 84px)}
+ #menu #preview{width:360px;font-size:17px}
+ #menu #info{font-size:20px;max-width:470px}
+ #menu #actions{width:470px;gap:12px}
+ #menu #actions #go{height:92px;font-size:38px}
+ #menu #actions :is(#careerOpen,#duoOpen){height:62px;font-size:22px}
+ #menu #actions :is(#records,#films,#igProfile,#rpOpen),#menu #actions #clubButtons button{height:54px;font-size:19px}
+ #menu #actions #igProfile{width:58px}
+ #menu :is(#best,#venue){font-size:18px}
+ #menu #help,#menu #creator{font-size:18px}
+ #menu #garage button:nth-child(n){height:92px;font-size:23px;padding:12px 10px 8px 14px}
+ #menu #garage button:nth-child(n) em{font-size:17px}
+ body:not(.paused) #carSheet:not([hidden]){bottom:calc(2.4vh + 172px);width:400px}
+ #carSheet span{font-size:17px}#carSheet b{font-size:30px}#carSheet p{font-size:20px}
+ #top button,#drive #assist,#screenOpen{height:54px!important;font-size:18px!important;padding:0 18px}
+ #top #fmSkip{height:44px!important}
+ #top #vipOpen{right:178px}#top #airOpen{min-width:168px}
+ body:not(.play) #drive{width:172px!important}#screenOpen{left:calc(4vw + 184px)}
+ #menu #garageBadge{top:calc(3vh + 136px);--size:200px}
+ html[data-screen=pc] #hud #lap,html[data-screen=pc] #hud #pursuit{top:calc(3vh + 66px);width:380px;font-size:20px}
+ html[data-screen=pc] :is(#hud #pb,#hud #juryLive,#hud #juryLive #juryTotal){font-size:17px}
+ html[data-screen=pc] :is(#hud>small,#hud #km){font-size:21px}
+ html[data-screen=pc] body.play #drive{width:400px!important}
+ html[data-screen=pc] body.play #drive #gauge{font-size:19px;line-height:46px}
+ html[data-screen=pc] body.play #drive #slip{font-size:42px}
+ html[data-screen=pc] body.play :is(#drive #assist,#masterRestart){height:46px!important;font-size:16px!important}
+ html[data-screen=pc] body.play #meter:not(.inside){--d:300px}
+ html[data-screen=pc] #meter #carFps{font-size:15px!important}
+ html[data-screen=pc] body.play #meter.inside{bottom:calc(4vh + 180px)}
+ #setup[open]{zoom:1.35;width:min(900px,68vw)}
+ #settings[open]{zoom:1.35;max-height:66dvh}
+}
+@media(orientation:portrait) and (min-height:666px){
+ #menu #actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:560px}
+ #menu #actions #go{grid-column:1/-1;height:56px;font-size:23px;margin:0 3px}
+ #menu #actions :is(#rpOpen,#clubButtons,#filmLinks){grid-column:1/-1;display:flex}
+ #menu #actions #clubButtons:not(:has(>button:not([hidden]))),#menu #actions #rpOpen[hidden]{display:none}
+ #menu #actions :is(#careerOpen,#duoOpen){height:46px;font-size:16px}
+ #menu #actions :is(#records,#films),#menu #actions #clubButtons button{flex:1;height:42px;font-size:14px}
+ #menu #actions #igProfile{flex:none;width:46px;height:42px}
+}
+@media(max-width:999px),(max-height:619px),(orientation:portrait){
+ #menu :is(#best,#venue){color:#e3e9ef;text-shadow:0 1px 5px #000c}
+}
+#hud #meter #carFps{font-family:var(--face)!important;color:#dfe6ee!important}
+@media(min-width:1000px) and (max-width:1240px) and (min-height:620px) and (orientation:landscape){
+ #menu #garage button:nth-child(n){padding:8px 6px 6px 7px}
+ #menu #garage button:nth-child(n) em{font-stretch:80%;letter-spacing:-.01em}
+ #menu #garage button:nth-child(n) em:before{display:none}
+}
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-aspect-ratio:7/5){
+ body:not(.paused) #carSheet:not([hidden]){bottom:auto;top:calc(3vh + 240px);width:210px}
+ #carSheet .stats{gap:12px}
+}
+@media(max-height:619px) and (orientation:landscape){
+ #setup{padding:8px 14px}
+ #setup :is(.field,label),#physics{font-size:12px}
+ #setup #demo{min-height:36px;margin:0}
+ #setup #crew button{height:34px;font-size:13px}
+ #setup #routes button{height:34px;font-size:12px}
+ #setup #raceSelect select{height:32px;margin-top:3px}
+ #setup #launch{height:36px;margin-bottom:0}
+ #setup header{height:30px}
+ #setup #customize{height:32px;margin-bottom:6px}
+}
+#edition strong{font:700 24px var(--face)}
+#edition :is(small,b,p,span),#career :is(small,p,button,strong,footer),#duoDialog :is(small,label,button,footer,p){font-family:var(--face)!important}
+#edition button,#career button,#duoDialog button,#ranking button,#gpPanel button{border-radius:4px}
+#edition button{background:#121a23;border-color:#ffffff26}
+#career :is(small,strong){color:var(--text)}
+#career small{color:var(--soft);letter-spacing:.01em}
+#career button:not([data-do=race]){background:#161f2a;border-color:#ffffff26}
+#career button[aria-pressed=true],#career button:enabled:not([data-do=race]):hover{background:#2a2112;border-color:var(--amber);color:#ffd69a}
+#career .crRace{background:#121a23;border-color:#ffffff26;border-radius:4px}
+#career #careerNote{background:#121a23}
+#duoDialog #duoCreate{background:var(--amber);color:#14100a;font-style:normal}
+#duoDialog #duoJoin{background:#161f2a;color:var(--text);border:1px solid #ffffff40}
+#duoDialog :is(small,#duoCar){color:var(--soft)}
+#duoTitle,#duoTitle i{font-style:normal!important}
+#duelPit button{border-radius:4px!important}
+#duelPit #duelTune{background:#161f2a;color:var(--text);border-color:#ffffff40}
+#toggleHud{transform:translateX(-50%)}
