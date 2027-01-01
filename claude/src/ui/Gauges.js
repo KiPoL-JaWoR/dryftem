@@ -121,10 +121,10 @@ export function gauges(onAlarm) {
     if (worn) {
       for (const i of [0, 1]) {
         const torn = f?.torn >> (i ? 3 : 1) & 1, T = car.rearTemp?.[i] ?? 24, wear = car.rearWear?.[i] || 0
-        chip(chips[i], torn ? 1 : Math.max((T - 75) / 125, (wear - 0.55) / 0.4), torn ? (f.bare >> (i ? 3 : 1) & 1 ? 'FELGA' : 'FLAK') : Math.floor(T) + '° · ' + Math.ceil(100 - 100 * wear) + '%', 'WYPROSTUJ AUTO', torn)
+        chip(chips[i], torn ? 1 : Math.max((T - 75) / 125, (wear - 0.55) / 0.4), torn ? (f.bare >> (i ? 3 : 1) & 1 ? 'FELGA' : 'FLAK') : Math.floor(T) + '° · ' + Math.ceil(100 - 100 * wear) + '%', 'ODPUŚĆ GAZ!', torn)
       }
       const boiled = f?.boil != null || f?.seized, W = car.water ?? 82
-      chip(chips[2], boiled ? 1 : (W - 92) / 28, Math.floor(W) + '°', 'ODPUŚĆ GAZ', boiled)
+      chip(chips[2], boiled ? 1 : (W - 92) / 28, Math.floor(W) + '°', 'ODPUŚĆ GAZ!', boiled)
     }
     const engine = live && !!(f?.seized || f?.boil != null), tyre = live && !!f?.torn
     show(alarm.engine, engine); show(alarm.tyre, tyre)
