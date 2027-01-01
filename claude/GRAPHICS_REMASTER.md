@@ -239,6 +239,14 @@ Etap 14, dźwięk silników i wydechy (`src/audio/`, `src/vehicles/Exhausts.js`)
 
 Etap 14, nie sprawdzono: brzmienie na słuch, prawdziwy telefon, Safari, jazda online. Pokój online nie przesyła rodzaju wydechu, więc partner zawsze brzmi jak z wydechem sportowym.
 
+Etap 15, wybór grafiki przy starcie (`src/ui/GraphicsPick.js`, `src/visual/Hardware.js`): AUTO zgaduje profil z nazwy karty, a podczas ładowania mierzy prawdziwe klatki i zapamiętuje wynik dla tego sprzętu i ekranu. Telefony kończą na HIGH, CINEMATIC jest tylko do ręcznego wyboru. Automatyczna rozdzielczość jest domyślnie włączona. Sprawdzono w Chromium: 1280×720, 390×844, 844×390, zapamiętany wybór, stare zapisy i opcje; testy w `tests/graphics-auto.mjs`.
+
+Etap 15, nie sprawdzono: pomiar na prawdziwej karcie graficznej i telefonie (test działał tylko z renderowaniem programowym, więc zawsze wybierał LOW), Safari i Firefox, logowanie na konto.
+
+Etap 16, skalowanie obrazu (`src/visual/Upscaler.js`): scena 3D w mniejszej rozdzielczości, wygładzenie schodków, powiększenie wzdłuż krawędzi (EASU) i wyostrzenie (RCAS). HUD zostaje w pełnej rozdzielczości. W opcjach rozdzielczość 3D 50–100%, przełącznik i siła wyostrzania. Gdy przy najniższej rozdzielczości dalej jest poniżej 48 FPS, wraca zwykłe rozciąganie. Sprawdzono w Chromium z renderowaniem programowym: ASPAL, Sudety z kabiną, powtórka i powrót z niej, 390×844; testy w `tests/upscaler.mjs`.
+
+Etap 16, nie sprawdzono: zysk FPS i koszt filtrów na prawdziwej karcie i telefonie, Safari i Firefox.
+
 ## 6. Następne zadania, w kolejności
 
 1. Test na iPadzie i iPhonie, potem automatyczny dobór jakości według pomiarów.

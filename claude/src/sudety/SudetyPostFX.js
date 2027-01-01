@@ -240,7 +240,8 @@ export class SudetyPostFX {
       }
       renderer.autoClear = auto
     }
-    this.draw('out', null)
+    this.draw('out', renderer.output?.target ?? null)
+    renderer.output?.present()
     this.shared.uLit.value = this.lit.texture
     U.uSpeed.value = speed
   }

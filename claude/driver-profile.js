@@ -1,5 +1,6 @@
 // Pick a storage context before any game module reads the garage or career.
 import {loading} from './src/ui/Loading.js'
+import {askGraphics} from './src/ui/GraphicsPick.js'
 const by=id=>document.getElementById(id)
 const gate=by('driverGate'),form=by('driverForm'),fields=form.elements
 const report=by('driverReport'),status=by('driverStatus'),switcher=by('driverSwitch')
@@ -114,9 +115,11 @@ function useProfile(){
 async function play(){
  if(active)useProfile()
  switcher.textContent=active?'Profil · '+active.nick+' · Wyloguj':'Gość · Zaloguj się'
- gate.close();loading.open()
+ gate.close()
+ await askGraphics().catch(e=>console.error('Wybór grafiki',e))
+ loading.open()
  try{
-  await import('./online-game.js?v=pick1')
+  await import('./online-game.js?v=sr1')
   for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   loading.abort()
