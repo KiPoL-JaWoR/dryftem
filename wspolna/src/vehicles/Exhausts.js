@@ -31,8 +31,8 @@ function outlet(group, r, x, y, z, length, mat) {
   add(group, turn([[r * 0.88, -0.02], [r * 0.86, -length * 0.8], [0.001, -length * 0.8]]), mats().soot, x, y, z)
 }
 const builders = {
-  sport(g, at) { const m = mats(); for (const [x, y, z] of at) outlet(g, 0.0515, x, y, z - 0.005, 0.2, m.steel) },
-  open(g, at, sides) { const m = mats(); for (const [x, y, z] of sides) { outlet(g, 0.078, x, y + 0.006, z + 0.012, 0.3, m.raw); for (const d of [-0.11, -0.17]) add(g, new T.TorusGeometry(0.078, 0.0035, 6, 32), m.black, x, y + 0.006, z + d) } },
+  sport(g, at) { const m = mats(); for (const [x, y, z] of at) outlet(g, 0.0385, x, y, z - 0.005, 0.2, m.steel) },
+  open(g, at, sides) { const m = mats(); for (const [x, y, z] of sides) { outlet(g, 0.066, x, y + 0.006, z + 0.012, 0.3, m.raw); for (const d of [-0.11, -0.17]) add(g, new T.TorusGeometry(0.066, 0.0035, 6, 32), m.black, x, y + 0.006, z + d) } },
   can(g, at, sides) {
     const m = mats()
     for (const [x, y, z] of sides) {
@@ -45,8 +45,8 @@ const builders = {
   ziomek(g, at) {
     const m = mats()
     for (const [x, y, z] of at) {
-      outlet(g, 0.0515, x, y, z + 0.014, 0.24, m.steel)
-      bead(g, 0.0516, x, y, z - 0.05); halo(g, 0.0516, x, y, z - 0.05, 1); halo(g, 0.0516, x, y, z - 0.05, -1)
+      outlet(g, 0.0385, x, y, z + 0.014, 0.24, m.steel)
+      bead(g, 0.0386, x, y, z - 0.05); halo(g, 0.0386, x, y, z - 0.05, 1); halo(g, 0.0386, x, y, z - 0.05, -1)
     }
   },
 }

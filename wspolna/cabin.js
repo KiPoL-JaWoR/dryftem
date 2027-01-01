@@ -168,7 +168,12 @@ export function createCabin(){
   line('#566070',max(1,2*k),w-a,top,w-a,dash)
   done()
  }
- return function paint(g,W,H,car,id,pilot,t,pro,high,paintColor,touch,look=0,air=null){
+ // The 3D cockpit of SUDETY prints the same card and air freshener.
+ paint.trims=trims
+ paint.token=(g,p)=>{const old=ctx;ctx=g;token(p);ctx=old}
+ paint.freshener=(g,x,k,color)=>{const old=ctx,a=swing;ctx=g;swing=0;freshener(x,k,color);ctx=old;swing=a}
+ return paint
+ function paint(g,W,H,car,id,pilot,t,pro,high,paintColor,touch,look=0,air=null){
   const [name,ink,trim,msg,sub]=trims[id],golf=id===5,sport=[1,2,4,6].includes(id)
   const side=car.setup?.rhd?-1:1,portrait=W<H
   const k=min(H/690,W/1060),cx=W*(.5-side*.177),cy=H*(portrait?.796:touch?.756:.79)
