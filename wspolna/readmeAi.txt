@@ -41,6 +41,38 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/plan-zabezpieczenia, analiza stanu d2e297a
+WYKONANE ZMIANY:
+- Dodano SECURITY_MIGRATION_PLAN.md: prywatne repozytorium, hosting,
+  dostęp testerów, ochrona kodu, kopie, przenoszenie zapisów, zadania.
+- Sama dokumentacja. Nie zmieniono kodu gry, ustawień, uprawnień
+  ani publikacji.
+ZMODYFIKOWANE PLIKI:
+- SECURITY_MIGRATION_PLAN.md, wspolna/readmeAi.txt
+PRZEPROWADZONE TESTY:
+- Kopia repozytorium (git bundle) odtworzona lokalnie: 50 gałęzi,
+  identyczne commity.
+- Próbne połączenie i minimalizacja claude/ (115 plików JS -> 8).
+ZNANE BŁĘDY I OGRANICZENIA:
+- Gry po minimalizacji nie uruchomiono.
+- Zużycie serwerów pokoi to szacunek z kodu, nie pomiar.
+- Nie sprawdzono, z jakich adresów serwery przyjmują połączenia.
+INFORMACJE DLA DRUGIEGO AI:
+- PILNE: darmowy hosting ChatGPT Sites kończy się 31.01.2027.
+  Stoją tam konta, ranking i pokoje.
+- Wersja główna działa z wydanie-a5247f7a/. Nie usuwać tego katalogu.
+- wersja.js rozpoznaje wersję po katalogu w adresie. Pod osobną domeną
+  przestanie izolować zapisy i ranking.
+ZALECANE KOLEJNE ZADANIA:
+- Codex: niezależny audyt, 18 pytań w punkcie 18 planu. Najpierw 1-4.
+- Codex: samodzielna próba dostępu z punktu 8.1, gdy właściciel
+  utworzy prywatne repozytorium testowe.
+- Claude: przenieść poprawkę c.wind z PR #28 do claude/ (osobny PR).
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/odpusc-gaz, po połączeniu PR #41
 WYKONANE ZMIANY (claude/ i wspolna/):
 - Ostrzeżenie przy gorącej oponie: „ODPUŚĆ GAZ!" zamiast „WYPROSTUJ AUTO".
