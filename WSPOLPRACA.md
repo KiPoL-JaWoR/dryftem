@@ -21,6 +21,7 @@ Nad grą pracują równolegle Claude i ChatGPT. Każdy ma własną, pełną kopi
 - Do `gh-pages` prowadzi tylko Pull Request. Łączymy go wyłącznie za zgodą właściciela.
 - Do `wspolna/` przenosimy pojedyncze zmiany, nie cały katalog. Skopiowanie całości skasowałoby pracę drugiej strony.
 - Po zmianie pliku `.js` lub `.css` trzeba podnieść jego `?v=` w `index.html` lub w imporcie, bo inaczej przeglądarka może użyć starej wersji.
+- Przed pracą przeczytaj dziennik `wspolna/readmeAi.txt`, a po pracy dodaj w nim wpis. Wpisów drugiej strony nie zmieniamy.
 
 ## Muzyka, filmy i zdjęcia
 
