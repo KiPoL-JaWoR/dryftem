@@ -40,6 +40,7 @@ export function effects(scene,g,camera,cpu){
   burn=fire?.16:max(0,burn-dt)
   const slide=!c.sandMask&&(c.drifting||c.circle>.32||c.lock>.6&&c.speed>3)
   const p=[-1,1].map(side=>[X+.8*side*cos(a)-1.37*sin(a),Z+.8*side*sin(a)+1.37*cos(a)])
+  const gone=c.lostTyres??c.fail?.bare??0,rubber=p.filter((q,i)=>!(gone&(i?8:2)))
   // Ballistic grains and a slower dust wake, emitted only at unpaved contact patches.
   kick-=dt
   if(c.sandMask&&c.speed>.45&&kick<=0){
@@ -63,6 +64,7 @@ export function effects(scene,g,camera,cpu){
   grit=grit.filter(b=>b.y>0&&b.age<.78)
   if(slide&&last){
    for(let j=0;j<2;j++){
+    if(gone&(j?8:2))continue
     const [x,z]=last[j],[u,v]=p[j],d=Math.hypot(u-x,v-z)
     if(d>.018&&d<5){
      if(cpu){marks.push([x,z,u,v]);if(marks.length>420)marks.shift()}
@@ -79,11 +81,11 @@ export function effects(scene,g,camera,cpu){
   if(quality&&(slide||rev||(!c.sandMask&&c.spin>.68&&c.gas>.5))&&emit<=0){
    emit=[0,.092,.058,.038,.026][quality]
    if(cpu){
-    for(const [x,z] of p)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
+    for(const [x,z] of rubber)particles.push({x,z,y:.22,age:0,dx:(random()-.5)*1.6,dz:(random()-.5)*1.4})
    }else{
     const wake=min(3,c.speed*.14),travel=a-c.slip
     const load=min(1,.32+abs(c.slip)*.78+c.lock*.3+c.circle*.4)
-    for(const [x,z] of p)particles.push({x,z,y:.19,age:0,load,
+    for(const [x,z] of rubber)particles.push({x,z,y:.19,age:0,load,
      dx:sin(travel)*wake+(random()-.5)*2.1,dz:-cos(travel)*wake+(random()-.5)*2.1,
      sprite:plumes[Math.floor(random()*4)],rise:.5+random()*.72})
    }

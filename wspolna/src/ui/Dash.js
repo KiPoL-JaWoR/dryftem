@@ -1,37 +1,5 @@
-// Speedometer, rev arc and car sheet. Reads the game state, never changes it.
+// Car sheet and result tiles. Reads the game state, never changes it.
 const by = (id) => document.getElementById(id)
-const ARC = 'M31.7 128.3A68 68 0 1 1 128.3 128.3'
-const LONG = Math.PI * 1.5 * 68
-const TOP = 8000
-
-function ticks() {
-  let d = ''
-  for (let i = 0; i <= 8; i++) {
-    const a = Math.PI * (0.75 + (1.5 * i) / 8), c = Math.cos(a), s = Math.sin(a)
-    d += `M${(80 + c * 58).toFixed(1)} ${(80 + s * 58).toFixed(1)}L${(80 + c * 52).toFixed(1)} ${(80 + s * 52).toFixed(1)}`
-  }
-  return d
-}
-
-export function dash() {
-  const box = document.createElement('div')
-  box.id = 'dial'
-  box.setAttribute('aria-hidden', 'true')
-  box.innerHTML = `<svg viewBox="0 0 160 160"><path class="back" d="${ARC}"/><path class="red" d="${ARC}" stroke-dasharray="${LONG * 0.15} 999" stroke-dashoffset="${-LONG * 0.85}"/><path class="revs" d="${ARC}" stroke-dasharray="${LONG}" stroke-dashoffset="${LONG}"/><path class="ticks" d="${ticks()}"/></svg>`
-  by('meter').prepend(box)
-  const arc = box.querySelector('.revs')
-  let last = -1
-  // 160 steps are finer than a pixel, so the page repaints only on a visible change.
-  return (rpm, inside) => {
-    const step = Math.round(Math.min(1, Math.max(0, rpm / TOP)) * 160)
-    const key = step + (inside ? 1000 : 0)
-    if (key === last) return
-    last = key
-    arc.style.strokeDashoffset = LONG * (1 - step / 160)
-    arc.classList.toggle('hot', step >= 136)
-    box.parentNode.classList.toggle('inside', !!inside)
-  }
-}
 
 export function carSheet() {
   const sheet = document.createElement('section')

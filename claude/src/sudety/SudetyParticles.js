@@ -74,7 +74,7 @@ void main(){
     const slip = min(1.4, abs(car.slip || 0)), travel = yaw - (car.slip || 0) + (car.reverse ? PI : 0)
     const gas = car.gas || 0, spin = max(0, car.spin || 0), dry = !sky.rain
     const at = (u, w) => [x + C * u - S * w, z + S * u + C * w]
-    const bare = !!sky.bare
+    const bare = !!sky.bare, gone = car.lostTyres ?? car.fail?.bare ?? 0
     if (dt > 0 && amount) {
       const slide = min(1, slip * 1.5 + (car.lock > 0.6 && v > 3 ? 0.5 : 0)) * min(1, v / 7)
       const churn = min(1, spin * 0.9) * (gas > 0.2 ? 1 : 0.2)
@@ -82,7 +82,10 @@ void main(){
       const work = bare ? max(slide > 0.3 ? slide : 0, churn > 0.35 ? churn : 0) : max(slide, churn, min(0.3, v / 90))
       if (dry && work > 0.02) {
         for (let i = this.rate(DUST, dt, amount * (6 + 62 * work)); i--;) {
-          const side = random() < 0.5 ? -1 : 1, [px, pz] = at(side * (0.78 + 0.1 * random()), 1.45), push = 0.6 + 2.6 * churn
+          const side = random() < 0.5 ? -1 : 1
+          // No smoke from a rim that has lost its tyre; snow still flies.
+          if (bare && gone & (side < 0 ? 2 : 8)) continue
+          const [px, pz] = at(side * (0.78 + 0.1 * random()), 1.45), push = 0.6 + 2.6 * churn
           this.add(DUST, px, y + 0.14, pz, sin(travel) * v * 0.34 - S * push + (random() - 0.5) * 1.6, 0.5 + random() * (0.7 + 1.5 * work), -cos(travel) * v * 0.34 + C * push + (random() - 0.5) * 1.6,
             0.26 + 0.3 * random() + 0.3 * work, 1 + 1.3 * random(), (0.06 + 0.2 * work) * (0.4 + 0.6 * min(1, v / 11)))
         }

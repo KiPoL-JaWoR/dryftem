@@ -1,4 +1,6 @@
 import {condition,repair,summary} from './impact.js'
+import {climate} from './src/physics/Conditions.js'
+import {revs} from './exhaust.js?v=brk1'
 import {EXHAUSTS,exhaustOf} from './src/audio/Exhausts.js'
 // Rear longitudinal and lateral limits, relative to the stock tyre.
 const tyres=new Map([
@@ -45,6 +47,12 @@ export function spec(s,base,build){
  const factor=(s.v8?1.26:1)*(s.turbo?1.32:1)
  return {mass,hp:Math.round(build.hp*factor)}
 }
+const SUMMER=climate(true,'day')
+// Chosen before a drive: do tyres and engine wear out and fail?
+export function setWear(id,on){
+ const s=settings(id);s.wear=on
+ try{localStorage.setItem('beta_ccg1_'+id,JSON.stringify(s))}catch{}
+}
 export function thermal(c,s,h,gas){
  const heat=Math.min(1,Math.abs(c.speed*Math.sin(c.slip))/10+c.spin*.38+c.circle*.65+c.lock*c.speed*.045)*(c.sandMask?.25:1)
  c.boost=(c.boost||0)+((gas?1:0)-(c.boost||0))*(1-Math.exp(-h*(gas?2.1:5)))
@@ -52,16 +60,23 @@ export function thermal(c,s,h,gas){
  if(c.fault)return
  c.bias??=Math.random()<.5?-.08:.08
  const side=Math.max(-.24,Math.min(.24,c.bias+c.slip*.22))
- c.rearTemp??=[24,24];c.rearWear??=[0,0]
+ // A part lasts twice as long in summer sun as it once did, longer still when it is cold.
+ const W=c.climate||SUMMER,tyrePace=.42/W.tyre,enginePace=.5/W.engine
+ c.rearTemp??=[Math.max(0,W.air),Math.max(0,W.air)];c.rearWear??=[0,0]
  for(let i=0;i<2;i++){
   // A tyre already torn has nothing left to burst.
-  if(c.fail?.torn>>(i?3:1)&1){c.rearTemp[i]=Math.max(24,c.rearTemp[i]-h*6);continue}
-  const load=heat*(1+(i?-side:side)),T=c.rearTemp[i]
-  c.rearTemp[i]=Math.min(200,T+h*(load*13-(T-24)*(.028+c.speed*.00085)))
-  c.rearWear[i]=Math.min(.99,c.rearWear[i]+h*load*(.003+Math.max(0,T-85)*.00014))
+  if(c.fail?.torn>>(i?3:1)&1){c.rearTemp[i]=Math.max(W.air,c.rearTemp[i]-h*6);continue}
+  // Only a sliding or spinning tyre heats up. One that rolls cools down.
+  const load=(heat<.1?0:heat)*(1+(i?-side:side)),T=c.rearTemp[i],rolls=1-Math.min(1,load*4)
+  const cooling=(1-rolls)*tyrePace*(.028+c.speed*.00085)+rolls*(.03+c.speed*.0011)*W.cool
+  c.rearTemp[i]=Math.min(200,T+h*(load*13*tyrePace-(T-W.air)*cooling))
+  c.rearWear[i]=Math.min(.99,c.rearWear[i]+h*tyrePace*load*(.003+Math.max(0,T-85)*.00014))
  }
  c.temp=Math.max(...c.rearTemp);c.wear=Math.max(...c.rearWear)
- c.water=Math.min(120,(c.water??82)+h*(gas?(1.94+Number(s.turbo)*.37)*(.35+.65*c.gas):0)-h*((c.water??82)-80)*(.029+c.speed*.0023))
+ // The engine overheats near the limiter and cools at any lower revs.
+ const high=gas?Math.max(0,Math.min(1,(revs(c)-5700)/1400)):0,over=(c.water??82)-80
+ c.water=Math.min(120,80+over+h*(high*enginePace*(1.94+Number(s.turbo)*.37)*(.35+.65*c.gas)
+  -over*(high*enginePace*(.029+c.speed*.0023)+(1-high)*(.035+c.speed*.0023)*W.cool)))
  if(c.water>=120&&c.fail?.boil==null)c.fault='engine'
  else if(c.temp>=200){
   const i=c.rearTemp[0]===c.rearTemp[1]?Number(side<0):Number(c.rearTemp[1]>c.rearTemp[0])
