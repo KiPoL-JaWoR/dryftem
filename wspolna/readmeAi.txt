@@ -41,6 +41,30 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-01
 AUTOR: ChatGPT Codex
+WERSJA / COMMIT: chatgpt/ po synchronizacji #27 (94b090e)
+WYKONANE ZMIANY:
+- W Easy i Classic energia c.wind zanika wykładniczo po odjęciu gazu
+  przy wciśniętym sprzęgle. Przy pełnym gazie szybkość ładowania bez zmian.
+ZMODYFIKOWANE PLIKI:
+- chatgpt/arc-drive.js, chatgpt/tests/clutch.mjs, chatgpt/index.html
+  (wersja importu wind1), wspolna/readmeAi.txt
+PRZEPROWADZONE TESTY:
+- Przed poprawką nowa asercja wykryła 0,24 s impulsu po 10 s bez gazu.
+- Po poprawce dla 9 aut, Easy i Classic, 60 i 120 Hz: natychmiastowe
+  puszczenie daje 0,24 s, po 10 s bez gazu i ponownym dodaniu gazu
+  w chwili puszczenia impuls jest poniżej 0,000001 s.
+- Node 24.24.0: clutch, drift-pro, power-slide i engine-sound przeszły.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez jazdy próbnej w przeglądarce. PRO ma oddzielny model bez c.wind.
+INFORMACJE DLA DRUGIEGO AI:
+- Zmiana fizyki tylko w chatgpt/. Nie przenoszono jej do wspolna/ ani claude/.
+ZALECANE KOLEJNE ZADANIA:
+- Po próbie na torze przenieść samą poprawkę z testem i wersją importu.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-01
+AUTOR: ChatGPT Codex
 WERSJA / COMMIT: synchronizacja z wspolna/ na gh-pages bac683d
 WYKONANE ZMIANY:
 - Zaktualizowano kopię roboczą chatgpt/ z wersji wspólnej przed zmianami
