@@ -1,4 +1,5 @@
 // Plates and rear-window stickers. Everything is drawn here, no picture files.
+import { PARTNERS, drawPartner } from './Partners.js'
 export const PLATE = '#DRYFTEM'
 export const STYLES = [
   ['', 'Srebro'],
@@ -9,21 +10,24 @@ export const STYLES = [
   ['gold', 'Złoto'],
 ]
 export const TEXTS = [
-  ['Ekipa', ['ZIOMEK', 'SZERSZEŃ MAŃKA', 'JAPCZAN', 'SKRZATU', 'MACIEK', 'ZUZMAT', 'KiPoL', 'WÓJT 01']],
+  ['Ekipa', ['ZIOMEK', 'SZERSZEŃ MAŃKA', 'JAPCZAN', 'SKRZATU', 'MACIEK', 'ZUZMAT', 'KiPoL', 'WÓJT 01', 'DRIFT TAXI']],
   ['#DRYFTEM', ['#DRYFTEM', 'DRYFTEM 01', 'DRYFTEM 02', 'CCG', 'CLASSIC CUSTOMS']],
   ['Tor', ['ASPAL', 'TOMASZOWO', 'BETON 720 M', 'ZONA +500']],
+  ['Partnerzy', PARTNERS],
   ['Hasła', ['BOKIEM!', 'BOKIEM DO CELU', 'PROSTO TO NUDA', 'KĄT NIE KŁAMIE', 'OPONY NA RATY', 'DYM TO NIE AWARIA', 'TYŁ MA PIERWSZEŃSTWO', 'KONTRA I GAZ', 'CHOINKA TEŻ LATA', 'JESZCZE JEDNO KÓŁKO']],
 ]
 export const allTexts = TEXTS.flatMap(([, list]) => list)
+// Partner marks keep their own drawing; only the colour can change.
+export const fits = (text, style) => !PARTNERS.includes(text) || style === '' || style === 'gold'
 export const isText = (v) => v === '' || allTexts.includes(v)
 export const isStyle = (v) => STYLES.some(([k]) => k === v)
 
 // What a car wears before its owner picks anything.
 export const stockSticker = (m) =>
-  m.police ? 'POLICJA' : m.turbo ? 'SZERSZEŃ MAŃKA' : m.golf ? 'JAPCZAN' : m.chameleon ? 'SKRZATU' : m.team ? 'DRYFTEM 0' + m.team
+  m.police ? '' : m.taxi ? 'DRIFT TAXI' : m.turbo ? 'SZERSZEŃ MAŃKA' : m.golf ? 'JAPCZAN' : m.chameleon ? 'SKRZATU' : m.team ? 'DRYFTEM 0' + m.team
     : m.wagon ? 'ZUZMAT' : m.owner === 'Wójt' ? 'WÓJT 01' : String(m.owner || PLATE).toUpperCase()
 
-export const W = 1024, H = 288
+export const W = 1024, H = 400
 
 // Black plate, plain white letters, a thin raised rim.
 export function drawPlate(g, w, h) {
@@ -51,10 +55,14 @@ function letters(g, text, x, y, room, size, font, gap, paint) {
 }
 
 export function drawSticker(g, text, style = '') {
-  g.clearRect(0, 0, W, H); g.save(); g.lineJoin = 'round'
+  g.clearRect(0, 0, W, H); if (!text) return
+  g.save(); g.lineJoin = 'round'
   const cx = W / 2, cy = H / 2, glow = (c, r) => { g.shadowColor = c; g.shadowBlur = r }
   const fill = (c, x, y) => g.fillText(c, x, y)
-  if (style === 'frame') {
+  if (PARTNERS.includes(text)) {
+    const gold = style === 'gold'
+    glow(gold ? '#ffcf6866' : '#dce9ff66', 8); g.fillStyle = gold ? '#ffd26b' : '#eef3f8'; drawPartner(g, text, W, H)
+  } else if (style === 'frame') {
     const f = metal(g, cy - 90, cy + 90, SILVER), probe = document.createElement('canvas').getContext('2d')
     const [full] = letters(probe, text, 0, 0, 820, 138, '900 $px Arial', 0.02, () => {})
     glow('#dce9ff88', 16); g.fillStyle = f; g.beginPath(); g.roundRect(cx - full / 2 - 44, cy - 90, full + 88, 180, 12); g.fill()

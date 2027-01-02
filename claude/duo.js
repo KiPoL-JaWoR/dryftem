@@ -6,19 +6,27 @@ import {makeCB} from './cb.js?v=3381324fd0'
 import {garage,models} from './coupe.js'
 import {effects} from './effects.js'
 import {Vector3} from './three.js'
+import {isText,isStyle} from './src/vehicles/Stickers.js'
 import {serwer} from './serwer.js?v=cf1'
 const endpoint=serwer+'/duo'
 const by=id=>document.getElementById(id)
+// Words and look of the sticker travel as one field: WORDS|look.
+const packSticker=s=>(s.sticker||'')+(s.stickerStyle?'|'+s.stickerStyle:'')
+function readSticker(v){
+ const [text,look='',more]=typeof v==='string'?v.split('|'):[null]
+ return text!==null&&more===undefined&&isText(text)&&isStyle(look)?{sticker:text,stickerStyle:look}:null
+}
 function appearance(s){
- return [s.paint,s.rim,s.sticker,s.height,s.rhd,s.pipe]
+ return [s.paint,s.rim,packSticker(s),s.height,s.rhd,s.pipe]
 }
 function applyAppearance(target,look){
  if(!Array.isArray(look)||look.length!==6)return
  const [paint,rim,sticker,height,rhd,pipe]=look
  const color=v=>typeof v==='string'&&(!v||/^#[0-9a-f]{6}$/i.test(v))
- if(!color(paint)||!color(rim)||!['','#DRYFTEM','ASPAL','BOKIEM!','CCG'].includes(sticker))return
+ const label=readSticker(sticker)
+ if(!color(paint)||!color(rim)||!label)return
  if(!Number.isFinite(height)||height<-5||height>2||typeof rhd!=='boolean'||typeof pipe!=='boolean')return
- Object.assign(target,{paint,rim,sticker,height,rhd,pipe})
+ Object.assign(target,{paint,rim,...label,height,rhd,pipe})
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export function driftRate(p){
@@ -201,7 +209,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   busy(true);info.textContent='Łączenie z ASPAL-em…'
   try{
    const {car,setup:s}=profile()
-   const profileData={dual:true,show:!!by("cupShow").checked,pilot:by("pilot").value||"original",nick:name,car,paint:s.paint,rim:s.rim,sticker:s.sticker,height:s.height,rhd:s.rhd,pipe:s.pipe}
+   const profileData={dual:true,show:!!by("cupShow").checked,pilot:by("pilot").value||"original",nick:name,car,paint:s.paint,rim:s.rim,sticker:packSticker(s),height:s.height,rhd:s.rhd,pipe:s.pipe}
    const r=await request({action:guest?'join':'create',profile:profileData,code:pin.value,key})
    const next={me:profileData,guest,code:r.code,key,allow:by('duoDirect').checked,seq:0}
    if(id!==epoch||!menu.open){request({...next,action:'leave'}).catch(()=>{});return}
@@ -259,7 +267,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
       vehicle=choose(data.profile.car,by('hdCar').checked);scene.add(vehicle);vehicle.visible=false
       modelKey=key;remote=null
      }
-     if(!remote)remote=data.profile
+     if(!remote)remote={...data.profile,...(readSticker(data.profile.sticker)||{sticker:'',stickerStyle:''})}
      stamp=data.stamp;other=data.pose;lastUpdate=lastOK
      r.grace=Math.min(8,(lastOK-sent)/1000+1);r.delay=Math.min(.25,(data.age+(lastOK-sent)/2)/1000)
     }

@@ -2,7 +2,7 @@ import {condition,repair,summary} from './impact.js'
 import {climate} from './src/physics/Conditions.js'
 import {revs} from './exhaust.js?v=exh1'
 import {EXHAUSTS,exhaustOf} from './src/audio/Exhausts.js'
-import {STYLES,TEXTS,stockSticker,drawSticker,W as stickerW,H as stickerH} from './src/vehicles/Stickers.js'
+import {STYLES,TEXTS,fits,stockSticker,drawSticker,W as stickerW,H as stickerH} from './src/vehicles/Stickers.js'
 // Rear longitudinal and lateral limits, relative to the stock tyre.
 const tyres=new Map([
  ['',{name:'Seria',traction:1,side:1}],
@@ -265,7 +265,9 @@ export function install(dialog,id,name,base,build,apply,preview,listen,model={})
   const text=s.sticker||stockSticker(model)
   if(text===shownText)return
   shownText=text
+  if(!fits(text,s.stickerStyle)){s.stickerStyle='';f.elements.namedItem('stickerStyle').value=''}
   f.querySelectorAll('.ccStickers canvas').forEach((c,i)=>{
+   c.parentElement.hidden=!fits(text,STYLES[i][0])
    drawSticker(sheet.getContext('2d'),text,STYLES[i][0])
    const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(sheet,0,0,c.width,c.height)
   })

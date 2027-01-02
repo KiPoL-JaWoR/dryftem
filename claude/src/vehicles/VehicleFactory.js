@@ -420,7 +420,7 @@ export class VehicleFactory {
       decalY,
       backAt(decalY) + 0.051,
       1.08,
-      0.304,
+      0.422,
       '',
       'transparent',
       '#ffffff',
@@ -463,7 +463,7 @@ export class VehicleFactory {
     }
     let beacons
     if (model.police) {
-      const blue = lamp(0x0062d4),
+      const blue = lamp(0xe6eaee),
         r = lamp(0xff1226),
         b = lamp(0x009dff)
       box(0, 1.414, 0.2, 1.24, 0.062, 0.28, rubber)
@@ -472,12 +472,12 @@ export class VehicleFactory {
         box(0.412 * s, 1.49, 0.2, 0.38, 0.115, 0.24, s > 0 ? r : b)
         box(0.894 * s, 0.64, 0.03, 0.021, 0.22, 3.78, blue)
         box(0.896 * s, 0.778, 0.03, 0.021, 0.033, 3.78, lamp(0xdfff36))
-        const panel = decal(0.64, 0.02, 1.25, 0.211, 'POLICJA', '#0062d4', '#ffffff')
+        const panel = decal(0.64, 0.02, 1.25, 0.211, 'POLICE', '#f1f3f5', '#15171b')
         panel.position.x = 0.91 * s
         panel.rotation.y = (s * Math.PI) / 2
       }
       box(0, 0.39, -2.16, 1.64, 0.18, 0.04, blue)
-      decal(0.4, -2.19, 0.9, 0.16, 'POLICJA', '#0062d4', 'white').rotation.y = Math.PI
+      decal(0.4, -2.19, 0.9, 0.16, 'POLICE', '#0b0d12', 'white').rotation.y = Math.PI
       beacons = { r, b }
       car.userData.flash = (red, on) => {
         r.emissiveIntensity = red && on ? 3 : 0

@@ -50,16 +50,20 @@ import {winter} from './winter.js'
 import * as T from './three.js'
 const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos,abs,min,max,exp,PI}=Math,clamp=(x,l,h)=>max(l,min(x,h)),rnd=i=>abs(sin(i*132.92+91)*7531%1)
 // Reward cars use the existing two chassis. Keep earlier indices stable.
-for(const [base,owner,name,plate,paint,police] of [
- [1,'Policjant','Radiowóz','POLICJA',0xc9d5e0,true],
- [0,'Wójt','E36 Gminowóz','WÓJT 01',0xe8a630,false]
+for(const [base,owner,name,plate,paint,police,taxi] of [
+ [1,'Policjant','Police','POLICJA',0x0b0d12,true],
+ [0,'Wójt','E36 Gminowóz','WÓJT 01',0xe8a630,false],
+ [1,'Drift Taxi','Taxi','DRIFT TAXI',0xf6b70f,false,true]
 ]){
  const id=models.length
- models.push({...models[base],id:'aspal_reward_'+id,name,displayName:name,owner,plate,paint,color:paint,paintConfig:{color:paint},police,pilot:police?'original':'wojt'})
- tunes.push({...tunes[base]});builds.push({...builds[base]})
+ models.push({...models[base],id:'aspal_reward_'+id,name,displayName:name,owner,plate,paint,color:paint,paintConfig:{color:paint},police,taxi,saloon:police||taxi,pilot:police||taxi?'original':'wojt'})
+ const feel=taxi?{feel:'Kurs bokiem, licznik bije'}:{}
+ tunes.push({...tunes[base],...feel});builds.push({...builds[base],...feel})
 }
+// Buttons follow the car order, except those that name their car.
+const eachCar=fn=>document.querySelectorAll('#garage button').forEach((button,i)=>fn(button,Number(button.dataset.car??i)))
 function earned(id){
- try{return id<9||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=(id===9?6:9)}catch{return id<9}
+ try{return id<9||id===11||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=(id===9?6:9)}catch{return id<9||id===11}
 }
 let duo,clipRound,noticeTimer,lastClip=-10,lastKind=''
 let card=newCard(),roundKey='',lastReadout='',juryStarted=false,passTime=0,wide=0,weak=0,held=0,flips=0
@@ -387,7 +391,7 @@ function refreshPower(){
  $('#easyDrive').setAttribute('aria-pressed',String(easy))
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic&&!easy))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
- document.querySelectorAll('#garage button').forEach((button,id)=>{
+ eachCar((button,id)=>{
   button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':(models[id].team?(id===7?"Fiolet":"Czerń"):models[id].owner)+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
@@ -405,7 +409,7 @@ function openCustoms(){
  carState.setup=settings(activeCar);refreshPower();record();soundCar(activeCar,carState.setup)
 },(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts),models[activeCar])
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
- for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
+ for(const id of [11,9,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)
  if(inRoom){
   pick.disabled=true
@@ -815,10 +819,10 @@ function selectCar(id,preview=true){
  loadBody(id)
  if(preview&&inside){inside=false;reflectUI()}
  showLocation()
- document.querySelectorAll('#garage button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
+ eachCar((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
  try{localStorage.beta_dryftemCar=String(id)}catch{}
 }
-document.querySelectorAll('#garage button').forEach((button,id)=>{
+eachCar((button,id)=>{
  button.onclick=()=>{
   if(mode!==0)return
   selectCar(id)
@@ -831,7 +835,7 @@ window.addEventListener('aspalCar',e=>{
   openSetup()
  }
 })
-$('#duoOpen').addEventListener('click',()=>{if(activeCar>=9)selectCar(activeCar===9?1:0)},true)
+$('#duoOpen').addEventListener('click',()=>{if([9,10].includes(activeCar))selectCar(activeCar===9?1:0)},true)
 selectCar(activeCar,false);refreshPower()
 try{
  if(activeCar===starterId&&!localStorage.beta_dryftemPilot){
@@ -1305,7 +1309,7 @@ function driverView(X,Z,heading,bob=0){
  const offset=seatOffset(carState)
  camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
 }
-const cabinStyle=()=>activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar
+const cabinStyle=()=>activeCar===7?2:activeCar===8||activeCar===9||activeCar===11?1:activeCar===10?0:activeCar
 function cabinSpec(){
  return {id:cabinStyle(),pilot:$('#pilot').value,pro:realistic,side:carState.setup?.rhd?-1:1,v8:!!carState.setup?.v8,art:cockpit,
   paint:carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')}

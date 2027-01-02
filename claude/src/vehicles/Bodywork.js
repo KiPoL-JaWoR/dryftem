@@ -3,7 +3,7 @@ import { Sculptor, outline, curve, mix, clamp, smooth, ring } from './Sculpt.js'
 import { specFor } from './BodySpecs.js'
 import { dressWheels } from './Wheels.js'
 import { carFinish, hotLit } from './Finish.js'
-import { teamKit, policeKit } from './Liveries.js'
+import { teamKit, policeKit, taxiKit } from './Liveries.js'
 
 // Remastered bodywork. Same wheel centres, overall length and lamp positions as
 // the driving model; only what the eye sees is new.
@@ -45,6 +45,9 @@ export function remaster(ctx) {
   for (const m of [trim, gloss, chrome, under]) hotLit(m)
   for (const m of [paint, glass, under, trim]) m.side = T.DoubleSide
 
+  // Two-tone cars: pillars and roof carry their own colour.
+  const top = spec.top ? paint.clone() : paint
+  if (spec.top) { top.color.set(model.police ? 0xf1f3f5 : 0x0a0b0d); top.userData.enamel = true; carFinish(top); top.side = T.DoubleSide }
   const S = new Sculptor((m) => (m === glass || m === lens ? windows : body))
   const { W, shoulder, F, R, side, green, crown } = spec
   const O = outline({ W, front: spec.front, rear, Lf: spec.Lf, Lr: spec.Lr, nf: spec.nf, nr: spec.nr })
@@ -167,12 +170,12 @@ export function remaster(ctx) {
     for (let i = 0; i < 4; i++) S.strip(trim, 20, (t, off) => loop(min(0.9999, (i + clamp(t)) / 4), off), i === 0 ? 0.026 : 0.017, { dome: 0.004, mirror: true })
   }
   // Painted posts and roof rails
-  const paintPost = (a, b, m = paint, n = 8, off = 0) => S.both(m, n, 18, (u, v) => K(mix(a(v), b(v), u), v, off))
+  const paintPost = (a, b, m = top, n = 8, off = 0) => S.both(m, n, 18, (u, v) => K(mix(a(v), b(v), u), v, off))
   paintPost(() => wsP - 0.005, () => G.door + 0.004)
   const last = panes.at(-1)[1]
-  paintPost((t) => last(t) - 0.004, () => 3 - rwP + 0.01, paint, 18)
+  paintPost((t) => last(t) - 0.004, () => 3 - rwP + 0.01, top, 18)
   for (let i = 1; i < panes.length; i++) paintPost((t) => panes[i - 1][1](t) - 0.003, (t) => panes[i][0](t) + 0.003, G.post, 4, 0.001)
-  S.both(paint, 72, 3, (u, v) => K(u * 3, mix(T1 - 0.014, 1, v)))
+  S.both(top, 72, 3, (u, v) => K(u * 3, mix(T1 - 0.014, 1, v)))
   S.both(trim, 40, 2, (u, v) => K(mix(G.door, 2.05, u), mix(-0.005, T0 + 0.006, v)))
   for (const [p, t0, t1] of [[wsP, 0, 1], [3 - rwP, G.rwBase, 1]]) S.strip(gap, 24, (u, off) => K(p, mix(t0, t1, u), off), 0.007, { mirror: true })
   // Glass surrounds: black ceramic edge and rubber
@@ -186,7 +189,7 @@ export function remaster(ctx) {
     const g = (q) => 1 - (1 - clamp(q)) ** 2.5
     return G.y(z) + G.crown * (1 - abs(k) ** 2.7) * g((z - G.a1) / 0.62) * g((G.b1 - z) / 0.62)
   }
-  S.patch(paint, 60, 24, (u, v) => { const q = K(u * 3, 1), k = v * 2 - 1; return [q[0] * k, roofY(k, q[2]), q[2]] }, { core: [0, 0.2], us: [...Array(61).keys()].map((i) => { const u = i / 60; return u }) })
+  S.patch(top, 60, 24, (u, v) => { const q = K(u * 3, 1), k = v * 2 - 1; return [q[0] * k, roofY(k, q[2]), q[2]] }, { core: [0, 0.2], us: [...Array(61).keys()].map((i) => { const u = i / 60; return u }) })
   S.strip(gap, 36, (t, off) => { const q = K(mix(wsP, 3 - rwP, t), 1), z = q[2]; return [q[0] * 0.93, roofY(0.93, z) + off, z] }, 0.011, { mirror: true })
 
   // ── Bonnet, belt and deck ──
@@ -225,10 +228,11 @@ export function remaster(ctx) {
     return z < a ? (acos(clamp((a - z) / G.lf[0]) ** (G.nf / 2)) * 2) / PI : 1 + (z - a) / (end - a)
   }
   const s0 = O.byZ(spec.cowl - 0.07)
-  S.both(paint, 80, spec.deck ? 14 : 3, (u, v) => {
-    const s = mix(s0, total, u), e = edge(s), q = K(foot(s), 0.004), h = spec.deck ? spec.deck(v, e[2]) : 0
+  const belt = (s, v) => {
+    const e = edge(s), q = K(foot(s), 0.004), h = spec.deck ? spec.deck(v, e[2]) : 0
     return [mix(e[0], q[0], v), mix(e[1], q[1], v) + h, mix(e[2], q[2], v)]
-  })
+  }
+  S.both(paint, 80, spec.deck ? 14 : 3, (u, v) => belt(mix(s0, total, u), v))
 
   // ── Shut lines, handles, trims ──
   const doorN = (t) => mix(0.2, TOP, t)
@@ -248,7 +252,7 @@ export function remaster(ctx) {
   const flap = ring(3.2, (a, b) => [1.46 + a * 0.085, 0.79 + b * 0.075], 40)
   S.strip(gap, 40, (t, off) => { const q = (((t % 1) + 1) % 1) * 40, i = Math.floor(q) % 40, f = q - Math.floor(q), a = flap[i], b = flap[(i + 1) % 40]; return Z(mix(a[0], b[0], f), mix(a[1], b[1], f), off) }, 0.005)
   S.plate(amber, (a, b, off) => Z(-0.9 + a * 0.034, 0.685 + b * 0.017, off), { n: 4, off: 0.003, dome: 0.005, mirror: true })
-  for (const [a, b] of spec.strips) S.strip(spec.stripPaint ? paint : trim, 26, (t, off) => Z(mix(a, b, t), 0.505, off), 0.046, { lift: 0, dome: 0.011, mirror: true })
+  for (const [a, b] of model.police ? [] : spec.strips) S.strip(spec.stripPaint ? paint : trim, 26, (t, off) => Z(mix(a, b, t), 0.505, off), 0.046, { lift: 0, dome: 0.011, mirror: true })
   // Rubber line of the bumpers, wrapping round to the wheels
   if (spec.bumperTrim) {
     S.strip(trim, 90, (t, off) => { const s = mix(-1, 1, t) * (O.byZ(AXLES[0] - ARCH) - 0.03), q = B(abs(s), spec.bumperTrim, off); return [q[0] * sign(s || 1), q[1], q[2]] }, 0.05, { lift: -0.002, dome: 0.012 })
@@ -295,7 +299,7 @@ export function remaster(ctx) {
     plate.position.set(0, q[1], q[2] + 0.009); plate.rotation.x = tilt
     S.block(trim, 0, q[1], q[2] - 0.003, 0.672, 0.158, 0.018, 0.008, [tilt, 0, 0])
     for (const s of [1, -1]) S.block(lamps ? lamps.reverse : ice, s * 0.13, q[1] + 0.094, q[2] + 0.004, 0.05, 0.012, 0.018, 0.004)
-    const w = sticker.geometry.parameters.width, h = sticker.geometry.parameters.height, t = G.sticker - 0.13
+    const w = sticker.geometry.parameters.width, h = sticker.geometry.parameters.height, t = G.sticker - 0.14
     const y0 = plan(3, 0)[1], y1 = plan(3, 1)[1], z0 = plan(3, 0)[2], z1 = plan(3, 1)[2], len = hypot(y1 - y0, z1 - z0)
     const g = new T.PlaneGeometry(w, h, 24, 2), p = g.attributes.position
     for (let i = 0; i < p.count; i++) {
@@ -310,8 +314,8 @@ export function remaster(ctx) {
     S.block(trim, 0, roofY(0, G.b1 - 0.2) + 0.006, G.b1 - 0.2, 0.034, 0.022, 0.06, 0.01)
   }
   spec.extra?.({ S, B: (s, n, off) => B(total - s, n, off), K, Z, model, rear, G, roofY, mats: { paint, trim, gloss, gap, chrome } })
-  const kit = model.team ? teamKit : model.police ? policeKit : null
-  kit?.({ S, B, Z, K, O, total, toN, sideP, wsP, hood, roofY, spec, model, rear, cut, sCut, lamps, beacons: ctx.beacons, std, mats: { paint, trim, gloss, gap, chrome, bowl, lens, amber, ice, head, under } })
+  const kit = model.team ? teamKit : model.police ? policeKit : model.taxi ? taxiKit : null
+  kit?.({ S, B, Z, K, G, belt, top, shoulder, O, total, toN, sideP, wsP, hood, roofY, spec, model, rear, cut, sCut, lamps, beacons: ctx.beacons, std, mats: { paint, trim, gloss, gap, chrome, bowl, lens, amber, ice, head, under } })
   // Roundels
   const roundel = (on, dir) => {
     S.plate(chrome, on, { n: 2, off: 0.004, dome: 0.003, rings: 3, seg: 36 })

@@ -210,9 +210,11 @@ showRelease()
 gate.showModal()
 // With test sign-ups on, the game needs an account. Without them everything stays as it was.
 let tests={zapisy:false}
+// Until the answer comes, the guest button stays out of sight so nobody slips past the sign-up.
+by('guestDriver').hidden=true
 testsOpen((op,body)=>request(op,body,false,testApi)).then(t=>{
  tests=t
- if(!t.zapisy)return
+ if(!t.zapisy){by('guestDriver').hidden=false;return}
  by('guestDriver').remove()
  by('homeLead').textContent=t.otwarte?'Gra jest w testach. Załóż konto, zapisz się i masz godzinę jazdy.':'Gra jest w testach, a wszystkie miejsca są zajęte. Zajrzyj później.'
  by('homeGuest').remove()

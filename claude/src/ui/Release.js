@@ -3,6 +3,12 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.6', date: '2 stycznia 2027', changes: [
+    'Nowe auto: Taxi',
+    'Nowy wygląd radiowozu',
+    'Tablice #DRYFTEM we wszystkich autach',
+    'Naklejki na tylnej szybie: ponad 30 napisów i 6 rodzajów, widoczne też online',
+  ] },
   { number: '0.5.5', date: '2 stycznia 2027', changes: [
     'Start otwartych testów',
     'W zakładce KiPoL dalszy ciąg historii: Claude i Grafika 2.0',
