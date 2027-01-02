@@ -306,6 +306,8 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   }
   const motion={crash:vehicle.userData.hit,setup:remote,steering,reverse,roll:[roll,roll,roll,roll],wheelAngles:partnerWheels(steering,wheel),brake,speed,slip,drifting:!!(smoking&1)&&!paused,lock:0,circle:0}
   vehicle.userData.sample=motion
+  vehicle.userData.beacon=age<2?Math.min(2,Math.max(0,Math.trunc(high/2)))||0:0
+  vehicle.userData.gap=Math.hypot(p.x-local[0],p.z-local[1])
   vehicle.userData.lights(/night$/.test(document.getElementById('weather').value))
   vehicle.userData.update(motion,brake,true)
   smoke??=effects(scene,g,camera,false)

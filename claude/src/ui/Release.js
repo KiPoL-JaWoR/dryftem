@@ -5,7 +5,7 @@ export const STAGE = 'Wersja testowa'
 export const RELEASES = [
   { number: '0.5.6', date: '2 stycznia 2027', changes: [
     'Nowe auto: Taxi',
-    'Nowy wygląd radiowozu',
+    'Radiowóz Police do jazdy, także online: światła i syrena pod przyciskiem lub klawiszem K',
     'Tablice #DRYFTEM we wszystkich autach',
     'Naklejki na tylnej szybie: ponad 30 napisów i 6 rodzajów, widoczne też online',
   ] },

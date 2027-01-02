@@ -14,7 +14,7 @@ const stock={rearTyre:'',turbo:false,lsd:false,hydro:false,angle:false,v8:false,
  frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',stickerStyle:'',pipe:false,exhaust:'',
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
 // Szerszeń Mańka. Zero spring offset corresponds to 50% in the garage.
-export const starterId=4
+export const starterId=4,patrolId=9
 const maniekSetup={rearTyre:'',handPower:100,counter:100,steerDeg:70,diffLock:100,
  frontBar:1.9,pressure:2.5,camber:7,rearCamber:0,spring:0,frontGrip:130,
  turbo:true,v8:true,lsd:true,hydro:true,angle:true,light:true,height:-5,rhd:false}
@@ -36,7 +36,8 @@ export function settings(id){
  if(!cache.has(id)){
   let data
   try{data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))}catch{}
-  const s=decode(data??(id===starterId?maniekSetup:null))
+  // The patrol car keeps its service setup; only wear can be switched.
+  const s=decode(id===patrolId?{wear:data?.wear}:data??(id===starterId?maniekSetup:null))
   cache.set(id,s)
  }
  return cache.get(id)

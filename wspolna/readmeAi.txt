@@ -48,12 +48,17 @@ WYKONANE ZMIANY:
   Nowe pole nastaw: stickerStyle. Online idą razem jako NAPIS|rodzaj.
 - Nowe auto Taxi, numer 11. Numery 0–10 się nie zmieniły.
 - Radiowóz czarno-biały z napisem POLICE. Oba auta mają czworo drzwi.
+- Radiowóz (numer 9) jest dostępny dla każdego, bez tuningu, z nastawami
+  auta nr 2 (420 KM). Światła i syrena: src/vehicles/Beacon.js, przycisk
+  lub K. Online stan idzie w pozycji 8 pakietu pozy: światła drogowe + 2×tryb.
 - „Graj jako gość" jest ukryte, dopóki serwer nie powie, czy trwają zapisy.
 ZMODYFIKOWANE PLIKI:
 - claude/: index.html, online-game.js, duo.js, customs.js, showroom.js,
-  records.js, driver-profile.js, src/ui/, src/vehicles/, tests/stickers.mjs
+  records.js, driver-profile.js, duo-sound.js, src/ui/, src/vehicles/,
+  tests/stickers.mjs
 PRZEPROWADZONE TESTY:
-- claude/tests 18/18, testy budowania 10/10, Chromium na PC i telefonie.
+- claude/tests 18/18, testy budowania 10/10, Chromium na PC i telefonie,
+  dwóch graczy na lokalnym serwerze (P2P).
 ZNANE BŁĘDY I OGRANICZENIA:
 - Naklejki online wymagają zmiany w dryftem-serwery (claude/naklejki).
 - Nie sprawdzono Safari ani iPada.
