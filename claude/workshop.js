@@ -285,7 +285,32 @@ export function workshop(drawCar){
   if(!fromMenu)prepareReaction()
   clip.play().catch(()=>{}) // native controls remain available
  }
- call.onclick=()=>{if(active&&arena.hidden)openPhone(false)}
+ // The public game has no right to carry the cartoon itself, so there the phone opens the official
+ // video and Ziomek says his line when the player comes back. The build marks the public game.
+ const official='https://www.youtube.com/watch?v=K05N2jqFHc8',linkOnly='publiczna' in document.documentElement.dataset
+ if(linkOnly)clip.src='../beta/kipol-2.mp4'
+ let away=false
+ async function comeBack(){
+  if(!away||document.hidden)return
+  away=false
+  const buffer=await voiceBuffer
+  const finish=()=>{if(active&&!phone.open){audio.resume();radio.play().catch(()=>{})}}
+  if(!active)return
+  if(!buffer||voiceContext.state!=='running'){finish();return}
+  voiceSource=voiceContext.createBufferSource()
+  voiceSource.buffer=buffer
+  voiceSource.connect(voiceContext.destination)
+  voiceSource.onended=()=>{voiceSource=null;finish()}
+  voiceSource.start()
+ }
+ if(linkOnly){document.addEventListener('visibilitychange',comeBack);window.addEventListener('focus',comeBack)}
+ call.onclick=()=>{
+  if(!active||!arena.hidden)return
+  if(!linkOnly){openPhone(false);return}
+  audio.suspend();radio.pause();prepareReaction()
+  away=true
+  window.open(official,'_blank','noopener,noreferrer')
+ }
  second.onclick=()=>openPhone(true)
  $('#phoneClose').onclick=closePhone
  phone.oncancel=e=>{e.preventDefault();e.stopPropagation();closePhone()}
@@ -317,7 +342,7 @@ export function workshop(drawCar){
   else{looking=false;paint(g,back,now/1000)}
  }
  function exit(){
-  closeArena();active=false;closePhone();cancelAnimationFrame(frame);cancel()
+  closeArena();active=false;away=false;if(voiceSource&&!phone.open)stopReaction();closePhone();cancelAnimationFrame(frame);cancel()
   radio?.pause();audio?.suspend();yard.release()
   if(panel.open)panel.close()
  }

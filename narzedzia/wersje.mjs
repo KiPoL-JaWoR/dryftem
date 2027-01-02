@@ -17,5 +17,7 @@ export const wersje={
 }
 // Pliki, których nie wydajemy w wersjach z kodu claude/: nie mamy praw do muzyki albo właściciel wycofał film.
 export const wycofane=/^beta\/(?:vip\/|kipol-spontan\.mp4$|serce(?:-clean)?\.mp3$)/
+// Cudzy film. Zostaje w zamkniętej becie, a główna gra otwiera oryginał na YouTube.
+export const tylkoBeta=/^beta\/ziomek-(?:film|phone)\.mp4$/
 export const staryAdres='https://kipol-jawor.github.io'
 export const serwery=['https://dryftem-serwer.dryftem.workers.dev','https://dryftem-top20.captivatingbug32.chatgpt.site','https://dryftem-duo.captivatingbug32.chatgpt.site']

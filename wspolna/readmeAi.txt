@@ -40,6 +40,25 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/otwarcie-testow, na podstawie gh-pages f4206f8
+WYKONANE ZMIANY:
+- Przygotowanie do otwartych testów. W głównej grze telefon Ziomka otwiera
+  oryginalny film na YouTube, a po powrocie Ziomek mówi swoją kwestię.
+  Kopia kreskówki nie trafia do wydania głównego. Beta bez zmian.
+- dryftem.pl nadal pokazuje „Trwają prace".
+ZMODYFIKOWANE PLIKI:
+- claude/workshop.js, claude/index.html (?v)
+- narzedzia/: podmiany.mjs, wersje.mjs, buduj.mjs, test.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 17/17, testy budowania 10/10, Chromium na lokalnym wydaniu
+  głównym. Samej strony YouTube nie dało się tu otworzyć.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Muzyka w filmie na starcie i w filmie KiPoL: decyzja przed otwarciem.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/strzaly-wydechu, na podstawie gh-pages 86fb80a
 WYKONANE ZMIANY:
 - Wersja 0.5.4, zgłoszenie KiPoL: po próbie wydechu w garażu strzały grały
