@@ -3,6 +3,9 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.8', date: '2 stycznia 2027', changes: [
+    'Okna na telefonie znów się przewijają, a opis wersji zamkniesz krzyżykiem u góry',
+  ] },
   { number: '0.5.7', date: '2 stycznia 2027', changes: [
     'Neonowy przycisk „Ankieta!” w menu: opinię zostawisz w każdej chwili, bez czekania godziny',
   ] },
@@ -51,12 +54,18 @@ export function showRelease() {
   info.setAttribute('aria-labelledby', 'testTitle')
   const close = el('button', 'Zamknij', { type: 'button', onclick: () => info.close() })
   info.append(el('h2', name, { id: 'testTitle' }), el('p', 'To nie jest finalna gra. Trafisz na błędy, a jazda i wyniki mogą się jeszcze zmienić.'))
-  for (const { number, date, changes } of RELEASES) {
+  // The cross stays at the top of the window, however long the list grows.
+  const cross = el('button', '✕', { type: 'button', className: 'cross', onclick: () => info.close() })
+  cross.setAttribute('aria-label', 'Zamknij'); info.prepend(cross)
+  info.addEventListener('click', (e) => { if (e.target === info) { const r = info.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) info.close() } })
+  const older = el('details'); older.append(el('summary', 'Starsze wersje'))
+  for (const [i, { number, date, changes }] of RELEASES.entries()) {
     const head = el('h3', number + ' '), list = el('ul')
     head.append(el('small', date)); list.append(...changes.map((text) => el('li', text)))
-    info.append(head, list)
+    const where = i < 3 ? info : older
+    where.append(head, list)
   }
-  info.append(close)
+  info.append(older, close)
   // Keys pressed here must not reach the game underneath.
   info.addEventListener('keydown', (e) => e.stopPropagation())
   document.body.append(info)

@@ -40,6 +40,24 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/przewijanie-okien, na podstawie gh-pages e80f667
+WYKONANE ZMIANY:
+- Wersja 0.5.8. Opis wersji, ankieta i panel testów przewijają się palcem.
+  Reguła „*{touch-action:none}" obejmowała też samo okno <dialog>.
+  Teraz każde okno ma touch-action:pan-y.
+- Opis wersji i panel mają krzyżyk zawsze widoczny u góry. Starsze wersje
+  są zwinięte.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, src/ui/Release.js, release.css, Testers.js, testers.css
+PRZEPROWADZONE TESTY:
+- claude/tests 18/18, budowanie 10/10, gesty palcem w Chromium (telefon).
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono na prawdziwym iPhonie ani iPadzie.
+STATUS: ZAKOŃCZONE
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/ankieta-w-menu, na podstawie gh-pages 670dafa
 WYKONANE ZMIANY:
 - Wersja 0.5.7. Zalogowany tester ma w menu neonowy przycisk „Ankieta!"

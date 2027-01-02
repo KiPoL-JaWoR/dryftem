@@ -162,6 +162,8 @@ export function watch() {
 // Owner only. The server refuses everybody else.
 async function panel() {
   const { box, report, busy } = dialog('testPanel', 'Panel testów'), body = el('div')
+  const cross = el('button', '✕', { type: 'button', className: 'cross', onclick: () => box.remove() })
+  cross.setAttribute('aria-label', 'Zamknij'); box.prepend(cross)
   box.append(body, report, el('button', 'Zamknij', { type: 'button', onclick: () => box.remove() }))
   box.showModal()
   const WORDS = { tak: 'płynnie', czasem: 'czasem cięła', nie: 'często cięła', latwe: 'za łatwo', dobre: 'w sam raz', trudne: 'za trudno' }
