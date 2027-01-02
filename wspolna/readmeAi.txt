@@ -40,6 +40,35 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/otwarcie-testow, na podstawie gh-pages f4206f8
+WYKONANE ZMIANY:
+- Przygotowanie do otwartych testów. W głównej grze telefon Ziomka otwiera
+  oryginalny film na YouTube, a po powrocie Ziomek mówi swoją kwestię.
+  Kopia kreskówki nie trafia do wydania głównego. Beta bez zmian.
+- Wersja 0.5.5. W głównej grze „Intro gry" i „Jak powstawał tor
+  w Tomaszowie" otwierają się z Instagrama. Intro nie startuje tam samo.
+  Kopii tych filmów nie ma w wydaniu głównym. Linki podał KiPoL.
+- Scenka „Drukarka bokiem" i pismo „ZUZMAT" są tylko w becie, na życzenie
+  KiPoL. W wydaniu głównym nie ma ich tekstu, przycisków ani nagrania.
+  W index.html wyznaczają to znaczniki <!--tylko beta-->.
+- Zakładka KiPoL, „Jak to się stało": dopisany Claude, „Zmiany graficzne ·
+  Grafika 2.0". Tekst jest we wszystkich wydaniach budowanych z claude/.
+- „przerwa" ustawiona na false. Gra na dryftem.pl otworzy się dopiero po
+  osobnym PR do glowna, za zgodą KiPoL.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, workshop.js, gallery.js, tandem.js, fabula/story.js,
+  src/ui/Release.js oraz ?v w online-game.js i driver-profile.js
+- narzedzia/: podmiany.mjs, wersje.mjs, buduj.mjs, test.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 17/17, testy budowania 10/10, Chromium na lokalnym wydaniu
+  głównym. Stron YouTube i Instagrama nie dało się tu otworzyć.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/strzaly-wydechu, na podstawie gh-pages 86fb80a
 WYKONANE ZMIANY:
 - Wersja 0.5.4, zgłoszenie KiPoL: po próbie wydechu w garażu strzały grały

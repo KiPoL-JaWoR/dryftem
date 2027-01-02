@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
-import {wersje,wycofane,staryAdres,serwery} from './wersje.mjs'
+import {wersje,wycofane,tylkoBeta,staryAdres,serwery} from './wersje.mjs'
 import {podmien,podmieniane} from './podmiany.mjs'
 
 const tu=path.dirname(fileURLToPath(import.meta.url)),repo=path.dirname(tu)
@@ -142,7 +142,7 @@ export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(
  const kopiuj=(zrodlo,do_)=>{
   for(const e of fs.readdirSync(zrodlo,{withFileTypes:true})){
    if(e.isDirectory()){if(!['tests','docs'].includes(e.name))kopiuj(path.join(zrodlo,e.name),path.posix.join(do_,e.name))}
-   else if(media.test(e.name)&&!(wersja.kod==='claude'&&wycofane.test(path.posix.join(do_,e.name))))pisz(path.posix.join(do_,e.name),fs.readFileSync(path.join(zrodlo,e.name)))
+   else if(media.test(e.name)&&!(wersja.kod==='claude'&&wycofane.test(path.posix.join(do_,e.name)))&&!(nazwa==='glowna'&&tylkoBeta.test(path.posix.join(do_,e.name))))pisz(path.posix.join(do_,e.name),fs.readFileSync(path.join(zrodlo,e.name)))
   }
  }
  kopiuj(kod,'')
@@ -151,7 +151,7 @@ export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(
  // Beta i główna sięgają po pojedyncze pliki ../beta/ z katalogu fabula.
  const zrodla=Object.keys(wynik.metafile.inputs).map(p=>path.join(repo,p))
  for(const p of zrodla)for(const [,m] of fs.readFileSync(p,'utf8').matchAll(/['"`]\.\.\/(?:\.\.\/)?(beta\/[\w./-]+\.(?:mp3|mp4|webp|jpg|png))/g))
-  if(!fs.existsSync(path.join(cel,m)))pisz(m,fs.readFileSync(path.join(repo,m)))
+  if(!fs.existsSync(path.join(cel,m))&&!(nazwa==='glowna'&&tylkoBeta.test(m)))pisz(m,fs.readFileSync(path.join(repo,m)))
 
  // Strona z postępami gracza nie ma sensu w wersjach roboczych, bo mają osobne zapisy.
  if(!wersja.izolacja)await stronaPostepow(pisz)
