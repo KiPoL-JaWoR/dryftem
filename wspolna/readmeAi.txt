@@ -40,6 +40,31 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/testerzy, na podstawie gh-pages 2375163
+WYKONANE ZMIANY:
+- Wersja 0.5.3: zapisy testerów, licznik godziny jazdy, ankieta i panel
+  właściciela (claude/src/ui/Testers.js). Działają tylko wtedy, gdy włączy je
+  serwer. Bez tego gra zachowuje się jak dotąd, z grą jako gość.
+- Polityka prywatności (claude/prywatnosc.html) i usuwanie konta w profilu.
+- Radio VIP nie zasłania już zegarów podczas jazdy.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, driver-profile.js, haslo.js, prywatnosc.html,
+  src/ui/Testers.js, src/ui/testers.css, src/ui/Release.js
+- narzedzia/: buduj.mjs, test.mjs, prace/index.html
+PRZEPROWADZONE TESTY:
+- claude/tests 16/16 i testy budowania 10/10.
+- Chromium z lokalnym serwerem i wymyślonymi kontami: zapis, godzina, ankieta,
+  brak miejsc, panel, plik CSV, usunięcie konta, wyłączone zapisy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Beta i główna nie zbudują się, dopóki w polityce prywatności brakuje
+  administratora danych. To celowe.
+- Blokada jest po stronie gry. Osoba techniczna może ją obejść.
+- Nie sprawdzono Safari, iPhone'a, iPada ani żywego serwera.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/kontakt-dryftem, po połączeniu PR #65 i #66
 WYKONANE ZMIANY:
 - Wersja 0.5.2: w oknie twórcy gry jest kontakt@dryftem.pl zamiast

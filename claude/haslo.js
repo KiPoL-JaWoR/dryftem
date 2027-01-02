@@ -15,11 +15,11 @@ async function maska(klucz,nonce,handle){
 // pytaj: zapytanie do serwera kont. Zwraca pola do wysłania zamiast hasła.
 export async function przygotuj(op,nick,haslo,pytaj){
  sprawdzHaslo(haslo)
- if(op!=='login'){
+ if(op!=='login'&&op!=='delete'){
   const wynik=await dowod(haslo,nowaSol())
   return {verifier:wynik.slice(0,29)+await skrot(wynik)}
  }
- const {salt,nonce}=await pytaj('salt',{nick})
+ const {salt,nonce}=await pytaj('salt',{nick,for:op})
  if(!/^\$2b\$11\$[./A-Za-z0-9]{22}$/.test(salt)||!/^[0-9a-f]{32}$/.test(nonce))throw Error('Błąd serwera profili.')
  const wynik=await dowod(haslo,salt),m=await maska(await skrot(wynik),nonce,nick.trim().normalize('NFC').toLowerCase())
  return {nonce,proof:hex(m.map((x,i)=>x^wynik.charCodeAt(i)))}

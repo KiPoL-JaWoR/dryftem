@@ -1,0 +1,26 @@
+/* Test sign-up, survey and the owner's panel. */
+.testBox{box-sizing:border-box;width:min(520px,94vw);max-height:92dvh;padding:clamp(18px,4vw,28px);overflow:auto;overscroll-behavior:contain;text-align:left;border:1px solid #ffffff2e;border-radius:6px;background:var(--ink);color:var(--text);font:400 16px/1.5 var(--face)}
+.testBox::backdrop{background:#061420e8}
+.testBox *{touch-action:pan-y}.testBox form{float:none;display:block;margin:0}
+.testBox h2{margin:0 0 12px;font:700 26px/1.15 var(--face);letter-spacing:0;text-transform:none;color:var(--text)}
+.testBox p{margin:10px 0}.testBox ul{margin:0 0 16px;padding-left:1.2em}.testBox li{margin:6px 0}
+.testBox a{color:var(--mint);text-underline-offset:3px}
+.testBox button,#testStatus button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:8px 16px;border:1px solid #ffffff40;border-radius:4px;background:#161f2a;color:var(--text);font:600 16px var(--face);letter-spacing:0;text-transform:none}
+.testBox button.primary{border-color:var(--amber);background:var(--amber);color:#14100a;font-weight:700}
+.testBox button:disabled{opacity:.55}
+.testBox label{display:flex;align-items:flex-start;gap:10px;margin:10px 0;cursor:pointer}
+.testBox label.text{display:block;font-weight:600}
+.testBox input:is([type=checkbox],[type=radio]){flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--amber)}
+.testBox :is(textarea,input[type=number]){display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;border:1px solid #ffffff40;border-radius:4px;background:#071019;color:var(--text);font:400 16px/1.4 var(--face);resize:vertical;user-select:text;-webkit-user-select:text;touch-action:auto}.testBox input[type=number]{height:48px}
+.testBox fieldset{margin:0 0 16px;padding:0;border:0}.testBox legend{padding:0;font-weight:600}
+.testBox fieldset label{margin:6px 0;min-height:32px;align-items:center}.testBox fieldset input{margin:0!important}
+.testBox fieldset.row{display:flex;gap:8px}.testBox fieldset.row legend{margin-bottom:8px}
+.testBox fieldset.row label{position:relative;flex:1;justify-content:center;min-height:48px;margin:0;border:1px solid #ffffff40;border-radius:4px;font:700 20px var(--face)}
+.testBox fieldset.row input{position:absolute;opacity:0}
+.testBox fieldset.row label:has(:checked){border-color:var(--amber);background:var(--amber);color:#14100a}
+.testBox fieldset.row label:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
+.testBox .small{font-size:14px;color:var(--soft)}
+.testBox .testReport{color:#ffcb84}.testBox .testReport:empty{display:none}
+.testBox .answers{margin-top:20px}.testBox article{padding:14px 0;border-top:1px solid #ffffff24;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.testBox article p{margin:4px 0}.testBox h3{margin:0;font:700 18px var(--face);color:var(--amber)}
+#testStatus{margin-top:12px}#testInfo #testStatus button{background:#161f2a;color:var(--text);margin-top:10px}
