@@ -1,13 +1,14 @@
 // Pick a storage context before any game module reads the garage or career.
 import {serwer} from './serwer.js?v=cf1'
-import {przygotuj} from './haslo.js?v=cf2'
+import {przygotuj} from './haslo.js?v=cf3'
 import {loading} from './src/ui/Loading.js'
 import {askGraphics} from './src/ui/GraphicsPick.js'
 import {showRelease} from './src/ui/Release.js'
+import {testsOpen,admit,watch} from './src/ui/Testers.js'
 const by=id=>document.getElementById(id)
 const gate=by('driverGate'),form=by('driverForm'),fields=form.elements
 const report=by('driverReport'),status=by('driverStatus'),switcher=by('driverSwitch')
-const api=serwer+'/beta/profile'
+const api=serwer+'/beta/profile',testApi=serwer+'/testerzy'
 const recordKey='driver-beta-ticket-v1'
 let native
 try{native=window.localStorage}catch{}
@@ -29,25 +30,26 @@ function view(section,title){
 }
 function edit(action){
  op=action
- const login=op==='login',recover=op==='recover'
- const title=login?'Zaloguj się':recover?'Ustaw nowe hasło':'Załóż konto'
+ const remove=op==='delete',login=op==='login'||remove,recover=op==='recover'
+ const title=remove?'Usuń konto':login?'Zaloguj się':recover?'Ustaw nowe hasło':'Załóż konto'
  view('driverForm',title)
  form.reset()
- fields.nick.value=saved?.nick||''
+ fields.nick.value=remove?active.nick:saved?.nick||''
+ fields.nick.parentElement.hidden=fields.remember.parentElement.hidden=remove
  fields.password.autocomplete=login?'current-password':'new-password'
  by('passTitle').textContent=recover?'Nowe hasło':'Hasło'
  fields.code.required=recover;fields.code.parentElement.hidden=!recover
  fields.repeat.required=!login;fields.repeat.parentElement.hidden=login
  fields.copy.parentElement.hidden=op!=='register'||!Object.keys(extract(native)).length
- by('driverHelp').textContent=login?'':recover?'Użyj kodu z rejestracji. Poprzedni kod i wszystkie sesje wygasną.':'Serwer zapisze nick, ustawienia, garaż i postępy w becie. Użyj osobnego hasła. Nick może być widoczny online i w rankingu.'
- by('lostDriver').hidden=!login
+ by('driverHelp').textContent=remove?'Usuniesz konto, garaż, postępy i ankiety z serwera. Tego nie da się cofnąć. Wynik w TOP 100 usuwamy na prośbę: kontakt@dryftem.pl.':login?'':recover?'Użyj kodu z rejestracji. Poprzedni kod i wszystkie sesje wygasną.':'Serwer zapisze nick, ustawienia, garaż i postępy w becie. Użyj osobnego hasła. Nick może być widoczny online i w rankingu.'
+ by('lostDriver').hidden=!login||remove
  form.querySelector('[type=submit]').textContent=title
- fields.nick.focus()
+ ;(remove?fields.password:fields.nick).focus()
 }
-async function request(op,body,keepalive=false){
+async function request(op,body,keepalive=false,url=api){
  let res,data
  try{
-  res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...body}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000),keepalive})
+  res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...body}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000),keepalive})
   data=await res.json()
  }catch{throw Error('Brak połączenia z serwerem profili. Spróbuj ponownie.')}
  if(!res.ok)throw Object.assign(Error(data.error||'Błąd serwera profili.'),{status:res.status})
@@ -116,6 +118,14 @@ function useProfile(){
  by('duoNick').value=by('rankName').value=active.nick
 }
 async function play(){
+ if(tests.zapisy){
+  if(!active)return view('driverHome','Profil kierowcy')
+  try{await admit(active)}
+  catch(e){
+   if(!e.quiet)throw e
+   active=null;view('driverHome','Profil kierowcy');return
+  }
+ }
  if(active)useProfile()
  switcher.textContent=active?'Profil · '+active.nick+' · Wyloguj':'Gość · Zaloguj się'
  gate.close()
@@ -123,6 +133,7 @@ async function play(){
  loading.open()
  try{
   await import('./online-game.js?v=rel1')
+  if(tests.zapisy)watch()
   for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=rel1','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   loading.abort()
@@ -143,8 +154,13 @@ async function exit(discard=false){
 form.onsubmit=e=>{
  e.preventDefault()
  run(async()=>{
-  if(op!=='login'&&fields.password.value!==fields.repeat.value)throw Error('Hasła muszą być identyczne.')
+  if(op!=='login'&&op!=='delete'&&fields.password.value!==fields.repeat.value)throw Error('Hasła muszą być identyczne.')
   const remember=fields.remember.checked
+  if(op==='delete'){
+   const klucz=await przygotuj('delete',active.nick,fields.password.value,request)
+   await request('delete',{token:active.token,...klucz})
+   forget();dirty=false;pending=null;conflict=true;location.reload();return
+  }
   const nick=fields.nick.value,klucz=await przygotuj(op,nick,fields.password.value,request)
   const result=await request(op,{nick,...klucz,remember,code:fields.code.value,
    data:op==='register'&&fields.copy.checked?extract(native):{}})
@@ -176,12 +192,13 @@ by('guestDriver').onclick=()=>run(play)
 by('loginDriver').onclick=()=>edit('login')
 by('newDriver').onclick=()=>edit('register')
 by('lostDriver').onclick=()=>edit('recover')
-by('backDriver').onclick=()=>{form.reset();view('driverHome','Profil kierowcy')}
+by('backDriver').onclick=()=>{form.reset();if(op==='delete')manage();else view('driverHome','Profil kierowcy')}
 switcher.onclick=()=>{
  if(!active){if(confirm('Wrócić do logowania? Zapis gościa pozostanie na urządzeniu.'))location.reload();return}
- view('driverManage','Kierowca · '+active.nick)
- warn(failed);gate.showModal()
+ manage();gate.showModal()
 }
+function manage(){view('driverManage','Kierowca · '+active.nick);warn(failed)}
+by('deleteDriver').onclick=()=>edit('delete')
 by('backGame').onclick=()=>gate.close()
 by('saveDriver').onclick=()=>run(async()=>{report.textContent=await sync()?'Zapis aktualny.':failed})
 by('exitDriver').onclick=()=>run(()=>exit())
@@ -191,3 +208,16 @@ gate.onkeydown=e=>e.stopPropagation()
 view('driverHome','Profil kierowcy')
 showRelease()
 gate.showModal()
+// With test sign-ups on, the game needs an account. Without them everything stays as it was.
+let tests={zapisy:false}
+testsOpen((op,body)=>request(op,body,false,testApi)).then(t=>{
+ tests=t
+ if(!t.zapisy)return
+ by('guestDriver').remove()
+ by('homeLead').textContent=t.otwarte?'Gra jest w testach. Załóż konto, zapisz się i masz godzinę jazdy.':'Gra jest w testach, a wszystkie miejsca są zajęte. Zajrzyj później.'
+ by('homeGuest').remove()
+ by('newDriver').textContent='Zostań testerem'
+ by('newDriver').classList.replace('mint','primary')
+ by('newDriver').hidden=!t.otwarte
+ by('loginDriver').before(by('newDriver'))
+})

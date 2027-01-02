@@ -47,6 +47,7 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  }else assert.ok(!js.includes(serwerGraczy))
  assert.equal(html.includes('data-wersja="'+n+'"'),robocza)
  assert.equal(r.pliki.some(([p])=>p==='postepy.html'),!robocza)
+ assert.equal(r.pliki.some(([p])=>p==='prywatnosc.html'),n!=='wspolna')
  // Każdy plik wpisany w HTML i CSS istnieje w wydaniu.
  for(const [,u] of html.matchAll(/(?:src|href)="(\.\/[^"?]+)/g))assert.ok(fs.existsSync(path.join(r.cel,u)),u)
 })
@@ -58,7 +59,7 @@ test('beta i główna to ten sam kod',async()=>{
 })
 test('strona „Trwają prace” nie zawiera gry',async()=>{
  const r=await buduj('glowna',{cel:path.join(tmp,'prace'),przerwa:true}),czytaj=p=>fs.readFileSync(path.join(r.cel,p),'utf8')
- assert.deepEqual(r.pliki.map(([p])=>p).sort(),['_headers','auto.bin','auto.json','index.html','licencje.txt','napis.svg','postepy.html','postepy.js','prace.css','prace.js','tekst.woff2','tlo.webp','tytul.woff2'])
+ assert.deepEqual(r.pliki.map(([p])=>p).sort(),['_headers','auto.bin','auto.json','index.html','licencje.txt','napis.svg','postepy.html','postepy.js','prace.css','prace.js','prywatnosc.html','tekst.woff2','tlo.webp','tytul.woff2'])
  assert.ok(!/dryftem-konta|dryftem-serwer|online-game/.test(czytaj('prace.js')+czytaj('index.html')))
  for(const [,u] of (czytaj('index.html')+czytaj('prace.css')).matchAll(/(?:src|href)=?["(](\.\/[^"?)]+)/g))assert.ok(fs.existsSync(path.join(r.cel,u)),u)
  assert.equal(JSON.parse(fs.readFileSync(path.join(tmp,'glowna.wrangler.json'),'utf8')).name,'dryftem')
