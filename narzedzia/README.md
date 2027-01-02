@@ -33,6 +33,10 @@ Beta i główna powstają z tego samego kodu `claude/` i mają wspólne konta or
 
 `glowna` powstaje z kodu `claude/`, bez napisu BETA i bez izolacji zapisów. Cloudflare buduje ją z gałęzi **`glowna`**, a nie z `gh-pages`. Nowe wydanie dla graczy to Pull Request z `gh-pages` do `glowna`, łączony tylko za zgodą właściciela. Dzięki temu praca w `claude/` nie zmienia gry na dryftem.pl.
 
+## Zamknięcie gry na czas prac
+
+`przerwa:true` przy wersji `glowna` w `wersje.mjs` sprawia, że wydanie zawiera tylko stronę „Trwają prace” z katalogu `prace/` i `postepy.html`. Żaden plik gry się tam nie znajdzie. Beta działa normalnie. Żeby otworzyć grę, wpisz `przerwa:false` i zrób Pull Request do `glowna`.
+
 ## Przenoszenie postępów
 
 - `przenosiny/`: strona na starym adresie. Działa tylko w domenie `kipol-jawor.github.io`.

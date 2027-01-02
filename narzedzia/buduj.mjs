@@ -17,8 +17,40 @@ const media=/\.(mp3|mp4|webp|jpg|png)$/
 export const dozwolone=/^(?:index\.html|postepy\.html|licencje\.txt|_headers|(?:[\w.-]+\/)*[\w.-]+\.(?:js|css|mp3|mp4|webp|jpg|png))$/
 export const MAX=25*1024*1024
 
-export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(tu,'wydanie',nazwa)}={}){
+const ustawieniaCloudflare=(nazwa,wersja,cel)=>fs.writeFileSync(path.join(path.dirname(cel),nazwa+'.wrangler.json'),JSON.stringify({
+  name:wersja.worker,compatibility_date:'2026-12-01',workers_dev:true,preview_urls:false,
+  assets:{directory:'./'+path.basename(cel),not_found_handling:'none'},
+ },null,1)+'\n')
+async function stronaPostepow(pisz){
+ const przyjmij=(await build({entryPoints:[path.join(tu,'postepy/przyjmij.js')],bundle:true,minify:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].text
+ pisz('postepy.js',przyjmij)
+ pisz('postepy.html',fs.readFileSync(path.join(tu,'postepy/przyjmij.html'),'utf8').replace('/*STYL*/',()=>fs.readFileSync(path.join(tu,'postepy/styl.css'),'utf8').trim()).replace('przyjmij.js','postepy.js?v='+skrot(przyjmij)))
+}
+// Gra zamknięta na czas prac: sama strona z prace/ i przyjmowanie postępów gości. Żadnego pliku gry.
+async function zamknieta(nazwa,wersja,cel){
+ fs.rmSync(cel,{recursive:true,force:true});fs.mkdirSync(cel,{recursive:true})
+ const pliki=[],pisz=(p,dane)=>{fs.writeFileSync(path.join(cel,p),dane);pliki.push([p,Buffer.byteLength(dane)])},zrodlo=path.join(tu,'prace')
+ const js=(await build({entryPoints:[path.join(zrodlo,'prace.js')],bundle:true,minify:true,write:false,format:'esm',target:'es2022',legalComments:'none'})).outputFiles[0].text
+ const css=(await transform(fs.readFileSync(path.join(zrodlo,'prace.css'),'utf8'),{loader:'css',minify:true})).code
+ pisz('prace.js',js);pisz('prace.css',css)
+ pisz('index.html',fs.readFileSync(path.join(zrodlo,'index.html'),'utf8').replace('./prace.js','./prace.js?v='+skrot(js)).replace('./prace.css','./prace.css?v='+skrot(css)))
+ for(const p of ['auto.bin','auto.json','napis.svg','tlo.webp','tytul.woff2','tekst.woff2'])pisz(p,fs.readFileSync(path.join(zrodlo,p)))
+ pisz('licencje.txt',['=== Three.js ===',fs.readFileSync(path.join(repo,'three-license.txt'),'utf8'),fs.readFileSync(path.join(zrodlo,'czcionki-OFL.txt'),'utf8')].join('\n'))
+ await stronaPostepow(pisz)
+ pisz('_headers',`/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cache-Control: no-cache
+`)
+ ustawieniaCloudflare(nazwa,wersja,cel)
+ return {nazwa,cel,plikow:pliki.length,suma:pliki.reduce((a,[,n])=>a+n,0),kodu:Buffer.byteLength(js),modulow:2,pliki,wynik:null,podwojne:[]}
+}
+
+export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(tu,'wydanie',nazwa),przerwa=wersje[nazwa]?.przerwa}={}){
  const wersja=wersje[nazwa]??stop('Nie ma wersji „'+nazwa+'”. Do wyboru: '+Object.keys(wersje).join(', '))
+ if(przerwa)return zamknieta(nazwa,wersja,cel)
  const strona=path.join(repo,wersja.kod,'index.html'),doPodmiany=wersja.serwer?podmieniane(nazwa):[],podmienione=new Set()
  const wczytaj=p=>{
   const s=fs.readFileSync(p,'utf8'),n=path.basename(p)
@@ -121,11 +153,7 @@ export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(
   if(!fs.existsSync(path.join(cel,m)))pisz(m,fs.readFileSync(path.join(repo,m)))
 
  // Strona z postępami gracza nie ma sensu w wersjach roboczych, bo mają osobne zapisy.
- if(!wersja.izolacja){
-  const przyjmij=(await build({entryPoints:[path.join(tu,'postepy/przyjmij.js')],bundle:true,minify:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].text
-  pisz('postepy.js',przyjmij)
-  pisz('postepy.html',fs.readFileSync(path.join(tu,'postepy/przyjmij.html'),'utf8').replace('/*STYL*/',()=>fs.readFileSync(path.join(tu,'postepy/styl.css'),'utf8').trim()).replace('przyjmij.js','postepy.js?v='+skrot(przyjmij)))
- }
+ if(!wersja.izolacja)await stronaPostepow(pisz)
 
  const licencje=['#DRYFTEM zawiera elementy osób trzecich na ich własnych licencjach.\n','=== Three.js ===',fs.readFileSync(path.join(repo,'three-license.txt'),'utf8')]
  const fsr=path.join(kod,'ASSET_LICENSES.md')
@@ -156,10 +184,7 @@ ${wersja.prywatna?'  X-Robots-Tag: noindex\n':''}`+Object.keys(wynik.metafile.ou
  if(fs.readFileSync(path.join(cel,'_headers'),'utf8').split('\n').some(l=>l.length>2000))stop('Za długi wiersz w _headers')
 
  // Ustawienia dla Cloudflare. Podglądy wyłączone, żeby nie było drugiego wejścia obok logowania.
- fs.writeFileSync(path.join(path.dirname(cel),nazwa+'.wrangler.json'),JSON.stringify({
-  name:wersja.worker,compatibility_date:'2026-12-01',workers_dev:true,preview_urls:false,
-  assets:{directory:'./'+path.basename(cel),not_found_handling:'none'},
- },null,1)+'\n')
+ ustawieniaCloudflare(nazwa,wersja,cel)
  const suma=pliki.reduce((a,[,n])=>a+n,0),kodu=pliki.filter(([p])=>p.endsWith('.js')).reduce((a,[,n])=>a+n,0)
  return {nazwa,cel,plikow:pliki.length,suma,kodu,modulow:zrodla.length,pliki,wynik,podwojne:[...adresy].filter(([,s])=>s.size>1).map(([p,s])=>naStronie(p)+' '+[...s].map(u=>u.split('?')[1]??'-').join(' / '))}
 }

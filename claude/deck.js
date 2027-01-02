@@ -69,7 +69,6 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  function tune(){
   const value=filter.value
   const old=classics.map(([id,name])=>({genre:'Klasyki gry',url:'../beta/'+id+'.mp3',name}))
-  old.push({genre:'Klasyki gry',name:'Serce',url:adult?'../beta/serce.mp3':'../beta/serce-clean.mp3'})
   try{if(JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done===9)old.push({genre:'Klasyki gry',url:'../fabula/song.mp3',name:'Dzierżawa przedłużona'})}catch{}
   const available=adult?tracks.concat(rapTracks):tracks
   queue=value==='old'?old:value==='mix'?available.concat(old):available.filter(t=>t.genre===value)

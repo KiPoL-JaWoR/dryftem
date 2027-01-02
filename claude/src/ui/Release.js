@@ -5,8 +5,8 @@ export const STAGE = 'Wersja testowa'
 export const RELEASES = [
   { number: '0.5.1', date: '2 stycznia 2027', changes: [
     'Numer wersji i lista zmian w menu',
-    'Wyłączone Radio VIP',
-    'Film na starcie bez muzyki',
+    'Radio VIP otwiera składankę LSO na YouTube',
+    'Utwór „Serce” zniknął z radia',
     'W profilu kierowcy link do przenoszenia postępów ze starej strony',
   ] },
   { number: '0.5', date: '2 stycznia 2027', changes: [

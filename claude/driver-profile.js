@@ -123,7 +123,7 @@ async function play(){
  loading.open()
  try{
   await import('./online-game.js?v=rel1')
-  for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
+  for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=rel1','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   loading.abort()
   if(!gate.open)gate.showModal()
