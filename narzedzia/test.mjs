@@ -23,6 +23,11 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  assert.ok(r.pliki.every(([p])=>dozwolone.test(p)))
  assert.ok(!r.pliki.some(([p])=>/tests|docs|readmeAi|\.md$|\.map$|wydanie-/.test(p)))
  assert.ok(!/importmap|github\.io|<!--/.test(html))
+ if(n==='glowna'){
+  assert.ok(!/\bBETA\b|noindex|wersja\.js/.test(html)&&!/noindex/i.test(czytaj('_headers')))
+  assert.ok(html.includes('<link rel="canonical" href="https://dryftem.pl/">'))
+  assert.ok(!js.includes('postępy w becie'))
+ }
  assert.ok(!/sourceMappingURL/.test(js))
  // Gra musi używać dźwięku online, a nie pliku, który mapa importów podmienia.
  const wejscia=Object.keys(r.wynik.metafile.inputs)
@@ -32,7 +37,7 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  if(n==='beta'||n==='glowna'){
   const razem=js+html+czytaj('_headers')
   assert.ok(!/chatgpt\.site|dryftem-serwer\b/.test(razem))
-  for(const p of ['/beta/profile','/scores','/duo'])assert.ok(js.includes(serwerGraczy+p),p)
+  for(const p of ['/beta/profile','/scores','/duo'])assert.ok(js.includes(n==='beta'?serwerGraczy+p:p)&&js.includes(serwerGraczy),p)
   assert.ok(!/password:\w+\.password\.value/.test(js))
   assert.ok(czytaj('licencje.txt').includes('bcryptjs'))
  }else assert.ok(!js.includes(serwerGraczy))
@@ -60,6 +65,6 @@ test('kopie dla starego adresu są aktualne',()=>{
  for(const f of ['zapisy.js','styl.css'])assert.equal(fs.readFileSync(new URL('./postepy/'+f,import.meta.url),'utf8'),fs.readFileSync(new URL('../przenosiny/'+f,import.meta.url),'utf8'))
 })
 test('zmieniony kod zatrzymuje podmianę serwera',()=>{
- assert.throws(()=>podmien('records.js',"const url='https://inny.example/scores'",'https://x'))
- assert.equal(podmien('game.js','kod','https://x'),'kod')
+ assert.throws(()=>podmien('beta','records.js',"const url='https://inny.example/scores'",'https://x'))
+ assert.equal(podmien('beta','game.js','kod','https://x'),'kod')
 })
