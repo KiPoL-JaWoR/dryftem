@@ -7,7 +7,8 @@ import { PostFXPipeline } from './src/visual/PostFXPipeline.js'
 import { bakeTiles } from './src/sudety/SudetyTextures.js'
 import { groundShader } from './src/aspal/Ground.js'
 import { palette } from './src/aspal/Dress.js'
-import { fitting, isDry } from './src/physics/Conditions.js'
+import {fitting, isDark, isDry, isWet} from './src/physics/Conditions.js'
+import {Bolt} from './src/visual/Thunder.js'
 import { weather as finish } from './src/vehicles/Finish.js'
 function makeFlow(){
  const data=new Uint8Array(64*64*4)
@@ -346,6 +347,7 @@ export function winter(scene, camera, renderer, settings, hd) {
   scene.add(spray)
   const smoke = new TyreSmoke(U)
   scene.add(smoke.mesh)
+  const bolt = new Bolt(scene)
   const drops=new T.BufferGeometry()
   drops.setAttribute('position',new T.BufferAttribute(new Float32Array(750*6),3))
   const rain=new T.LineSegments(drops,new T.LineBasicMaterial({color:0xc2dcff,transparent:true,opacity:.23,depthWrite:false}))
@@ -370,12 +372,12 @@ export function winter(scene, camera, renderer, settings, hd) {
       asked = true
       import('./src/aspal/AspalCabin.js').then(({ AspalCabin }) => { cabin = new AspalCabin({ scene, renderer, settings, U, lighting }) }).catch((e) => console.error('Kabina 3D', e))
     }
-    return !!cabin?.update({ ...state, ...view, camera, car, inside, name: sky, storm, night: sky === 'night', frame: postFx.frame })
+    return !!cabin?.update({ ...state, ...view, camera, car, inside, name: sky === 'thunder' ? 'night' : sky, storm, night: isDark(sky), frame: postFx.frame })
   }
   return {
     get cabin() { return seated },
     get car() { return car },
-    extras: [spray, rain, smoke.mesh],
+    extras: [spray, rain, smoke.mesh, bolt.mesh],
     material,
     lighting,
     env,
@@ -393,11 +395,11 @@ export function winter(scene, camera, renderer, settings, hd) {
       weather = fitting(true, weather)
       storm=weather==='hurricane'
       sky=storm?'rain':weather
-      dark=dark||weather!=='night'
+      dark=dark||!isDark(weather)
       lighting.applyTimeOfDay(storm?'rain':weather)
       env.apply(scene, storm?'rain':weather, settings, U)
-      U.wet.value = +(weather === 'rain')
-      finish.uCarWet.value = weather === 'rain' || storm ? 1 : 0
+      U.wet.value = +isWet(weather)
+      finish.uCarWet.value = isWet(weather) || storm ? 1 : 0
       const lamp = palette(U).lamp
       lamp.emissiveIntensity = dark ? 0 : 5
       U.patrolPos.value.copy(unit.car.position)
@@ -406,6 +408,12 @@ export function winter(scene, camera, renderer, settings, hd) {
         .multiplyScalar(unit.lamp.intensity / 18)
       U.lightOn.value = dark ? 0 : 1
       car.userData.lights(!dark)
+      lighting.flash(0); scene.backgroundIntensity = 1; bolt.light(0)
+    },
+    // After look(): how bright the lightning is now.
+    flash(level, strike) {
+      if (strike) bolt.show(strike, camera)
+      lighting.flash(level); scene.backgroundIntensity = 1 + 16 * level; bolt.light(level)
     },
     select(id, detailed) {
       scene.remove(car)
@@ -475,7 +483,7 @@ export function winter(scene, camera, renderer, settings, hd) {
       if (warm !== !!scene.environment) this.compile()
       postFx.smoke = smoke
       postFx.smoking = track && settings.next
-      if (postFx.smoking) smoke.update(primed = { t, x: X, z: -z, yaw, v, car: motion, amount: fx[13] && motion.setup?.smoke !== false ? settings.state.particles : 0, wet: U.wet.value, storm, sun: lighting.sunLight, night: sky === 'night', brake, lamps: U.lightOn.value, inside, others: this.rivals })
+      if (postFx.smoking) smoke.update(primed = { t, x: X, z: -z, yaw, v, car: motion, amount: fx[13] && motion.setup?.smoke !== false ? settings.state.particles : 0, wet: U.wet.value, storm, sun: lighting.sunLight, night: isDark(sky), brake, lamps: U.lightOn.value, inside, others: this.rivals })
       else if (smoke.alive) { smoke.reset(); smoke.alive = false }
       seated = track && seat(inside, view, { motion, v, high, t })
       postFx.cabin = seated ? cabin : null

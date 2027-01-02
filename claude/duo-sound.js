@@ -9,7 +9,9 @@ import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop
 let driveMix
-import {makeDeck} from './deck.js?v=aspal1'
+import {ThunderTalk} from './src/audio/ThunderVoice.js'
+import {ThunderSound} from './src/audio/ThunderSound.js'
+import {makeDeck} from './deck.js?v=burza1'
 const $=s=>document.querySelector(s)
 const effects=$('#sound')
 const songs=[['sudety','Sudety'],['noc','Nocna zmiana'],['beton','Beton'],['zakret','Ostatni zakręt']]
@@ -139,10 +141,12 @@ juryDemo.onclick=()=>{
 }
 $('#settings').addEventListener('close',()=>{if(juryPreview)endJudge();else juryToken++})
 
-function volume(){fm?.speech(!!talk)}
+// A remark in the storm only dips the radio, by about 7 dB.
+function volume(){fm?.speech(!!talk,talk?.soft?.44:undefined)}
 function stopVoice(){
  const old=talk
  talk=null;volume()
+ if(old?.thunder)$('#driverSays').hidden=true
  if(old){
   clearTimeout(old.timeout)
   if(old.player){old.player.onended=null;old.player.stop()}
@@ -340,6 +344,7 @@ export function soundState(mode){
  stamp=now
  playing=mode===1
  if(airGain)airGain.gain.setTargetAtTime(0,ac.currentTime,.015)
+ if(!playing){clearTimeout(remark);remark=0;heaven?.hush()}
 
  if(!playing){
   stopVoice()
@@ -620,6 +625,42 @@ export function stormAudio(strength){
  }
  ramp(airFilter.frequency,190+610*strength,.16)
  ramp(airGain.gain,(.11+.30*strength)*(talk?.38:1),.13)
+}
+// Night storm: thunder, rain and what the driver thinks about it.
+let heaven,remark=0
+const thunderTalk=new ThunderTalk(),thunderClips=new Map()
+const DRIVERS={original:'Ziomek',skrzatu:'Skrzatu',maciek:'Maciek',maniek:'Maniek',japczan:'Japczan',wojt:'Wójt'}
+const thunderClip=name=>{
+ if(!thunderClips.has(name))thunderClips.set(name,clip('burza/'+name).then(b=>{if(!b)thunderClips.delete(name);return b}))
+ return thunderClips.get(name)
+}
+export function stormRain(level){
+ if(!ac||!playing)return
+ heaven??=new ThunderSound(ac,master);heaven.rain(fx?level:0)
+}
+export function thunderClap(near){
+ if(!ac||!playing)return
+ heaven??=new ThunderSound(ac,master)
+ if(fx)heaven.strike(near)
+ // One remark at a time, after the blow itself has passed.
+ if(!voice||remark||talk||jurySource||cbActive||!thunderTalk.wants(ac.currentTime))return
+ const driver=pilot.value,line=thunderTalk.line(driver,adultMode)
+ if(!line)return
+ thunderClip(line[0])
+ remark=setTimeout(()=>{remark=0;thunderRemark(line,driver)},1300+Math.random()*400)
+}
+async function thunderRemark([name,words],driver){
+ const free=()=>playing&&voice&&ac.state==='running'&&!jurySource&&!cbActive&&!document.hidden
+ if(talk||!free())return
+ const job=talk={preview:false,soft:true,thunder:true}
+ const buffer=await thunderClip(name)
+ if(job!==talk)return
+ if(!buffer||!free()){stopVoice();return}
+ const src=job.player=ac.createBufferSource(),gain=ac.createGain();gain.gain.value=1.25
+ src.buffer=buffer;src.connect(gain).connect(driveMix)
+ src.onended=()=>{src.disconnect();gain.disconnect();if(talk===job){job.player=null;stopVoice()}}
+ thunderTalk.started(ac.currentTime);volume();src.start()
+ const box=$('#driverSays');box.textContent=DRIVERS[driver]+': „'+words+'”';box.hidden=false
 }
 export async function squirrelCall(index){
  if(!voice||!playing||!ac||talk||jurySource||cbActive)return

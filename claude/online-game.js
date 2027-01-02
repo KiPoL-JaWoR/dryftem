@@ -41,13 +41,14 @@ import {patrol} from './pursuit.js'
 import {effects,film} from './effects.js'
 import {newCard,lineHit,judgeDrive,marks} from './jury.js?v=j1'
 import {pace,zoneJudge,driftZones} from './zones.js?v=j1'
-import {soundCar,report,wakeVoice,tyreOff,tryEngine,stormAudio,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=exh1"
+import {soundCar,report,wakeVoice,tyreOff,tryEngine,stormAudio,stormRain,thunderClap,squirrelCall,tyreHit,judgeCall,clipSound,serviceSound,replayAudio,soundState,soundFrame,ignition,bang,cbDuck,nearbyCar,cupVoice} from "./duo-sound.js?v=exh1"
 import {chassis,integrate,tunes,builds} from './drift.js'
 import {sprintFinish,startLine,at,bypass,junction,forkEnd,delta,circuit,mapDraw,useOriginal,lapLength,approach} from './aspal.js'
-import {CHAINS,ENOUGH,climate,fitting,hardRoad,isDark,isDry,isSnowy,isSunny,roadGrip,roadNote,skiesOf,struggle} from './src/physics/Conditions.js'
+import {CHAINS,ENOUGH,climate,fitting,hardRoad,isDark,isDry,isSnowy,isSunny,isWet,roadGrip,roadNote,skiesOf,struggle} from './src/physics/Conditions.js'
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
+import {Glare,Storm} from './src/visual/Thunder.js'
 import {Beacon,NAMES} from './src/vehicles/Beacon.js'
 const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos,abs,min,max,exp,PI}=Math,clamp=(x,l,h)=>max(l,min(x,h)),rnd=i=>abs(sin(i*132.92+91)*7531%1)
 // Reward cars use the existing two chassis. Keep earlier indices stable.
@@ -407,6 +408,30 @@ for(const button of [$('#easyDrive'),$('#classicDrive'),$('#proDrive')])button.o
  realistic=button.id==='proDrive';easy=button.id==='easyDrive'
  try{localStorage.beta_dryftemPhysics=realistic?'pro':easy?'easy':'classic'}catch{}
  refreshPower();selectRoute(route)
+}
+// Lightning. Its clock runs only while driving, so a pause holds the sky still.
+const lightning=new Storm(),glare=new Glare($('#glass')),flashOn=$('#flashOn')
+let freshStrike=null
+const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches
+try{const saved=localStorage.beta_flashOn;flashOn.checked=saved?saved==='on':!calmEyes}catch{flashOn.checked=!calmEyes}
+flashOn.onchange=()=>{try{localStorage.beta_flashOn=flashOn.checked?'on':'off'}catch{};if(!flashOn.checked)glare.set(0)}
+function showLightning(){
+ const live=weather()==='thunder'&&flashOn.checked&&mode===1&&intro<0,level=live?lightning.level:0
+ winterFX?.flash?.(level,live&&freshStrike);freshStrike=null
+ glare.set(level)
+}
+// Asked once per device, before the first storm: bright flashes are not for everybody.
+function warnFlashes(){
+ glare.ready()
+ try{if(localStorage.beta_flashAsked)return}catch{}
+ const box=document.createElement('dialog');box.className='lockNote'
+ box.setAttribute('aria-labelledby','flashTitle')
+ box.innerHTML='<h2 id="flashTitle">Uwaga, ostre błyski ⚡</h2><p>W burzy ekran gwałtownie miga oślepiającym światłem. Może to zaszkodzić osobom wrażliwym na migające światło, na przykład z padaczką.</p><p>Błyski włączysz i wyłączysz później w OPCJACH.</p><button type="button" data-flash="on">Jadę z błyskami</button><button type="button" data-flash="off" class="plain">Wyłącz błyski</button>'
+ const pick=on=>{flashOn.checked=on;flashOn.onchange();try{localStorage.beta_flashAsked='1'}catch{};box.close()}
+ for(const b of box.querySelectorAll('button'))b.onclick=()=>pick(b.dataset.flash==='on')
+ box.addEventListener('cancel',e=>{e.preventDefault();pick(false)})
+ box.onclose=()=>box.remove();box.onkeydown=e=>e.stopPropagation()
+ document.body.append(box);box.showModal()
 }
 // The patrol car goes as it left the station: nothing to fit, nothing to tune.
 const beacon=new Beacon(),caught=new Beacon(),onDuty=()=>!!models[activeCar].police
@@ -1113,7 +1138,7 @@ function sampleGround(car,dt){
   car.jounce[w]=clamp(car.jounce[w]+dt*car.damper[w],-.12,1.1)
   if(realistic){
    car.surfaceGrip??=new Float64Array(4)
-   car.surfaceGrip[tyreOrder[i]]=sky==='snow'?roadGrip(true,'snow'):kind===2?(sky==='rain'?.30:.45):kind===1?(sky==='rain'?.46:.60):sky==='rain'?.75:sky==='fog'?.94:1
+   car.surfaceGrip[tyreOrder[i]]=sky==='snow'?roadGrip(true,'snow'):kind===2?(isWet(sky)?.30:.45):kind===1?(isWet(sky)?.46:.60):isWet(sky)?.75:sky==='fog'?.94:1
   }
   if(kind===2)grass++
   if(kind){
@@ -1179,10 +1204,10 @@ function describe(){
  if(trackMode)mapDraw($('#routeMap'),startLine,0,0,null,false,route==='original'&&race.value==='drift')
  $('#chainsChoice').hidden=!isSnowy(trackMode,weather())
  $('#rule').textContent=roadNote(trackMode,weather())||$('#info').textContent
- if(renderer.cpu) $('#world').style.filter=({hurricane:'brightness(.97) saturate(.83)',night:'brightness(.59) saturate(1.3)',drynight:'brightness(.59) saturate(1.3)',dry:'brightness(1.34) saturate(1.14)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
+ if(renderer.cpu) $('#world').style.filter=({hurricane:'brightness(.97) saturate(.83)',night:'brightness(.59) saturate(1.3)',thunder:'brightness(.5) saturate(.95)',drynight:'brightness(.59) saturate(1.3)',dry:'brightness(1.34) saturate(1.14)',day:'brightness(1.34) saturate(1.14)',sunset:'sepia(.26) saturate(1.28)',rain:'brightness(.81) saturate(.82)',snow:'brightness(1.17) saturate(.6)'})[weather()]||''
 }
 lotStart.onchange=describe
-sky.onchange=()=>{chainsAsked=false;describe()}
+sky.onchange=()=>{chainsAsked=false;describe();if(sky.value==='thunder')warnFlashes()}
 race.onchange=()=>{
  if(race.value==='tyres'&&route!=='original')selectRoute('original')
  describe()
@@ -1194,7 +1219,7 @@ function resetRound(){
  short=checkpoint=false;base=shortLaps=trail.length=0
  z=startLine;shift=-z
  lot=null;untimed=false;lotDistance=0
- traffic.reset();unit.reset(chasing()&&!renderer.cpu);vfx.reset();ground?.reset();intro=-1;runtime=turnSum=0
+ traffic.reset();lightning.reset();freshStrike=null;glare.set(0);unit.reset(chasing()&&!renderer.cpu);vfx.reset();ground?.reset();intro=-1;runtime=turnSum=0
  $('#finish').hidden=$('#opening').hidden=true
  document.body.classList.remove('intro')
  $('#pursuit').hidden=$('#challenge').hidden=true
@@ -1249,6 +1274,12 @@ function driveFrame(dt){
   stormAudio(gust(runtime))
   traffic.update(runtime,squirrelCall)
  }
+ if(weather()==='thunder'){
+  const {begun,clap}=lightning.step(dt)
+  if(begun)freshStrike=begun
+  if(clap)thunderClap(clap.near)
+  stormRain(.055)
+ }
  const carPose=lot?lot.slice():road(z,x);carPose[3]+=angle
  const gas=keys.KeyW||keys.ArrowUp||heldPedal('KeyW')
  const note=exhaustState(car,Number(gas)||0,dt)
@@ -1290,6 +1321,7 @@ function drawEffects(X,Z,a){
  unit.car.userData.lights(lit)
  if(newSudety())return
  if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),lightSource(),opening&&intro<.8)
+ showLightning()
 }
 // Body-frame force vectors, shown in a small top-down inset.
 function drawForces(c){
@@ -1473,7 +1505,7 @@ function step(dt){
  const surface=weather()
  const loose=car.sand||0,turf=car.grass||0
  const grip=roadGrip(trackMode,surface)
- const groundGrip=trackMode && surface==='snow' ? grip : grip*(1-loose)+(loose-turf)*(surface==='rain'?.46:.60)+turf*(surface==='rain'?.30:surface==='snow'?.25:.45)
+ const groundGrip=trackMode && surface==='snow' ? grip : grip*(1-loose)+(loose-turf)*(isWet(surface)?.46:.60)+turf*(isWet(surface)?.30:surface==='snow'?.25:.45)
  const clutch=!!(keys.ShiftLeft||keys.ShiftRight||heldPedal('ShiftLeft'))
 
  car.crash=crash.enabled()?condition(damageId()):null

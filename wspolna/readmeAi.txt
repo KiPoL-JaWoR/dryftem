@@ -39,6 +39,31 @@ DZIENNIK (najnowsze na górze)
 ================================================
 
 DATA: 2027-01-02
+AUTOR: Claude (głosy: ChatGPT Business, THUNDER-VOICE-01)
+WERSJA / COMMIT: gałąź claude/nocna-burza, na podstawie gh-pages c7db225
+WYKONANE ZMIANY:
+- Wersja 0.5.9. Nowa pogoda „thunder" (Nocna burza) na obu trasach ASPAL.
+  Burzy wcześniej w grze nie było. Przyczepność jak w deszczu.
+- src/visual/Thunder.js: rozkład piorunów, wyładowanie, biel na ekranie.
+  Na ekranach HDR dodatkowa warstwa WebGPU jaśniejsza od zwykłej bieli.
+  Najwyżej 3 błyski na sekundę, między piorunami co najmniej 5 s.
+- Wyłącznik błysków w OPCJACH i ostrzeżenie przed pierwszą burzą.
+- src/audio/: ThunderSound (grzmot i ulewa z szumu), ThunderVoice (40%,
+  co najmniej 25 s przerwy, 2% rzadkich, bez powtórek), ThunderLines.
+- beta/burza/: 55 plików MP3. KiPoL odsłuchał i zatwierdził wszystkie.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, online-game.js, duo-sound.js, deck.js, duo.js,
+  effects.js, winter.js, src/physics/Conditions.js, src/visual/, src/audio/,
+  src/ui/, tests/thunder.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 19/19, budowanie 10/10, Chromium na PC i telefonie.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Jasności HDR nie sprawdzono na prawdziwym ekranie. Brak burzy w Sudetach.
+- Pogoda w pokoju online jest osobna u każdego gracza.
+STATUS: ZAKOŃCZONE
+
+------------------------------------------------
+DATA: 2027-01-02
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/przewijanie-okien, na podstawie gh-pages e80f667
 WYKONANE ZMIANY:

@@ -3,6 +3,11 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.9', date: '2 stycznia 2027', changes: [
+    'Nowa pogoda na torze ASPAL: „Nocna burza ⚡” z ulewą, piorunami i grzmotami',
+    'Kierowcy komentują grzmoty: 55 nowych kwestii',
+    'Ostre błyski wyłączysz w OPCJACH, jeśli przeszkadza Ci migające światło',
+  ] },
   { number: '0.5.8', date: '2 stycznia 2027', changes: [
     'Okna na telefonie znów się przewijają, a opis wersji zamkniesz krzyżykiem u góry',
   ] },

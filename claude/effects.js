@@ -110,6 +110,7 @@ export function effects(scene,g,camera,cpu){
   g.fillStyle=grad;g.fillRect(-R,-R,2*R,2*R);g.restore()
  }
  function paint(pose,c,police,weather,inside,sec,now,id,modern=false,precip=true,own=false,solid=false){
+  const wetAir=weather==='rain'||weather==='thunder',darkAir=weather==='night'||weather==='thunder'
   const [X,,Z,a]=pose,W=g.canvas.width,H=g.canvas.height
   camera.updateMatrixWorld()
   const at=(u,y,v)=>project(X+cos(a)*u-sin(a)*v,y,Z+sin(a)*u+cos(a)*v)
@@ -129,7 +130,7 @@ export function effects(scene,g,camera,cpu){
     // A smashed lamp gives no light: bits 1, 2 are front and rear left, 4, 8 right.
     const broken=(c.crash?.lamps||0)>>(side<0?0:2)
     if(view>1.8){
-     if(!own&&!(broken&2)&&(weather==='night'||c.brake>.1))glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
+     if(!own&&!(broken&2)&&(darkAir||c.brake>.1))glow(at(side*(id===5?.691:.60),id===5?.70:.65,rear),.54,'#ff240c',c.brake>.1?.88:.38,.51)
      if(c.reverse)glow(at(side*(id===5?.691:.466),.74,rear),.27,'#ebfaff',.82)
      if(burn&& (side<0||id===1||id===2)){
       const reach=burn*(c.setup?.turbo?5:3.4),h=.18+(c.setup?.height||0)/100
@@ -140,7 +141,7 @@ export function effects(scene,g,camera,cpu){
       glow(at(side*.53,h,rear+.19),.51,'#ff4a00',.99,.64);glow(at(side*.53,h,rear+.27),.21,'#fff6b0',.98)
      }
     }
-    if(!own&&!(broken&1)&&weather==='night'&&view< -1.65&&(sec<0||sec>.8)){
+    if(!own&&!(broken&1)&&darkAir&&view< -1.65&&(sec<0||sec>.8)){
      glow(at(side*.55,.66,-2.14),.85,'#d7eaff',.86)
      glow(at(side*.55,.66,-2.14),1.25,'#cfefff',.45,.048)
     }
@@ -151,7 +152,7 @@ export function effects(scene,g,camera,cpu){
     if(!hit)continue
     const [x,y,k]=hit
     if(k>H*.83)continue
-    const wet=weather==='rain',fade=1-b.age/.78
+    const wet=wetAir,fade=1-b.age/.78
     if(b.dust){
      glow(hit,.33+b.age*1.55,wet?'#342315':'#5c412a',fade*(wet?.19:.45),.72)
     }else{
@@ -169,14 +170,14 @@ export function effects(scene,g,camera,cpu){
     const [x,y,k]=screen,r=k*(.43+p.age*(.95+.64*p.load))
     if(x<-r||y<-r||x>W+r||y>H+r)continue
     const fade=min(1,H/(k*3))*(1-p.age/2.8)
-    const density=weather==='rain'?.105:weather==='night'?.14:.23
+    const density=wetAir?.105:darkAir?.14:.23
     g.globalAlpha=density*p.load*fade
     if(modern){
      g.save()
      g.translate(x+sin(p.age*2+p.x)*r*.15,y)
      g.rotate(sin(p.z)*p.age*.41)
      g.drawImage(p.sprite,-r,-r*.8,r*2,r*1.6)
-     if(weather==='sunset'||weather==='night'){
+     if(weather==='sunset'||darkAir){
       g.globalCompositeOperation='lighter'
       glow([0,0,k],r*.72/k,weather==='sunset'?'#ffaf5d':'#ed4738',.065*fade)
      }
@@ -198,8 +199,8 @@ export function effects(scene,g,camera,cpu){
    f.addColorStop(0,weather==='fog'?'#d3dfea9a':'#fe772627');f.addColorStop(.42,weather==='fog'?'#d7dfeaa8':'#ff903b2e');f.addColorStop(1,'#00000000')
    g.fillStyle=f;g.fillRect(0,0,W,H)
   }
-  if((weather==='rain'&&!modern)||(weather==='snow'&&(!modern||precip))){
-   let rain=weather==='rain';g.strokeStyle=rain?'#c5e8ff68':'#ffffffae';g.lineWidth=rain?1:2;g.beginPath()
+  if((wetAir&&!modern)||(weather==='snow'&&(!modern||precip))){
+   let rain=wetAir;g.strokeStyle=rain?'#c5e8ff68':'#ffffffae';g.lineWidth=rain?1:2;g.beginPath()
    for(let i=0;i<190;i++){const y=((i*.2783+now*(rain?1.6:.23)*(1+i%4*.18))%1)*H,x=((i*.61803+1+sin(now+i)*.04)%1)*W
     g.moveTo(x,y);g.lineTo(x+(rain?-5:1),y+(rain?17:2))}
    g.stroke()

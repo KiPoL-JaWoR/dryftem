@@ -8,6 +8,7 @@ const aspal = {
   rain: ['Deszcz'],
   fog: ['Mgła'],
   snow: ['Śnieg', 'Śnieg na betonie. Bardzo ślisko.'],
+  thunder: ['Nocna burza ⚡', 'Ulewa i mokry beton. Uwaga: ostre, migające błyski. Wyłączysz je w OPCJACH.'],
   hurricane: ['Huragan 🌪', 'Huragan, ale sucha przyczepność. Uwaga na nisko latające wiewiórki!'],
 }
 const sudety = {
@@ -29,14 +30,15 @@ export const roadNote = (track, sky) => list(track)[sky]?.[1] || ''
 export const fitting = (track, sky) => (sky in list(track) ? sky : { dry: 'day', drynight: 'night' }[sky] || 'default')
 
 export const isDry = (sky) => sky === 'dry' || sky === 'drynight'
-export const isDark = (sky) => sky === 'night' || sky === 'drynight'
+export const isDark = (sky) => sky === 'night' || sky === 'drynight' || sky === 'thunder'
+export const isWet = (sky) => sky === 'rain' || sky === 'thunder'
 export const isSunny = (sky) => sky === 'day' || sky === 'dry'
 export const isSnowy = (track, sky) => (track ? sky === 'snow' : sky !== 'rain' && !isDry(sky))
 
 // Grip against the normal one of the surface. hard: asphalt or concrete.
 const held = { rain: 0.95, snow: 0.85, hurricane: 0.9, fog: 0.94 }
 export const hardRoad = (track, sky) => track || isDry(sky)
-export const roadGrip = (track, sky) => (track ? { rain: 0.75, snow: 0.25, fog: 0.94 } : held)[sky] || 1
+export const roadGrip = (track, sky) => (track ? { rain: 0.75, thunder: 0.75, snow: 0.25, fog: 0.94 } : held)[sky] || 1
 
 // Chains bite into snow with the driven wheels only. The front stays as it was.
 export const CHAINS = 1.7
@@ -57,6 +59,7 @@ const weathers = [{
   fog: { air: 13, cool: 1.15, engine: 1.25, tyre: 1.25 },
   hurricane: { air: 17, cool: 1.3, engine: 1.3, tyre: 1.2 },
   rain: { air: 14, cool: 1.5, engine: 1.35, tyre: 1.7 },
+  thunder: { air: 12, cool: 1.5, engine: 1.35, tyre: 1.7 },
   snow: { air: -3, cool: 1.6, engine: 1.7, tyre: 1.9 },
 }, {
   dry: { air: 12, cool: 1.2, engine: 1.25, tyre: 1.25 },
