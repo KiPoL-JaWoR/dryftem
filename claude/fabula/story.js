@@ -214,7 +214,7 @@ function gearbox(){
   const order=shuffled(parts).slice(0,3+car)
   page('ZUZMAT   /   Naprawa '+(car+1)+' z 3','Poskładaj automat','<p>Zapamiętaj kolejność z kartki Maćka. Po odwróceniu wybierz części w tej kolejności. Masz dwie pomyłki na skrzynię.</p><p class="green" id="plan">'+order.join(' • ')+'</p>')
   show={name:'gearbox',order,done:[],doneAt:[],errors:0,car,shown:true,quiet:car>0}
-  btn('🖥 Komputer Maćka · ✉ ASPAL',()=>$('torLetter').showModal())
+  if($('torLetter'))btn('🖥 Komputer Maćka · ✉ ASPAL',()=>$('torLetter').showModal())
   btn('Odwróć kartkę',()=>{
    $('plan').textContent='0 / '+order.length;show.shown=false
    $('buttons').replaceChildren();$('buttons').className='grid'

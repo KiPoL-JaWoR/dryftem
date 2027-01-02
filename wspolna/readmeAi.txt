@@ -48,11 +48,16 @@ WYKONANE ZMIANY:
 - Wersja 0.5.5. W głównej grze „Intro gry" i „Jak powstawał tor
   w Tomaszowie" otwierają się z Instagrama. Intro nie startuje tam samo.
   Kopii tych filmów nie ma w wydaniu głównym. Linki podał KiPoL.
+- Scenka „Drukarka bokiem" i pismo „ZUZMAT" są tylko w becie, na życzenie
+  KiPoL. W wydaniu głównym nie ma ich tekstu, przycisków ani nagrania.
+  W index.html wyznaczają to znaczniki <!--tylko beta-->.
+- Zakładka KiPoL, „Jak to się stało": dopisany Claude, „Zmiany graficzne ·
+  Grafika 2.0". Tekst jest we wszystkich wydaniach budowanych z claude/.
 - „przerwa" ustawiona na false. Gra na dryftem.pl otworzy się dopiero po
   osobnym PR do glowna, za zgodą KiPoL.
 ZMODYFIKOWANE PLIKI:
-- claude/: workshop.js, gallery.js, tandem.js, src/ui/Release.js oraz ?v w
-  index.html, online-game.js i driver-profile.js
+- claude/: index.html, workshop.js, gallery.js, tandem.js, fabula/story.js,
+  src/ui/Release.js oraz ?v w online-game.js i driver-profile.js
 - narzedzia/: podmiany.mjs, wersje.mjs, buduj.mjs, test.mjs
 PRZEPROWADZONE TESTY:
 - claude/tests 17/17, testy budowania 10/10, Chromium na lokalnym wydaniu

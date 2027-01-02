@@ -207,7 +207,7 @@ export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
  const arena=$('#arena')
  let back,frame=0,last=-1
- reportUI(panel)
+ if($('#report'))reportUI(panel)
  const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
  const reaction=$('#phoneReaction'),voiceURL='../beta/ziomek-reaction.mp3?v=clean1'
  let voiceContext,voiceBuffer,voiceSource,manualVoice,session=0
@@ -331,7 +331,7 @@ export function workshop(drawCar){
   if(beat)longest=Math.max(longest,now-beat)
   beat=now
   // As smooth as the device allows: 60 pictures a second, 30 when drawing takes long.
-  if($('#report').open||phone.open||now-last<(yard.heavy?31:15))return
+  if($('#report')?.open||phone.open||now-last<(yard.heavy?31:15))return
   const gap=longest;longest=0;last=now
   yard.pace(gap)
   if(!arena.hidden){paintArena(now,gap);return}
@@ -378,7 +378,7 @@ export function workshop(drawCar){
    else if(clip.ended)showReaction('▶ Posłuchaj Ziomka')
    return
   }
-  if(!active||$('#report').open)return
+  if(!active||$('#report')?.open)return
   if(document.hidden){audio.suspend();radio.pause()}
   else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
@@ -421,6 +421,7 @@ export const serviceArt={get logo(){return logo}}
 
 const yardPhoto=new Image()
 yardPhoto.src='../beta/porzadki.webp'
+// The visit of the reporter stays in the closed beta. The build leaves it out of the public game.
 const newsLines=[
  [0,'S','Skrzatu','Stanowski z Kanału Zero? Oglądam pana w telewizji! Co pan tu robi?'],
  [6.5,'C','Realizatorka','Skrzatu, ty nawet telewizora nie masz! Zakładałeś mu okna i tyle!'],

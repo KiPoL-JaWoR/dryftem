@@ -54,8 +54,10 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
 test('beta i główna to ten sam kod',async()=>{
  const [b,g]=await Promise.all(['beta','glowna'].map(n=>buduj(n,{cel:path.join(tmp,'para-'+n),przerwa:false})))
  const moduly=r=>Object.keys(r.wynik.metafile.inputs).sort(),media=r=>r.pliki.filter(([p])=>!/\.(js|html)$|_headers/.test(p)).map(([p,n])=>p+n).sort()
- assert.deepEqual(moduly(b),moduly(g));assert.deepEqual(media(b).filter(p=>!/^beta\/(ziomek-film|ziomek-phone|tandem|kipol-2)\.mp4/.test(p)),media(g))
- assert.ok(media(b).some(p=>p.startsWith('beta/ziomek-film.mp4'))&&!media(g).some(p=>/\.mp4/.test(p)))
+ assert.deepEqual(moduly(b),moduly(g));assert.deepEqual(media(b).filter(p=>!/^beta\/((ziomek-film|ziomek-phone|tandem|kipol-2)\.mp4|korespondent)/.test(p)),media(g))
+ assert.ok(media(b).some(p=>p.startsWith('beta/ziomek-film.mp4'))&&!media(g).some(p=>/\.mp4|korespondent/.test(p)))
+ const caly=r=>r.pliki.filter(([p])=>/\.(js|html|css)$/.test(p)).map(([p])=>fs.readFileSync(path.join(r.cel,p),'utf8')).join('')
+ assert.match(caly(b),/Stanowski/);assert.doesNotMatch(caly(g),/Stanowsk|Kanału Zero|zero\.pl/i)
  assert.match(fs.readFileSync(path.join(g.cel,'index.html'),'utf8'),/<html lang="?pl"? data-publiczna/)
  assert.match(fs.readFileSync(path.join(b.cel,'index.html'),'utf8'),/noindex.*<title>BETA/s)
 })

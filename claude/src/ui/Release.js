@@ -5,6 +5,7 @@ export const STAGE = 'Wersja testowa'
 export const RELEASES = [
   { number: '0.5.5', date: '2 stycznia 2027', changes: [
     'Start otwartych testów',
+    'W zakładce KiPoL dalszy ciąg historii: Claude i Grafika 2.0',
     'W dziale „Filmy” są nazwy: „Intro gry” i „Jak powstawał tor w Tomaszowie”',
   ] },
   { number: '0.5.4', date: '2 stycznia 2027', changes: [

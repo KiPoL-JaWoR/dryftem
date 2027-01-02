@@ -17,7 +17,8 @@ export const wersje={
 }
 // Pliki, których nie wydajemy w wersjach z kodu claude/: nie mamy praw do muzyki albo właściciel wycofał film.
 export const wycofane=/^beta\/(?:vip\/|kipol-spontan\.mp4$|serce(?:-clean)?\.mp3$)/
-// Filmy z cudzą muzyką lub obrazem. Zostają w zamkniętej becie, a główna gra otwiera je na YouTube i Instagramie.
-export const tylkoBeta=/^beta\/(?:ziomek-film|ziomek-phone|tandem|kipol-2)\.mp4$/
+// Zostaje w zamkniętej becie. Filmy z cudzą muzyką lub obrazem główna gra otwiera na YouTube i Instagramie,
+// a scenki z nazwiskiem prawdziwej osoby (korespondent.mp3) w niej nie ma.
+export const tylkoBeta=/^beta\/(?:(?:ziomek-film|ziomek-phone|tandem|kipol-2)\.mp4|korespondent\.mp3)$/
 export const staryAdres='https://kipol-jawor.github.io'
 export const serwery=['https://dryftem-serwer.dryftem.workers.dev','https://dryftem-top20.captivatingbug32.chatgpt.site','https://dryftem-duo.captivatingbug32.chatgpt.site']
