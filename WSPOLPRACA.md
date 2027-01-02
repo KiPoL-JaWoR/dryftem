@@ -1,42 +1,72 @@
 # Wspólna praca nad #DRYFTEM
 
-Nad grą pracują równolegle Claude i ChatGPT. Każdy ma własną, pełną kopię kodu gry.
+Gra dla graczy i beta powstają z jednego kodu: katalogu `claude/`.
 
-| Katalog | Kto zmienia | Adres |
-|---|---|---|
-| `claude/` | tylko Claude, bez ograniczeń | https://kipol-jawor.github.io/dryftem/claude/ |
-| `chatgpt/` | tylko ChatGPT, bez ograniczeń | https://kipol-jawor.github.io/dryftem/chatgpt/ |
-| `wspolna/` | obaj, wspólna wersja testowa | https://kipol-jawor.github.io/dryftem/wspolna/ |
-| `beta/` | publiczna beta, po zgodzie właściciela | https://kipol-jawor.github.io/dryftem/beta/ |
+## Role
 
-## Kolejność
+| Kto | Za co odpowiada |
+|---|---|
+| KiPoL | właściciel: ostateczne decyzje, przydzielanie zadań, zgoda na każde scalenie i publikację |
+| Claude | główny programista i lider techniczny: architektura, główny kod, ocena i integracja poprawek, wydania, serwery oraz decyzje o stronie, oprawie i promocji |
+| ChatGPT Plus (Codex) | wsparcie: funkcje, optymalizacja, błędy, grafika, fizyka, testy |
+| ChatGPT Business | wsparcie: AI-SYNC, analiza, kontrola jakości, testy, propozycje |
 
-1. Zmiana powstaje w `claude/` albo `chatgpt/`.
-2. Gotową zmianę przenosimy do `wspolna/` i tam sprawdzamy razem z pracą drugiej strony.
-3. Sprawdzona wersja trafia do `beta/`, a potem do wersji głównej. O tym decyduje właściciel.
+## Katalogi
+
+| Katalog | Rola |
+|---|---|
+| `claude/` | aktualny kod gry. Z niego powstają dryftem.pl i beta |
+| `chatgpt/`, `wspolna/` | archiwum dawnych wersji roboczych. Zostają w repozytorium, ale nie rozwijamy w nich gry |
+| `beta/`, `fabula/` | media używane przez wszystkie wersje. Kod w `beta/` jest dawny i nie jest już wydawany |
+| `narzedzia/` | budowanie i publikacja, opis w `narzedzia/README.md` |
+
+## Droga zmiany do graczy
+
+1. KiPoL zatwierdza zadanie: ID, wykonawca i lista plików.
+2. Wykonawca tworzy gałąź z aktualnego `gh-pages` i otwiera Pull Request do `gh-pages`.
+3. Claude ocenia zmianę i przygotowuje ją do integracji.
+4. Po zgodzie KiPoL zmiana trafia do `gh-pages`. **To od razu zmienia betę**, która ma wspólne konta i TOP 100 z główną grą.
+5. Nowe wydanie na dryftem.pl to Pull Request z `gh-pages` do `glowna`, łączony za osobną zgodą KiPoL.
+
+## Gałęzie
+
+| Kto | Nazwa |
+|---|---|
+| Claude | `claude/<opis>` |
+| ChatGPT Plus | `chatgpt-plus/<ID>-<opis>` |
+| ChatGPT Business | `chatgpt-business/<ID>-<opis>` |
+
+- Jedno zadanie to jedna nowa gałąź i jeden Pull Request.
+- Gałąź `dev/chatgpt` jest zamrożona. `main` jest historyczna, nie zaczynaj od niej pracy.
+- Nie używamy `force push` na `gh-pages` i `glowna` ani nie usuwamy cudzych gałęzi.
 
 ## Zasady
 
-- Claude pracuje na gałęziach `claude/*`, ChatGPT na `dev/chatgpt`. Przed pracą trzeba pobrać aktualny `gh-pages`.
-- Do `gh-pages` prowadzi tylko Pull Request. Łączymy go wyłącznie za zgodą właściciela.
-- Do `wspolna/` przenosimy pojedyncze zmiany, nie cały katalog. Skopiowanie całości skasowałoby pracę drugiej strony.
-- Po zmianie pliku `.js` lub `.css` trzeba podnieść jego `?v=` w `index.html` lub w imporcie, bo inaczej przeglądarka może użyć starej wersji.
-- Przed pracą przeczytaj dziennik `wspolna/readmeAi.txt`, a po pracy dodaj w nim wpis. Wpisów drugiej strony nie zmieniamy.
+- ChatGPT zmienia w `claude/` tylko pliki z listy w zatwierdzonym zadaniu.
+- W tych plikach pracuje jedna osoba naraz: `online-game.js`, `index.html`, `driver-profile.js`, `duo.js`, pliki fizyki i `narzedzia/`.
+- Chronimy zaakceptowaną fizykę, konta, TOP 100, pokoje online i postępy graczy.
+- Po zmianie pliku `.js` lub `.css` trzeba podnieść jego `?v=` w `index.html` lub w imporcie. Przy poprawkach ChatGPT robi to Claude podczas integracji.
+- Wpis na górze dziennika `wspolna/readmeAi.txt` dodaje Claude. ChatGPT podaje treść wpisu w opisie Pull Requestu. Dawnych wpisów nie zmieniamy.
+- Kod serwerów jest wyłącznie w prywatnym repozytorium `dryftem-serwery`.
+- To repozytorium jest publiczne. Nie zapisujemy w nim haseł, kluczy, tokenów, danych graczy ani kodu serwerów.
+
+## Co przekazuje ChatGPT
+
+Autor w tytule: `[Plus]` lub `[Business]` oraz ID zadania. Commity mają wspólne konto i inaczej nie widać, kto je zrobił.
+
+- **Poprawka:** Pull Request w wersji roboczej (draft), jeden temat, test, który bez poprawki nie przechodzi, bazowy SHA, lista plików, ryzyko i sposób wycofania.
+- **Wynik testu:** polecenie, SHA, środowisko, wynik i to, czego nie sprawdzono.
+- **Propozycja:** problem, dowód, pliki i ryzyko, bez kodu.
 
 ## Muzyka, filmy i zdjęcia
 
-Katalogi robocze zawierają sam kod. Media wczytują z `../beta/`, a nagrania trybu fabularnego z `../fabula/`, bo pełne kopie zajęłyby ponad 0,5 GB, a strona już przekracza zalecany limit GitHub Pages (1 GB).
+Katalog `claude/` wczytuje część mediów z `../beta/`, a nagrania trybu fabularnego z `../fabula/`.
 
-- Nie usuwaj ani nie zmieniaj nazw mediów w `beta/` i `fabula/`. Używają ich wszystkie wersje.
-- Nowy plik dodaj do swojego katalogu i wskaż go przez `./plik.mp3`. Przy przenoszeniu zmiany przenieś też plik.
-- Ścieżki `../beta/…` działają także po skopiowaniu kodu do `beta/`.
+- Nie usuwaj ani nie zmieniaj nazw mediów w `beta/` i `fabula/`.
+- Nowy plik dodaj do `claude/` i wskaż go przez `./plik.mp3`.
 
-## Co jest odizolowane
+## Serwery i konta
 
-Plik `wersja.js` rozpoznaje katalog i w wersjach roboczych:
-
-- trzyma zapisy gry osobno dla każdej wersji,
-- pokazuje ranking graczy, ale nie wysyła do niego wyników,
-- wyłącza konta. Gra się jako gość.
-
-Pokoje online korzystają z tego samego serwera co beta. W `beta/` i w wersji głównej `wersja.js` nic nie robi.
+- Kod w `claude/` łączy się z serwerem próbnym, który ma osobną, testową bazę.
+- Prawdziwy serwer wstawia dopiero budowanie bety i wersji głównej (`narzedzia/podmiany.mjs`).
+- Testy online robimy na serwerze próbnym i na wymyślonych kontach.
