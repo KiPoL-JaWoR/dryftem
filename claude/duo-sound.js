@@ -367,15 +367,16 @@ function breakdownSound(c,fail,seize,rpm,load){
  }
  broken.update({seize,rpm,load,rims:Math.min(1.3,rims),flat:Math.min(1,flat),v:Math.max(c.speed,8*(c.spin||0)*(c.gas||0)),duck:talk?.35:1})
 }
-export function soundFrame(c,dt,dry,pursuit){
+export function soundFrame(c,dt,dry,pursuit,siren){
  if(pursuit&&pursuit.time>=nextCall&&!talk&&voice&&elapsed<23500){
   nextCall=pursuit.time+10+Math.random()*4;shout(false,true)
  }
  if(alarmGain){
-  const gap=pursuit?.gap??999
-  const loud=pursuit&&$('#sirenOn').checked?Math.min(.13,1.8/(gap+6)):0
+  // A chasing patrol first, then the siren a player has switched on.
+  const gap=pursuit?.gap??siren?.gap??999
+  const loud=(pursuit||siren)&&$('#sirenOn').checked?siren&&!pursuit&&siren.own?.06:gap>140?0:Math.min(.13,1.8/(gap+6)):0
   ramp(alarmGain.gain,loud*(talk?.18:1))
-  ramp(alarm.frequency,845+285*Math.sin((pursuit?.time||0)*(gap<15?11:3.7)),.025)
+  ramp(alarm.frequency,845+285*Math.sin((pursuit?.time||performance.now()/1000)*(pursuit&&gap<15?11:3.7)),.025)
  }
  const moving=c.speed>1
  const slide=moving&&!c.reverse&&(c.drifting||c.circle>.48||c.rpm&&c.spin>.7)

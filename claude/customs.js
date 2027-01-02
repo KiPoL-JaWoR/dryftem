@@ -2,6 +2,7 @@ import {condition,repair,summary} from './impact.js'
 import {climate} from './src/physics/Conditions.js'
 import {revs} from './exhaust.js?v=exh1'
 import {EXHAUSTS,exhaustOf} from './src/audio/Exhausts.js'
+import {STYLES,TEXTS,fits,stockSticker,drawSticker,W as stickerW,H as stickerH} from './src/vehicles/Stickers.js'
 // Rear longitudinal and lateral limits, relative to the stock tyre.
 const tyres=new Map([
  ['',{name:'Seria',traction:1,side:1}],
@@ -10,10 +11,10 @@ const tyres=new Map([
  ['pro',{name:'Gałgany nalewatory pro',traction:1.36,side:1.14}]
 ])
 const stock={rearTyre:'',turbo:false,lsd:false,hydro:false,angle:false,v8:false,light:false,
- frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',pipe:false,exhaust:'',
+ frontGrip:120,frontBar:2.2,steerDeg:40,diffLock:40,camber:0,rearCamber:0,counter:100,handPower:60,spring:0,pressure:2.2,height:0,paint:'',rim:'',sticker:'',stickerStyle:'',pipe:false,exhaust:'',
  rhd:false,wear:false,smoke:true,flame:true,shake:false}
 // Szerszeń Mańka. Zero spring offset corresponds to 50% in the garage.
-export const starterId=4
+export const starterId=4,patrolId=9
 const maniekSetup={rearTyre:'',handPower:100,counter:100,steerDeg:70,diffLock:100,
  frontBar:1.9,pressure:2.5,camber:7,rearCamber:0,spring:0,frontGrip:130,
  turbo:true,v8:true,lsd:true,hydro:true,angle:true,light:true,height:-5,rhd:false}
@@ -35,7 +36,8 @@ export function settings(id){
  if(!cache.has(id)){
   let data
   try{data=JSON.parse(localStorage.getItem('beta_ccg1_'+id))}catch{}
-  const s=decode(data??(id===starterId?maniekSetup:null))
+  // The patrol car keeps its service setup; only wear can be switched.
+  const s=decode(id===patrolId?{wear:data?.wear}:data??(id===starterId?maniekSetup:null))
   cache.set(id,s)
  }
  return cache.get(id)
@@ -104,7 +106,7 @@ export function dynamics(c,s,base,build){
   thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(1+(s.diffLock-40)*.0025)},
   {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
 }
-export function install(dialog,id,name,base,build,apply,preview,listen){
+export function install(dialog,id,name,base,build,apply,preview,listen,model={}){
  const s={...settings(id)}
  const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
  const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output>&nbsp;${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
@@ -129,8 +131,11 @@ export function install(dialog,id,name,base,build,apply,preview,listen){
  <div class="swatches" aria-label="Kolory nadwozia"></div><section>
  ${select('paint','Lakier',[['#e64415','Lawa'],['#253bea','Kobalt'],['#e9edf4','Perła'],['#16191d','Grafit'],['#95ca19','Limonka']])}
  ${select('rim','Felgi',[['#d49335','Złote'],['#f7f8ff','Białe'],['#34353b','Grafitowe']])}
- ${select('sticker','Naklejka',['#DRYFTEM','ASPAL','BOKIEM!','CCG'].map(v=>[v,v]))}
  ${items([['pipe','Wydech XL','Większe końcówki']])}</section>
+ <fieldset class="ccStickers"><legend>Naklejka na tylnej szybie</legend>
+ <label>Napis<select name="sticker"><option value="">Seria</option>${TEXTS.map(([group,list])=>`<optgroup label="${group}">${list.map(v=>`<option>${v}</option>`).join('')}</optgroup>`).join('')}</select></label>
+ <div role="radiogroup" aria-label="Rodzaj naklejki">${STYLES.map(([v,title])=>`<label><input type="radio" name="stickerStyle" value="${v}"><canvas width="${stickerW/2}" height="${stickerH/2}" aria-hidden="true"></canvas><span>${title}</span></label>`).join('')}</div>
+ </fieldset>
  </div>
  <div data-page="1"><section>
  <button type="button" id="ccFix"></button>
@@ -255,7 +260,21 @@ export function install(dialog,id,name,base,build,apply,preview,listen){
   f.elements.frontGrip.value=s.frontGrip
   update('frontGrip')
  }
+ const sheet=document.createElement('canvas');sheet.width=stickerW;sheet.height=stickerH
+ let shownText
+ function samples(){
+  const text=s.sticker||stockSticker(model)
+  if(text===shownText)return
+  shownText=text
+  if(!fits(text,s.stickerStyle)){s.stickerStyle='';f.elements.namedItem('stickerStyle').value=''}
+  f.querySelectorAll('.ccStickers canvas').forEach((c,i)=>{
+   c.parentElement.hidden=!fits(text,STYLES[i][0])
+   drawSticker(sheet.getContext('2d'),text,STYLES[i][0])
+   const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(sheet,0,0,c.width,c.height)
+  })
+ }
  function update(field){
+  samples()
   if(field!=='reset')f.dataset.dirty='1'
   f.querySelector('#ccSave').disabled=false
   compare.setAttribute('aria-pressed','false')

@@ -48,18 +48,29 @@ import {CHAINS,ENOUGH,climate,fitting,hardRoad,isDark,isDry,isSnowy,isSunny,road
 import {garage,models} from './coupe.js'
 import {winter} from './winter.js'
 import * as T from './three.js'
+import {Beacon,NAMES} from './src/vehicles/Beacon.js'
 const $=s=>document.querySelector(s),c=$('#glass'),g=c.getContext('2d'),{sin,cos,abs,min,max,exp,PI}=Math,clamp=(x,l,h)=>max(l,min(x,h)),rnd=i=>abs(sin(i*132.92+91)*7531%1)
 // Reward cars use the existing two chassis. Keep earlier indices stable.
-for(const [base,owner,name,plate,paint,police] of [
- [1,'Policjant','Radiowóz','POLICJA',0xc9d5e0,true],
- [0,'Wójt','E36 Gminowóz','WÓJT 01',0xe8a630,false]
+for(const [base,owner,name,plate,paint,police,taxi] of [
+ [2,'Policjant','Police','POLICJA',0x0b0d12,true],
+ [0,'Wójt','E36 Gminowóz','WÓJT 01',0xe8a630,false],
+ [1,'Drift Taxi','Taxi','DRIFT TAXI',0xf6b70f,false,true]
 ]){
  const id=models.length
- models.push({...models[base],id:'aspal_reward_'+id,name,displayName:name,owner,plate,paint,color:paint,paintConfig:{color:paint},police,pilot:police?'original':'wojt'})
- tunes.push({...tunes[base]});builds.push({...builds[base]})
+ models.push({...models[base],id:'aspal_reward_'+id,name,displayName:name,owner,plate,paint,color:paint,paintConfig:{color:paint},police,taxi,saloon:police||taxi,pilot:police||taxi?'original':'wojt'})
+ const feel=taxi?{feel:'Kurs bokiem, licznik bije'}:police?{feel:'Bez tuningu, za to na sygnale'}:{}
+ tunes.push({...tunes[base],...feel});builds.push({...builds[base],...feel})
 }
+// Buttons follow the car order, except those that name their car.
+function lockNote(){
+ const box=document.createElement('dialog');box.className='lockNote'
+ box.innerHTML='<h2>Police</h2><p>Radiowóz jeździ w wersji służbowej. Nie da się go ulepszyć.</p><p>Chcesz tuningu? Wybierz inne auto.</p><button type="button">OK</button>'
+ box.querySelector('button').onclick=()=>box.close();box.onclose=()=>box.remove();box.onkeydown=e=>e.stopPropagation()
+ document.body.append(box);box.showModal()
+}
+const eachCar=fn=>document.querySelectorAll('#garage button').forEach((button,i)=>fn(button,Number(button.dataset.car??i)))
 function earned(id){
- try{return id<9||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=(id===9?6:9)}catch{return id<9}
+ try{return id!==10||JSON.parse(localStorage.dryftem_aspal_story_1||'{}').done>=9}catch{return id!==10}
 }
 let duo,clipRound,noticeTimer,lastClip=-10,lastKind=''
 let card=newCard(),roundKey='',lastReadout='',juryStarted=false,passTime=0,wide=0,weak=0,held=0,flips=0
@@ -379,7 +390,7 @@ function refreshPower(){
  document.body.classList.toggle('pro',realistic)
  const specs=realistic?builds:tunes,tune=specs[activeCar]
  const s=settings(activeCar),stats=spec(s,tunes[activeCar],tune)
- $('#customize').textContent='⚙  Classic Customs Garage 3D  ·  '+stats.hp+' KM'+(modified(s)?'  /  tuning':'')
+ $('#customize').textContent=onDuty()?'Police  ·  '+stats.hp+' KM  ·  bez tuningu':'⚙  Classic Customs Garage 3D  ·  '+stats.hp+' KM'+(modified(s)?'  /  tuning':'');beaconButton()
  const golf=!!models[activeCar].golf
  setup.classList.toggle('warp',golf)
  $('#warpPower').hidden=!golf
@@ -387,8 +398,8 @@ function refreshPower(){
  $('#easyDrive').setAttribute('aria-pressed',String(easy))
  $('#classicDrive').setAttribute('aria-pressed',String(!realistic&&!easy))
  $('#proDrive').setAttribute('aria-pressed',String(realistic))
- document.querySelectorAll('#garage button').forEach((button,id)=>{
-  button.querySelector('em').textContent=models[id].golf?'Japczan · 12,75 EW':(models[id].team?(id===7?"Fiolet":"Czerń"):models[id].owner)+' · '+spec(settings(id),tunes[id],specs[id]).hp+' KM'
+ eachCar((button,id)=>{
+  button.querySelector('em').innerHTML='<i>'+(models[id].golf?'Japczan':models[id].team?(id===7?'Fiolet':'Czerń'):models[id].owner)+' · </i>'+(models[id].golf?'12,75 EW':spec(settings(id),tunes[id],specs[id]).hp+' KM')
   button.title=models[id].golf?$('#warpPower q').textContent:specs[id].feel+' · '+tunes[id].mass+' kg'
  })
 }
@@ -397,15 +408,35 @@ for(const button of [$('#easyDrive'),$('#classicDrive'),$('#proDrive')])button.o
  try{localStorage.beta_dryftemPhysics=realistic?'pro':easy?'easy':'classic'}catch{}
  refreshPower();selectRoute(route)
 }
+// The patrol car goes as it left the station: nothing to fit, nothing to tune.
+const beacon=new Beacon(),caught=new Beacon(),onDuty=()=>!!models[activeCar].police
+function beaconButton(){
+ const b=$('#beacon');b.hidden=!onDuty();b.textContent='🚨 '+NAMES[beacon.mode];b.setAttribute('aria-pressed',String(beacon.on))
+}
+$('#beacon').onclick=()=>{beacon.next();beaconButton()}
+// Whose lights colour the surroundings: the chasing patrol, mine, then my partner's.
+const lightSource=()=>chasing()&&unit.time?unit:beacon.on?beacon:duo?.partner&&caught.on?caught:unit
+function beacons(X,Z){
+ const s=performance.now()/1000,p=duo?.partner
+ if(!onDuty()&&beacon.on){beacon.mode=0;beaconButton()}
+ if(onDuty())beacon.show(winterFX?.car||fallbackCar,X,Z,s)
+ caught.mode=p?.userData.beacon||0
+ if(p)caught.show(p,p.position.x,p.position.z,s)
+}
+function sirenNear(){
+ const mine=beacon.loud?{gap:0,own:true}:null,other=duo?.partner&&caught.loud?{gap:duo.partner.userData.gap??99}:null
+ return mine||other
+}
 function openCustoms(){
  if(season.active)return
+ if(onDuty()){lockNote();return}
  const inRoom=duo?.active&&mode===2
  if((mode!==0&&!inRoom)||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record();soundCar(activeCar,carState.setup)
-},(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts))
+},(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts),models[activeCar])
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
- for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
+ for(const id of [11,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)
  if(inRoom){
   pick.disabled=true
@@ -526,6 +557,7 @@ window.onkeydown=e=>{
  if(!e.repeat&&e.code==='KeyH')aid.click()
  if(!e.repeat&&e.code==='KeyF'&&mode===1){straighten(true);lapTime+=2}
  if(!e.repeat&&e.code==='KeyC')$('#view').click()
+ if(!e.repeat&&e.code==='KeyK'&&mode===1&&onDuty())$('#beacon').click()
  if(!e.repeat&&e.code==='KeyJ'&&!renderer.cpu&&mode===1){$('#compare').click();return}
  if(!e.repeat&&e.code==='KeyT'&&duo.active&&!document.querySelector('dialog[open]')){
   if(mode===1)state(2)
@@ -741,7 +773,7 @@ function drawFlame(age,pose,hidden){
 function drawSudety(pose){
  sudety.enter()
  sudety.sync([...chunks].map(([n,m])=>[n,m.userData]))
- sudety.draw({car:winterFX.car,unit,others:[unit.car,duo.partner].filter(Boolean),rivals:rivals(pose.still),golf:!!models[activeCar].golf,x,...pose})
+ sudety.draw({car:winterFX.car,unit:lightSource(),others:[unit.car,duo.partner].filter(Boolean),rivals:rivals(pose.still),golf:!!models[activeCar].golf,x,...pose})
 }
 function selectRoute(id,reset=true){
  if(id!=='original'&&race.value==='tyres')race.value='free'
@@ -815,10 +847,10 @@ function selectCar(id,preview=true){
  loadBody(id)
  if(preview&&inside){inside=false;reflectUI()}
  showLocation()
- document.querySelectorAll('#garage button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
+ eachCar((button,i)=>button.setAttribute('aria-pressed',String(i===id)))
  try{localStorage.beta_dryftemCar=String(id)}catch{}
 }
-document.querySelectorAll('#garage button').forEach((button,id)=>{
+eachCar((button,id)=>{
  button.onclick=()=>{
   if(mode!==0)return
   selectCar(id)
@@ -831,7 +863,6 @@ window.addEventListener('aspalCar',e=>{
   openSetup()
  }
 })
-$('#duoOpen').addEventListener('click',()=>{if(activeCar>=9)selectCar(activeCar===9?1:0)},true)
 selectCar(activeCar,false);refreshPower()
 try{
  if(activeCar===starterId&&!localStorage.beta_dryftemPilot){
@@ -1247,9 +1278,10 @@ function driveFrame(dt){
   $('#challenge').textContent=Math.ceil(60-runtime)+' s  ·  '+turnSum+' × 360°'
   if(runtime>=60){finish(turnSum+' × 360°');return}
  }
- soundFrame(car,dt,hardRoad(trackMode,weather()),police?unit:null)
+ soundFrame(car,dt,hardRoad(trackMode,weather()),police?unit:null,sirenNear())
 }
 function drawEffects(X,Z,a){
+ beacons(X,Z)
  const opening=intro>=0
  if(unit.time)unit.car.visible=unit.car.position.distanceTo(camera.position)>3.45
  if(opening)film(camera,X,Z,a,intro,W<H)
@@ -1257,7 +1289,7 @@ function drawEffects(X,Z,a){
  if(fallbackCar)fallbackCar.userData.lights(lit)
  unit.car.userData.lights(lit)
  if(newSudety())return
- if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),unit,opening&&intro<.8)
+ if(winterFX)winterFX.look(weather()==="default"?(trackMode?"day":"snow"):weather(),lightSource(),opening&&intro<.8)
 }
 // Body-frame force vectors, shown in a small top-down inset.
 function drawForces(c){
@@ -1305,7 +1337,7 @@ function driverView(X,Z,heading,bob=0){
  const offset=seatOffset(carState)
  camera.position.set(X+offset*cos(heading),1.32+bob+(carState.setup?.height||0)/100,Z+offset*sin(heading))
 }
-const cabinStyle=()=>activeCar===7?2:activeCar===8||activeCar===9?1:activeCar===10?0:activeCar
+const cabinStyle=()=>activeCar===7?2:activeCar===8||activeCar===9||activeCar===11?1:activeCar===10?0:activeCar
 function cabinSpec(){
  return {id:cabinStyle(),pilot:$('#pilot').value,pro:realistic,side:carState.setup?.rhd?-1:1,v8:!!carState.setup?.v8,art:cockpit,
   paint:carState.setup?.paint||'#'+models[activeCar].paint.toString(16).padStart(6,'0')}
@@ -1842,7 +1874,7 @@ function loop(now){
   driveFrame(dt)
   if(duo.active){
    const [X,,Z,yaw]=lot||lane(z,x),c=wheelView(carState,realistic)
-   duo.update([X,Z,yaw+angle,v,(c.wheelAngles[0]+c.wheelAngles[2])/2,c.slip,+!!c.drifting,+!!brakeLights(),+!!high,+!!c.reverse,
+   duo.update([X,Z,yaw+angle,v,(c.wheelAngles[0]+c.wheelAngles[2])/2,c.slip,+!!c.drifting,+!!brakeLights(),+!!high+2*beacon.mode,+!!c.reverse,
     crash.outgoing(c.crash)+Number(!!(c.setup.smoke&&!c.sandMask&&((c.fail?.bare||0)&10)!==10&&(c.drifting||c.circle>.32||c.lock>.6&&v>3))),c.wheelAngles[0],0],dt,fx[13]?graphics.state.particles:0,
     [revs(c),c.gas,+!!c.setup.v8])
   }

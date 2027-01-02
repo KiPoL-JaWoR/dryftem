@@ -232,3 +232,14 @@
 #customs .ccSwitch button{min-height:44px}
 #customs .ccSwitch [data-do=mount]{background:var(--amber);border-color:var(--amber);color:#14100a}
 @media(max-height:420px){#customs .ccSwitch{top:48px;padding:10px}}
+/* Rear-window stickers: pick the words, then tap a look */
+#customs .ccStickers{border:0;padding:0;margin:14px 0 0;min-width:0}
+#customs .ccStickers legend{font:700 13px Arial;color:#cdd6e0;padding:0;margin-bottom:8px}
+#customs .ccStickers [role=radiogroup]{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px}
+#customs .ccStickers [role=radiogroup] label{position:relative;display:block;margin:0;padding:0 0 6px;border:1px solid #ffffff2e;border-radius:4px;background:#14181e;text-align:center;cursor:pointer;overflow:hidden}
+#customs .ccStickers label[hidden]{display:none}
+#customs .ccStickers canvas{display:block;width:100%;height:auto;background:linear-gradient(#1a222c,#0c1015)}
+#customs .ccStickers span{font:700 12px Arial;color:#dfe5ec}
+#customs .ccStickers input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#customs .ccStickers label:has(input:checked){border-color:var(--amber);outline:2px solid var(--amber)}
+#customs .ccStickers label:has(input:focus-visible){outline:3px solid #7eeed3}

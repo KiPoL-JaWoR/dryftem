@@ -81,7 +81,8 @@ export const VEHICLES = cars.map((model, i) => ({
 export const police = {
   id: 'police',
   coupe: true,
+  saloon: true,
   police: true,
-  paintConfig: { color: 0xc9d5e0 },
+  paintConfig: { color: 0x0b0d12 },
   plate: 'POLICJA',
 }

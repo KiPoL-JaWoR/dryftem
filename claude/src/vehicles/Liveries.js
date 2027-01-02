@@ -88,32 +88,38 @@ export function teamKit({ S, B, Z, K, O, total, toN, sideP, wsP, hood, model, sp
   }
 }
 
-const BAND = [-1.74, 2.2, 0.75, 0.548]
-const flankPrint = (s) => art('patrol' + s, 2048, 105, (g) => {
-  const [a, b, top, low] = BAND, W = 2048, H = 105, px = (z) => ((s > 0 ? b - z : z - a) / (b - a)) * W
-  g.beginPath(); g.moveTo(px(a) + (s > 0 ? -60 : 60), 0); g.lineTo(px(b), 0); g.lineTo(px(b), H); g.lineTo(px(a), H); g.closePath(); g.clip()
-  g.fillStyle = '#0a3f9e'; g.fillRect(0, 0, W, H)
-  g.fillStyle = '#e6ee3a'; g.fillRect(0, 0, W, 11); g.fillStyle = '#fff'; g.fillRect(0, 11, W, 5)
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'
-  g.font = '900 88px Arial'; g.fillText('POLICJA', px(-0.2), 64, 560)
-  g.font = '900 50px Arial'; g.fillText('112', px(0.74), 62)
-  // Room for the wheel arches
-  g.globalCompositeOperation = 'destination-out'
-  for (const c of [-1.33, 1.37]) { g.beginPath(); g.ellipse(px(c), ((top - 0.326) / (top - low)) * H, (0.392 / (b - a)) * W, (0.392 / (top - low)) * H, 0, 0, PI * 2); g.fill() }
-})
-const plainPrint = (key, w, h, text, fill, back) => art(key, w, h, (g) => {
-  if (back) { g.fillStyle = back; g.fillRect(0, 0, w, h) }
-  g.fillStyle = fill; g.font = `900 ${h * 0.92}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h * 0.54, w * 0.96)
+const word = (g, text, x, y, px, room, fill, font = '900') => { g.fillStyle = fill; g.font = `${font} ${px}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y, room) }
+const lettering = (key, w, h, paint) => art(key, w, h, paint)
+// Door panels of the patrol car: white, with a crest of our own.
+const DOORS = [-0.735, 1.0]
+const doorPrint = (s) => art('patrolDoors' + s, 2048, 860, (g) => {
+  const [a, b] = DOORS, W = 2048, H = 860, px = (z) => ((s > 0 ? b - z : z - a) / (b - a)) * W, x = px(-0.2)
+  g.fillStyle = '#f1f3f5'; g.fillRect(0, 0, W, H)
+  // Crest: a track seen from above on a shield
+  g.save(); g.translate(x - 250, 300); g.beginPath(); g.moveTo(-105, -120); g.lineTo(105, -120); g.lineTo(105, 20); g.quadraticCurveTo(95, 105, 0, 150); g.quadraticCurveTo(-95, 105, -105, 20); g.closePath()
+  g.fillStyle = '#12213f'; g.fill(); g.lineWidth = 12; g.strokeStyle = '#c69a3c'; g.stroke()
+  word(g, 'ASPAL', 0, -76, 44, 170, '#f3d58a'); g.lineWidth = 17; g.strokeStyle = '#f1f3f5'; g.beginPath(); g.ellipse(-26, 28, 34, 50, 0.5, 0, PI * 2); g.ellipse(34, 20, 26, 40, 0.5, 0, PI * 2); g.stroke(); g.restore()
+  word(g, 'Bokiem, ale', x + 95, 255, 62, 420, '#4b5058', 'italic bold'); word(g, 'zgodnie z prawem', x + 95, 325, 62, 440, '#4b5058', 'italic bold')
+  word(g, 'POLICE', x, 545, 158, 760, '#8d6f2b'); word(g, '80128', x, 695, 130, 460, '#15171b')
 })
 
-export function policeKit({ S, B, Z, O, total, toN, hood, roofY, beacons, std, mats: M }) {
-  // Vinyl: band with reflective edge along the flanks, lettering on bonnet and boot
-  for (const s of [-1, 1]) wrap(S, flankPrint(s), 180, 24, (u, v) => {
-    const [a, b, top, low] = BAND, z = s > 0 ? mix(b, a, u) : mix(a, b, u), q = Z(z, toN(z, mix(top, low, v)), SKIN)
-    return [s * q[0], q[1], q[2]]
-  })
-  wrap(S, plainPrint('patrolHood', 768, 128, 'POLICJA', '#0a3f9e'), 64, 20, (u, v) => { const q = hood(O.byZ(mix(-1.36, -1.6, v)), 0.46 - 0.92 * u); return [q[0], q[1] + 0.0026, q[2]] })
-  wrap(S, plainPrint('patrolBoot', 512, 72, 'POLICJA', '#ffffff', '#0a3f9e'), 24, 6, (u, v) => { const x = (u - 0.5) * 0.56, q = B(total - abs(x), mix(0.885, 0.83, v), 0.0016); return [q[0] * (sign(x) || 1), q[1], q[2]] })
+export function policeKit({ S, B, Z, O, total, toN, belt, top, hood, roofY, beacons, std, mats: M }) {
+  for (const s of [-1, 1]) {
+    const o = wrap(S, doorPrint(s), 90, 60, (u, v) => {
+      const [a, b] = DOORS, t = s > 0 ? 1 - u : u, n = mix(0.93, 0.2, v), z = mix(a + 0.02 * sin(((n - 0.2) / 0.73) * PI / 2), b + 0.13 * sin(((n - 0.2) / 0.73) * PI / 2), t), q = Z(z, n, SKIN)
+      return [s * q[0], q[1], q[2]]
+    })
+    o.material.roughness = 0.3
+  }
+  // White carries on over the sill of the windows
+  S.both(top, 40, 3, (u, v) => { const q = belt(mix(O.byZ(DOORS[0] + 0.02), O.byZ(DOORS[1] + 0.13), u), v); return [q[0] + 0.0012, q[1] + 0.0012, q[2]] })
+  wrap(S, lettering('patrolRoof', 768, 320, (g) => word(g, '128', 384, 172, 330, 740, '#15171b')), 30, 14, (u, v) => { const x = (u - 0.5) * 0.74, z = mix(0.5, 0.86, v); return [x, roofY(abs(x) / 0.6, z) + 0.003, z] })
+  for (const [key, text, x0, w] of [['patrolBootL', '80128', -0.5, 0.3], ['patrolBootR', '98', 0.58, 0.14]]) wrap(S, lettering(key, 384, 96, (g) => word(g, text, 192, 52, 96, 370, '#c69a3c')), 16, 4, (u, v) => { const x = x0 + (u - 0.5) * w, q = B(total - abs(x), mix(0.455, 0.385, v), 0.0016); return [q[0] * (sign(x) || 1), q[1], q[2]] })
+  // Shut lines lost under the white vinyl
+  for (const [z, lean] of [[0.335, 0], [0.99, 0.13], [-0.735, 0.02]]) S.strip(M.gap, 26, (t, off) => Z(z + lean * sin((t * PI) / 2), mix(0.2, 0.93, t), off + 0.0022), 0.006, { mirror: true })
+  // Searchlight by the driver's pillar
+  { const q = Z(-0.66, 0.93, 0.05); S.rod(M.gloss, [-q[0] + 0.05, q[1] + 0.02, q[2] - 0.06], [-q[0] - 0.01, q[1] + 0.13, q[2] - 0.1], 0.009)
+    S.place(M.gloss, new T.SphereGeometry(0.068, 24, 16).scale(1, 1, 0.85), [-q[0] - 0.02, q[1] + 0.16, q[2] - 0.11], [0, 0, -1]); S.place(M.head, new T.CircleGeometry(0.056, 28), [-q[0] - 0.02, q[1] + 0.16, q[2] - 0.171], [0, 0, -1]) }
 
   // Light bar: extruded base on two feet, a lens each side with LED heads inside
   const z = 0.2, y = roofY(0, z) + 0.05, clear = (c) => { const m = new T.MeshPhysicalMaterial({ color: c, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.42, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.04 }); m.userData.window = true; return m }
@@ -138,4 +144,38 @@ export function policeKit({ S, B, Z, O, total, toN, hood, roofY, beacons, std, m
   }
   // Aerials for the radio
   for (const [x, l] of [[-0.2, 0.42], [0.24, 0.3]]) { const h = roofY(abs(x) / 0.6, 0.72); S.block(M.trim, x, h + 0.006, 0.72, 0.035, 0.018, 0.035, 0.008); S.rod(M.trim, [x, h + 0.01, 0.72], [x, h + l, 0.8], 0.0045, 0.0018) }
+}
+
+// Drift taxi: chequered belt, track wing with its lamp, light under the sills.
+const chequer = () => art('taxiBelt', 2048, 64, (g) => { g.fillStyle = '#101114'; const q = 21.33; for (let i = 0; i < 96; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) g.fillRect(i * q, j * q, q + 0.5, q + 0.5) })
+const taxiSign = (key) => art(key, 768, 320, (g) => {
+  word(g, 'DRIFT', 300, 70, 104, 400, '#101114', 'italic 900'); word(g, 'TAXI', 400, 205, 215, 620, '#101114', 'italic 900')
+  for (const y of [130, 160, 190]) { g.fillStyle = '#101114'; g.fillRect(8, y, 60 + (190 - y), 13) }
+})
+const haze = () => art('taxiGlow', 256, 512, (g) => {
+  for (const [x, y, c] of [[78, 150, '60,90,255'], [78, 256, '150,50,255'], [78, 362, '210,40,230'], [178, 150, '60,90,255'], [178, 256, '150,50,255'], [178, 362, '210,40,230']]) {
+    const f = g.createRadialGradient(x, y, 0, x, y, 76); f.addColorStop(0, `rgba(${c},.8)`); f.addColorStop(0.5, `rgba(${c},.3)`); f.addColorStop(1, `rgba(${c},0)`); g.fillStyle = f; g.fillRect(0, 0, 256, 512)
+  }
+})
+
+export function taxiKit({ S, B, Z, O, total, toN, hood, rear, std, lamps, mats: M }) {
+  const top = 0.9, low = 0.815
+  for (const s of [-1, 1]) {
+    wrap(S, chequer(), 150, 6, (u, v) => { const z = mix(-1.95, 2.18, s > 0 ? 1 - u : u), q = Z(z, mix(top, low, v), SKIN); return [s * q[0], q[1], q[2]] })
+    wrap(S, taxiSign('taxiDoor'), 40, 20, (u, v) => { const q = Z(-0.18 + (s > 0 ? 0.5 - u : u - 0.5) * 0.66, toN(-0.18, mix(0.73, 0.455, v)), SKIN); return [s * q[0], q[1], q[2]] })
+  }
+  wrap(S, chequer(), 90, 6, (u, v) => { const x = (u - 0.5) * 2 * 0.86, q = B(total - abs(x), mix(top, low, v), 0.0016); return [q[0] * (sign(x) || 1), q[1], q[2]] })
+  wrap(S, taxiSign('taxiHood'), 40, 20, (u, v) => { const q = hood(O.byZ(mix(-1.3, -1.62, v)), 0.5 * (0.5 - u) * 1.5); return [q[0], q[1] + 0.0026, q[2]] })
+  // Wing on two uprights, with the red lamp along its edge
+  const z = rear - 0.08, y = 1.175
+  const section = (t) => { const a = t * PI * 2; return [0.13 * cos(a), 0.014 * sin(a) + 0.022 * cos(a)] }
+  S.patch(M.gloss, 40, 24, (u, v) => { const [c, d] = section(v); return [mix(-0.8, 0.8, u), y + d, z + c] }, { core: [0, y] })
+  for (const s of [-1, 1]) {
+    S.block(M.gloss, s * 0.81, y + 0.005, z, 0.014, 0.15, 0.3, 0.006)
+    S.block(M.trim, s * 0.5, (y + 0.95) / 2, z - 0.01, 0.016, y - 0.95, 0.09, 0.005); S.block(M.trim, s * 0.5, 0.955, z - 0.01, 0.05, 0.012, 0.13, 0.004)
+  }
+  S.block(lamps?.red ?? M.amber, 0, y + 0.02, z + 0.136, 1.56, 0.014, 0.012, 0.004)
+  // Coloured light on the ground
+  const glow = new T.Mesh(new T.PlaneGeometry(2.6, 4.9).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: haze().map, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.5, toneMapped: false }))
+  glow.position.y = 0.012; S.route(M.lens).add(glow)
 }
