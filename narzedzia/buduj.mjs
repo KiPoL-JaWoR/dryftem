@@ -19,11 +19,11 @@ export const MAX=25*1024*1024
 
 export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(tu,'wydanie',nazwa)}={}){
  const wersja=wersje[nazwa]??stop('Nie ma wersji „'+nazwa+'”. Do wyboru: '+Object.keys(wersje).join(', '))
- const strona=path.join(repo,wersja.kod,'index.html'),doPodmiany=wersja.serwer?podmieniane(wersja.kod):[],podmienione=new Set()
+ const strona=path.join(repo,wersja.kod,'index.html'),doPodmiany=wersja.serwer?podmieniane(nazwa):[],podmienione=new Set()
  const wczytaj=p=>{
   const s=fs.readFileSync(p,'utf8'),n=path.basename(p)
   if(path.dirname(p)!==path.dirname(strona)||!doPodmiany.includes(n))return s
-  podmienione.add(n);return podmien(wersja.kod,n,s,wersja.serwer)
+  podmienione.add(n);return podmien(nazwa,n,s,wersja.serwer)
  }
  let html=wczytaj(strona)
  const kod=path.resolve(path.dirname(strona),html.match(/<base href="([^"]+)">/)?.[1]??'.')

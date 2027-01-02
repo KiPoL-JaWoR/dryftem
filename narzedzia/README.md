@@ -27,7 +27,7 @@ Gra łączy się tylko z adresami wpisanymi w `wersje.mjs` (`serwery`) i w regul
 
 ## Serwery bety i wersji głównej
 
-Kod bety ma w sobie stare serwery ChatGPT Sites, a kod `claude/` serwer próbny. Budowanie bety i wersji głównej podmienia adresy i logowanie (`podmiany.mjs`, pliki w `klient/`) na `dryftem-konta` z prawdziwą bazą. Katalogi `beta/` i `claude/` zostają bez zmian. Jeśli ktoś zmieni podmieniany fragment, budowanie się zatrzyma i trzeba poprawić `podmiany.mjs`.
+Beta i główna powstają z tego samego kodu `claude/` i mają wspólne konta oraz TOP 100. Budowanie podmienia serwer próbny na `dryftem-konta` z prawdziwą bazą (`podmiany.mjs`). Beta zmienia się razem z `gh-pages`, a główna dopiero po zgodzie właściciela. Dawny kod w `beta/` zostaje w repozytorium, ale nie jest już wydawany. Jeśli ktoś zmieni podmieniany fragment, budowanie się zatrzyma i trzeba poprawić `podmiany.mjs`.
 
 ## Wydanie główne (dryftem.pl)
 

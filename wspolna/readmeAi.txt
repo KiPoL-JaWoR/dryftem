@@ -41,6 +41,26 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/beta-rowna, po połączeniu PR #59
+WYKONANE ZMIANY (tylko narzedzia/):
+- Decyzja KiPoL: beta ma być taka sama jak wersja Claude.
+- Beta na Cloudflare powstaje teraz z claude/, z prawdziwymi kontami i TOP 100.
+  Beta i główna mają wspólne konta. Beta idzie za gh-pages, główna za „glowna”.
+- Dawny kod w beta/ zostaje w repozytorium bez zmian, ale nie jest wydawany.
+ZMODYFIKOWANE PLIKI:
+- narzedzia/: wersje.mjs, podmiany.mjs, buduj.mjs, test.mjs, README.md.
+  Usunięto narzedzia/klient/ (kopie plików z claude/, już niepotrzebne).
+PRZEPROWADZONE TESTY:
+- npm test w narzedzia/. Przeglądarka, wymyślone konto: stare i złe hasło,
+  zapis auta, pokój dwóch graczy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- KiPoL nie zalogował się na prawdziwe konto w poprzedniej becie. Przyczyna
+  nieustalona. Trzeba to sprawdzić przed otwarciem dryftem.pl.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/glowna-dryftem-pl, po połączeniu PR #58
 WYKONANE ZMIANY (tylko narzedzia/):
 - Decyzja KiPoL: na dryftem.pl trafi wersja Claude.

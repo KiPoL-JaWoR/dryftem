@@ -37,7 +37,7 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  if(n==='beta'||n==='glowna'){
   const razem=js+html+czytaj('_headers')
   assert.ok(!/chatgpt\.site|dryftem-serwer\b/.test(razem))
-  for(const p of ['/beta/profile','/scores','/duo'])assert.ok(js.includes(n==='beta'?serwerGraczy+p:p)&&js.includes(serwerGraczy),p)
+  for(const p of ['/beta/profile','/scores','/duo'])assert.ok(js.includes(p)&&js.includes(serwerGraczy),p)
   assert.ok(!/password:\w+\.password\.value/.test(js))
   assert.ok(czytaj('licencje.txt').includes('bcryptjs'))
  }else assert.ok(!js.includes(serwerGraczy))
@@ -45,6 +45,12 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  assert.equal(r.pliki.some(([p])=>p==='postepy.html'),!robocza)
  // Każdy plik wpisany w HTML i CSS istnieje w wydaniu.
  for(const [,u] of html.matchAll(/(?:src|href)="(\.\/[^"?]+)/g))assert.ok(fs.existsSync(path.join(r.cel,u)),u)
+})
+test('beta i główna to ten sam kod',async()=>{
+ const [b,g]=await Promise.all(['beta','glowna'].map(n=>buduj(n,{cel:path.join(tmp,'para-'+n)})))
+ const moduly=r=>Object.keys(r.wynik.metafile.inputs).sort(),media=r=>r.pliki.filter(([p])=>!/\.(js|html)$|_headers/.test(p)).map(([p,n])=>p+n).sort()
+ assert.deepEqual(moduly(b),moduly(g));assert.deepEqual(media(b),media(g))
+ assert.match(fs.readFileSync(path.join(b.cel,'index.html'),'utf8'),/noindex.*<title>BETA/s)
 })
 test('przenoszenie postępów',()=>{
  const stary=new Magazyn({beta_dryftemCar:'4',dryftem_beta_career_v1:'{"rep":5}','rozne':'x','driver-beta-ticket-v1':'{"token":"t"}','claude:beta_dryftemCar':'2','beta_rozwałka_v1_a':'1'})
@@ -65,6 +71,6 @@ test('kopie dla starego adresu są aktualne',()=>{
  for(const f of ['zapisy.js','styl.css'])assert.equal(fs.readFileSync(new URL('./postepy/'+f,import.meta.url),'utf8'),fs.readFileSync(new URL('../przenosiny/'+f,import.meta.url),'utf8'))
 })
 test('zmieniony kod zatrzymuje podmianę serwera',()=>{
- assert.throws(()=>podmien('beta','records.js',"const url='https://inny.example/scores'",'https://x'))
+ assert.throws(()=>podmien('beta','serwer.js',"export const serwer='https://inny.example'",'https://x'))
  assert.equal(podmien('beta','game.js','kod','https://x'),'kod')
 })
