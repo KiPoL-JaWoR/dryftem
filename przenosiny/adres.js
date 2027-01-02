@@ -1,2 +1,2 @@
-// Nowy adres gry. Dopóki jest pusty, strona pozwala tylko pobrać plik z postępami.
-export const NOWY=''
+// Nowy adres gry. Gdyby był pusty, strona pozwalałaby tylko pobrać plik z postępami.
+export const NOWY='https://dryftem.pl'

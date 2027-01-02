@@ -27,11 +27,15 @@ Gra łączy się tylko z adresami wpisanymi w `wersje.mjs` (`serwery`) i w regul
 
 ## Serwery bety i wersji głównej
 
-Kod bety ma w sobie stare serwery ChatGPT Sites, a kod `claude/` serwer próbny. Budowanie bety i wersji głównej podmienia adresy i logowanie (`podmiany.mjs`, pliki w `klient/`) na `dryftem-konta` z prawdziwą bazą. Katalogi `beta/` i `claude/` zostają bez zmian. Jeśli ktoś zmieni podmieniany fragment, budowanie się zatrzyma i trzeba poprawić `podmiany.mjs`.
+Beta i główna powstają z tego samego kodu `claude/` i mają wspólne konta oraz TOP 100. Budowanie podmienia serwer próbny na `dryftem-konta` z prawdziwą bazą (`podmiany.mjs`). Beta zmienia się razem z `gh-pages`, a główna dopiero po zgodzie właściciela. Dawny kod w `beta/` zostaje w repozytorium, ale nie jest już wydawany. Jeśli ktoś zmieni podmieniany fragment, budowanie się zatrzyma i trzeba poprawić `podmiany.mjs`.
 
 ## Wydanie główne (dryftem.pl)
 
 `glowna` powstaje z kodu `claude/`, bez napisu BETA i bez izolacji zapisów. Cloudflare buduje ją z gałęzi **`glowna`**, a nie z `gh-pages`. Nowe wydanie dla graczy to Pull Request z `gh-pages` do `glowna`, łączony tylko za zgodą właściciela. Dzięki temu praca w `claude/` nie zmienia gry na dryftem.pl.
+
+## Zamknięcie gry na czas prac
+
+`przerwa:true` przy wersji `glowna` w `wersje.mjs` sprawia, że wydanie zawiera tylko stronę „Trwają prace” z katalogu `prace/` i `postepy.html`. Żaden plik gry się tam nie znajdzie. Beta działa normalnie. Żeby otworzyć grę, wpisz `przerwa:false` i zrób Pull Request do `glowna`.
 
 ## Przenoszenie postępów
 

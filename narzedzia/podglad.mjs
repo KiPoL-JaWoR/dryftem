@@ -3,7 +3,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-const typy={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',txt:'text/plain; charset=utf-8',mp3:'audio/mpeg',mp4:'video/mp4',webp:'image/webp',jpg:'image/jpeg',png:'image/png'}
+const typy={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',txt:'text/plain; charset=utf-8',mp3:'audio/mpeg',mp4:'video/mp4',webp:'image/webp',jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml',json:'application/json',woff2:'font/woff2',bin:'application/octet-stream'}
 export function podglad(katalog,port=0){
  const reguly=[]
  for(const l of fs.readFileSync(path.join(katalog,'_headers'),'utf8').split('\n')){

@@ -38,6 +38,140 @@ STATUS: ZAKOŃCZONE / W TRAKCIE / DO WERYFIKACJI
 DZIENNIK (najnowsze na górze)
 ================================================
 
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/wersja-0.5.1, na podstawie gh-pages 561098f
+WYKONANE ZMIANY:
+- Wersja 0.5.1 na prośbę KiPoL: bez Radia VIP, utworu „Serce" i filmu
+  „Spontan". Przycisk RADIO VIP otwiera składankę na YouTube.
+- Film na starcie ma muzykę jak dotąd (decyzja KiPoL).
+- dryftem.pl: strona „Trwają prace" zamiast gry (narzedzia/prace/). Włącza ją
+  „przerwa" przy wersji glowna w narzedzia/wersje.mjs. Beta działa dalej.
+  Strona postępów gości (postepy.html) zostaje.
+- Napis „Wersja testowa 0.5.1" w menu i przy wyborze wersji. Po kliknięciu
+  w menu widać listę zmian. Numer i opis są w claude/src/ui/Release.js.
+  Nową wersję dopisujemy na górze listy.
+- Budowanie z kodu claude/ nie wydaje już wycofanych plików (wersje.mjs,
+  „wycofane"). Wcześniej kopiowało cały katalog beta/.
+ZMODYFIKOWANE PLIKI:
+- claude/: deck.js, index.html, online-game.js, workshop.js,
+  driver-profile.js, stations.js, src/ui/garage.css, src/ui/ui.css
+- nowe: src/ui/Release.js, src/ui/release.css, narzedzia/prace/
+- narzedzia/: wersje.mjs, buduj.mjs, podglad.mjs, README.md, test.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 16/16 i testy budowania 10/10.
+- Chromium, zbudowana główna gra bez połączenia z serwerem: menu, film na
+  starcie, radio i film KiPoL na PC oraz na telefonie. Początek jazdy na PC.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a, iPada, kont ani pokoi online.
+- Pliki Radia VIP, „Serca" i „Spontana" nadal są w publicznym repozytorium w beta/.
+  Ich usunięcie wymaga osobnej zgody KiPoL.
+- Przed otwarciem dryftem.pl: licencja na muzykę z filmu na starcie albo
+  inny utwór. Do sprawdzenia też dźwięk filmu KiPoL.
+INFORMACJE DLA DRUGIEGO AI:
+- Mediów z beta/ nie usunięto. Korzystają z nich wersje archiwalne.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: ChatGPT Plus (wpis dodał Claude przy integracji)
+WERSJA / COMMIT: PR #63, ea2dee0, na podstawie gh-pages 62c9d60 (GAME-03)
+WYKONANE ZMIANY:
+- Dwa nowe testy klienta bez sieci: pokój i pojedynek. Kod gry bez zmian.
+ZMODYFIKOWANE PLIKI:
+- claude/tests/room-lifecycle.mjs, claude/tests/dual-lifecycle.mjs
+PRZEPROWADZONE TESTY:
+- Plus: zestaw klienta 16/16. Claude: 16/16 trzy razy oraz próba z celowo
+  zepsutym kodem, testy wykrywają błędy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez próby online i na dwóch sieciach. Atrapy nie zastępują prawdziwej sieci.
+- GAME-08: po wyjściu gospodarza gość czeka bez końca, a nowy gracz nie może
+  dołączyć. Poprawka będzie osobnym zadaniem.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/link-postepy, po połączeniu PR #62 (GAME-04)
+WYKONANE ZMIANY:
+- Okno „Profil kierowcy" ma link do przenoszenia postępów ze starej strony.
+  Wcześniej dryftem.pl nie mówił o tym graczom.
+ZMODYFIKOWANE PLIKI:
+- claude/index.html, narzedzia/test.mjs (dopuszcza tylko ten jeden link
+  do starego adresu) i ten dziennik.
+PRZEPROWADZONE TESTY:
+- claude/tests i testy budowania.
+- Chromium, zbudowana główna gra i wymyślone dane: okno na telefonie
+  i komputerze, link, przeniesienie postępów do nowej strony.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+- Safari może usunąć stare zapisy po 7 dniach bez wejścia na starą stronę.
+- Link działa, dopóki GitHub Pages jest włączone. Nie zmieniać repozytorium
+  na prywatne, zanim goście przeniosą postępy.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/zasady-wspolpracy, na podstawie gh-pages 2d7e1a0
+WYKONANE ZMIANY (tylko dokumentacja):
+- Nowe zasady współpracy według decyzji KiPoL: Claude jest liderem
+  technicznym, ChatGPT Plus i Business wspierają i oddają poprawki do oceny.
+- Grę rozwijamy w claude/. chatgpt/ i wspolna/ zostają jako archiwum.
+- Opisano obecną drogę zmian: gh-pages zmienia betę, glowna dryftem.pl.
+ZMODYFIKOWANE PLIKI:
+- AGENTS.md, CLAUDE.md, WSPOLPRACA.md i ten dziennik.
+PRZEPROWADZONE TESTY:
+- Kod gry bez zmian. Testy gry i budowania na gh-pages 2d7e1a0 przeszły.
+INFORMACJE DLA DRUGIEGO AI:
+- Nowe gałęzie: chatgpt-plus/<ID>-<opis> i chatgpt-business/<ID>-<opis>.
+  Gałąź dev/chatgpt jest zamrożona.
+- Treść wpisu do dziennika podawajcie w opisie PR, dodam ją przy integracji.
+ZALECANE KOLEJNE ZADANIA:
+- PR #1 można zamknąć bez scalania. Poprawka i test są już w claude/.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/otwarcie, po połączeniu PR #60
+WYKONANE ZMIANY:
+- Otwarcie dryftem.pl. Komunikat na GitHub Pages kieruje teraz do nowej gry
+  i do przenoszenia postępów gości.
+- KiPoL sprawdził prawdziwe konto i główną grę na Cloudflare.
+ZMODYFIKOWANE PLIKI:
+- _includes/przerwa-dryftem.html, przenosiny/adres.js i ten dziennik.
+PRZEPROWADZONE TESTY:
+- Wygląd strony na telefonie i komputerze. Przeniesienie postępów gościa
+  ze starej strony na nową w przeglądarce.
+INFORMACJE DLA DRUGIEGO AI:
+- Gra na dryftem.pl powstaje z gałęzi „glowna”. Nie wypychaj do niej zmian
+  bez zgody KiPoL.
+ZALECANE KOLEJNE ZADANIA:
+- Repozytorium prywatne dopiero, gdy goście zdążą przenieść postępy.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/beta-rowna, po połączeniu PR #59
+WYKONANE ZMIANY (tylko narzedzia/):
+- Decyzja KiPoL: beta ma być taka sama jak wersja Claude.
+- Beta na Cloudflare powstaje teraz z claude/, z prawdziwymi kontami i TOP 100.
+  Beta i główna mają wspólne konta. Beta idzie za gh-pages, główna za „glowna”.
+- Dawny kod w beta/ zostaje w repozytorium bez zmian, ale nie jest wydawany.
+ZMODYFIKOWANE PLIKI:
+- narzedzia/: wersje.mjs, podmiany.mjs, buduj.mjs, test.mjs, README.md.
+  Usunięto narzedzia/klient/ (kopie plików z claude/, już niepotrzebne).
+PRZEPROWADZONE TESTY:
+- npm test w narzedzia/. Przeglądarka, wymyślone konto: stare i złe hasło,
+  zapis auta, pokój dwóch graczy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- KiPoL nie zalogował się na prawdziwe konto w poprzedniej becie. Przyczyna
+  nieustalona. Trzeba to sprawdzić przed otwarciem dryftem.pl.
+STATUS: DO WERYFIKACJI
+
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: Claude
