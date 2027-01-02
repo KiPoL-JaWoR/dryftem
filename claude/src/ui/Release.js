@@ -3,6 +3,7 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.2', date: '2 stycznia 2027', changes: ['Nowy adres do kontaktu: kontakt@dryftem.pl'] },
   { number: '0.5.1', date: '2 stycznia 2027', changes: [
     'Numer wersji i lista zmian w menu',
     'Radio VIP otwiera składankę LSO na YouTube',
