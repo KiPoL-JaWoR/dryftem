@@ -1,6 +1,6 @@
 import {condition,repair,summary} from './impact.js'
 import {climate} from './src/physics/Conditions.js'
-import {revs} from './exhaust.js?v=brk1'
+import {revs} from './exhaust.js?v=exh1'
 import {EXHAUSTS,exhaustOf} from './src/audio/Exhausts.js'
 // Rear longitudinal and lateral limits, relative to the stock tyre.
 const tyres=new Map([
