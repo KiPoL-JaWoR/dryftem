@@ -207,7 +207,7 @@ export function workshop(drawCar){
  const panel=$('#workshop'),canvas=$('#yard'),g=canvas.getContext('2d')
  const arena=$('#arena')
  let back,frame=0,last=-1
- reportUI(panel)
+ if($('#report'))reportUI(panel)
  const phone=$('#ziomekPhone'),clip=$('#phoneClip'),call=$('#phoneCall')
  const reaction=$('#phoneReaction'),voiceURL='../beta/ziomek-reaction.mp3?v=clean1'
  let voiceContext,voiceBuffer,voiceSource,manualVoice,session=0
@@ -285,8 +285,32 @@ export function workshop(drawCar){
   if(!fromMenu)prepareReaction()
   clip.play().catch(()=>{}) // native controls remain available
  }
- call.onclick=()=>{if(active&&arena.hidden)openPhone(false)}
- second.onclick=()=>openPhone(true)
+ // The public game has no right to carry the cartoon itself, so there the phone opens the official
+ // video and Ziomek says his line when the player comes back. The build marks the public game.
+ const official='https://www.youtube.com/watch?v=K05N2jqFHc8',linkOnly='publiczna' in document.documentElement.dataset
+ let away=false
+ async function comeBack(){
+  if(!away||document.hidden)return
+  away=false
+  const buffer=await voiceBuffer
+  const finish=()=>{if(active&&!phone.open){audio.resume();radio.play().catch(()=>{})}}
+  if(!active)return
+  if(!buffer||voiceContext.state!=='running'){finish();return}
+  voiceSource=voiceContext.createBufferSource()
+  voiceSource.buffer=buffer
+  voiceSource.connect(voiceContext.destination)
+  voiceSource.onended=()=>{voiceSource=null;finish()}
+  voiceSource.start()
+ }
+ if(linkOnly){document.addEventListener('visibilitychange',comeBack);window.addEventListener('focus',comeBack)}
+ call.onclick=()=>{
+  if(!active||!arena.hidden)return
+  if(!linkOnly){openPhone(false);return}
+  audio.suspend();radio.pause();prepareReaction()
+  away=true
+  window.open(official,'_blank','noopener,noreferrer')
+ }
+ second.onclick=()=>linkOnly?document.dispatchEvent(new CustomEvent('rolka',{detail:'DYEsFAyo_lM'})):openPhone(true)
  $('#phoneClose').onclick=closePhone
  phone.oncancel=e=>{e.preventDefault();e.stopPropagation();closePhone()}
  $('#smash').onclick=()=>{
@@ -307,7 +331,7 @@ export function workshop(drawCar){
   if(beat)longest=Math.max(longest,now-beat)
   beat=now
   // As smooth as the device allows: 60 pictures a second, 30 when drawing takes long.
-  if($('#report').open||phone.open||now-last<(yard.heavy?31:15))return
+  if($('#report')?.open||phone.open||now-last<(yard.heavy?31:15))return
   const gap=longest;longest=0;last=now
   yard.pace(gap)
   if(!arena.hidden){paintArena(now,gap);return}
@@ -317,7 +341,7 @@ export function workshop(drawCar){
   else{looking=false;paint(g,back,now/1000)}
  }
  function exit(){
-  closeArena();active=false;closePhone();cancelAnimationFrame(frame);cancel()
+  closeArena();active=false;away=false;if(voiceSource&&!phone.open)stopReaction();closePhone();cancelAnimationFrame(frame);cancel()
   radio?.pause();audio?.suspend();yard.release()
   if(panel.open)panel.close()
  }
@@ -354,7 +378,7 @@ export function workshop(drawCar){
    else if(clip.ended)showReaction('▶ Posłuchaj Ziomka')
    return
   }
-  if(!active||$('#report').open)return
+  if(!active||$('#report')?.open)return
   if(document.hidden){audio.suspend();radio.pause()}
   else if(arena.hidden){audio.resume();radio.play().catch(()=>{})}
  })
@@ -397,6 +421,7 @@ export const serviceArt={get logo(){return logo}}
 
 const yardPhoto=new Image()
 yardPhoto.src='../beta/porzadki.webp'
+// The visit of the reporter stays in the closed beta. The build leaves it out of the public game.
 const newsLines=[
  [0,'S','Skrzatu','Stanowski z Kanału Zero? Oglądam pana w telewizji! Co pan tu robi?'],
  [6.5,'C','Realizatorka','Skrzatu, ty nawet telewizora nie masz! Zakładałeś mu okna i tyle!'],

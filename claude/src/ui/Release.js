@@ -3,6 +3,19 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.5', date: '2 stycznia 2027', changes: [
+    'Start otwartych testów',
+    'W zakładce KiPoL dalszy ciąg historii: Claude i Grafika 2.0',
+    'W dziale „Filmy” są nazwy: „Intro gry” i „Jak powstawał tor w Tomaszowie”',
+  ] },
+  { number: '0.5.4', date: '2 stycznia 2027', changes: [
+    'Po próbie wydechu w garażu strzały już się nie zapętlają',
+  ] },
+  { number: '0.5.3', date: '2 stycznia 2027', changes: [
+    'Polityka prywatności',
+    'Konto możesz usunąć sam, w profilu kierowcy',
+    'Przycisk „Radio VIP” nie zasłania już zegarów podczas jazdy',
+  ] },
   { number: '0.5.2', date: '2 stycznia 2027', changes: ['Nowy adres do kontaktu: kontakt@dryftem.pl'] },
   { number: '0.5.1', date: '2 stycznia 2027', changes: [
     'Numer wersji i lista zmian w menu',

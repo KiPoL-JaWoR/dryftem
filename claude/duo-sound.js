@@ -4,7 +4,7 @@ import {EngineVoice,TurboVoice,soundKey,isTurbo,prepare} from './src/audio/Engin
 import {BreakdownSound} from './src/audio/BreakdownSound.js'
 import {SEIZE} from './src/physics/Breakdown.js'
 import {exhaustOf} from './src/audio/Exhausts.js'
-import {revs,makeCut,makePops} from './exhaust.js?v=brk1'
+import {revs,makeCut,makePops} from './exhaust.js?v=exh1'
 import {ReplayAudio} from './replayAudio.js?v=6e95a03ea2'
 export const replayAudio=new ReplayAudio()
 let cut,firePop
@@ -484,14 +484,14 @@ export function nearbyCar(car){
 let trial
 export function tryEngine(id,setup){
  if(trial){
-  const old=trial;trial=null;clearInterval(old.timer);ramp(old.bus.gain,0,.04)
+  const old=trial;trial=null;clearInterval(old.timer);ramp(old.bus.gain,0,.04);old.gate.stop()
   setTimeout(()=>{old.voice.stop();old.turbo.whine.stop();old.turbo.air.stop();old.bus.disconnect()},400)
  }
  if(!setup)return
  startFX();if(!ac)return
  const bus=ac.createGain(),voice=new EngineVoice(ac,bus),turbo=new TurboVoice(ac,bus),gate=makeCut(ac,voice.detune,ac.destination)
  bus.gain.value=0;bus.connect(gate.gate)
- const run=trial={bus,voice,turbo,timer:0},shots=makePops(ac),parts={...setup},pop=exhaustOf(parts).pop
+ const run=trial={bus,voice,turbo,gate,timer:0},shots=makePops(ac),parts={...setup},pop=exhaustOf(parts).pop
  // [time, throttle]: crank, idle, a short blip, a long pull to the limiter.
  const plan=[[0,0],[1.5,1],[1.95,0],[3.1,1],[5.2,0],[7.2,0]]
  voice.use(soundKey(id,parts)).then(()=>{

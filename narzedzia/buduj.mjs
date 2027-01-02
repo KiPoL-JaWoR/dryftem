@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
-import {wersje,wycofane,staryAdres,serwery} from './wersje.mjs'
+import {wersje,wycofane,tylkoBeta,staryAdres,serwery} from './wersje.mjs'
 import {podmien,podmieniane} from './podmiany.mjs'
 
 const tu=path.dirname(fileURLToPath(import.meta.url)),repo=path.dirname(tu)
@@ -14,7 +14,7 @@ const skrot=(d,n=10)=>createHash('sha256').update(d).digest('hex').slice(0,n)
 const bezWersji=s=>s.split('?')[0]
 const media=/\.(mp3|mp4|webp|jpg|png)$/
 // Do wydania może trafić tylko to, co pasuje do tej listy.
-export const dozwolone=/^(?:index\.html|postepy\.html|licencje\.txt|_headers|(?:[\w.-]+\/)*[\w.-]+\.(?:js|css|mp3|mp4|webp|jpg|png))$/
+export const dozwolone=/^(?:index\.html|postepy\.html|prywatnosc\.html|licencje\.txt|_headers|(?:[\w.-]+\/)*[\w.-]+\.(?:js|css|mp3|mp4|webp|jpg|png))$/
 export const MAX=25*1024*1024
 
 const ustawieniaCloudflare=(nazwa,wersja,cel)=>fs.writeFileSync(path.join(path.dirname(cel),nazwa+'.wrangler.json'),JSON.stringify({
@@ -37,6 +37,7 @@ async function zamknieta(nazwa,wersja,cel){
  for(const p of ['auto.bin','auto.json','napis.svg','tlo.webp','tytul.woff2','tekst.woff2'])pisz(p,fs.readFileSync(path.join(zrodlo,p)))
  pisz('licencje.txt',['=== Three.js ===',fs.readFileSync(path.join(repo,'three-license.txt'),'utf8'),fs.readFileSync(path.join(zrodlo,'czcionki-OFL.txt'),'utf8')].join('\n'))
  await stronaPostepow(pisz)
+ pisz('prywatnosc.html',fs.readFileSync(path.join(repo,wersja.kod,'prywatnosc.html')))
  pisz('_headers',`/*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
@@ -141,7 +142,7 @@ export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(
  const kopiuj=(zrodlo,do_)=>{
   for(const e of fs.readdirSync(zrodlo,{withFileTypes:true})){
    if(e.isDirectory()){if(!['tests','docs'].includes(e.name))kopiuj(path.join(zrodlo,e.name),path.posix.join(do_,e.name))}
-   else if(media.test(e.name)&&!(wersja.kod==='claude'&&wycofane.test(path.posix.join(do_,e.name))))pisz(path.posix.join(do_,e.name),fs.readFileSync(path.join(zrodlo,e.name)))
+   else if(media.test(e.name)&&!(wersja.kod==='claude'&&wycofane.test(path.posix.join(do_,e.name)))&&!(nazwa==='glowna'&&tylkoBeta.test(path.posix.join(do_,e.name))))pisz(path.posix.join(do_,e.name),fs.readFileSync(path.join(zrodlo,e.name)))
   }
  }
  kopiuj(kod,'')
@@ -150,10 +151,12 @@ export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(
  // Beta i główna sięgają po pojedyncze pliki ../beta/ z katalogu fabula.
  const zrodla=Object.keys(wynik.metafile.inputs).map(p=>path.join(repo,p))
  for(const p of zrodla)for(const [,m] of fs.readFileSync(p,'utf8').matchAll(/['"`]\.\.\/(?:\.\.\/)?(beta\/[\w./-]+\.(?:mp3|mp4|webp|jpg|png))/g))
-  if(!fs.existsSync(path.join(cel,m)))pisz(m,fs.readFileSync(path.join(repo,m)))
+  if(!fs.existsSync(path.join(cel,m))&&!(nazwa==='glowna'&&tylkoBeta.test(m)))pisz(m,fs.readFileSync(path.join(repo,m)))
 
  // Strona z postępami gracza nie ma sensu w wersjach roboczych, bo mają osobne zapisy.
  if(!wersja.izolacja)await stronaPostepow(pisz)
+ const prywatnosc=path.join(kod,'prywatnosc.html')
+ if(fs.existsSync(prywatnosc))pisz('prywatnosc.html',fs.readFileSync(prywatnosc))
 
  const licencje=['#DRYFTEM zawiera elementy osób trzecich na ich własnych licencjach.\n','=== Three.js ===',fs.readFileSync(path.join(repo,'three-license.txt'),'utf8')]
  const fsr=path.join(kod,'ASSET_LICENSES.md')
@@ -193,6 +196,8 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  const a=process.argv.slice(2),i=a.indexOf('--adres'),adres=i<0?undefined:a.splice(i,2)[1]
  const MB=n=>(n/1e6).toFixed(1)+' MB'
  for(const n of a.length?a:['claude']){
+  // Bez nazwiska administratora polityka prywatności jest niepełna, więc nie wydajemy jej graczom.
+  if(wersje[n]?.serwer&&fs.readFileSync(path.join(repo,wersje[n].kod,'prywatnosc.html'),'utf8').includes('<mark>['))stop('Uzupełnij administratora danych w '+wersje[n].kod+'/prywatnosc.html')
   const r=await buduj(n,{adres})
   console.log(`${n}: ${r.plikow} plików, ${MB(r.suma)}, w tym kod ${MB(r.kodu)} z ${r.modulow} modułów -> ${path.relative(process.cwd(),r.cel)}`)
   if(r.podwojne.length)console.log('  Gra wczytuje dziś te pliki dwukrotnie, po zbudowaniu raz:\n   '+r.podwojne.join('\n   '))

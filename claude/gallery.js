@@ -10,6 +10,7 @@ const by = id => document.getElementById(id)
 const dialog = by('gallery'), player = by('reelPlayer'), list = by('filmList')
 const frame = by('reelFrame'), title = by('filmNumber')
 let current = 0
+const names = {1:'Intro gry',4:'Maniek i klocki',7:'Jak powstawał tor w Tomaszowie'}
 
 function stop() {
   dialog.classList.remove('watching')
@@ -22,7 +23,7 @@ function show(index) {
   current = (index + reels.length) % reels.length
   const url = reelURL(current)
   by('openReel').href = url
-  title.textContent = current===4 ? 'Maniek i klocki' : 'Podgląd · ' + reels[current][1].slice(0,6)
+  title.textContent = names[current] || 'Podgląd · ' + reels[current][1].slice(0,6)
   frame.title = title.textContent
   dialog.classList.add('watching')
   list.hidden = true
@@ -35,7 +36,7 @@ reels.forEach(([,date], i) => {
   const card = document.createElement('div')
   card.className = 'filmCard'
   const number=String(i<4?i+1:i).padStart(2,'0')
-  const label = i===4 ? 'Maniek i klocki' : 'Rolka '+number
+  const label = names[i] || 'Rolka '+number
   if(i===4) card.id='filmManiek'
   card.innerHTML='<div><strong>'+label+'</strong><small>'+date+'</small></div>'
   const button = document.createElement('button')
@@ -56,7 +57,8 @@ reels.forEach(([,date], i) => {
 
 by('films').onclick = () => {dialog.showModal();dialog.scrollTop=0}
 by('filmClose').onclick = () => dialog.close()
-dialog.onclose = stop
+// The close event comes late; by then another reel may already be open.
+dialog.onclose = () => {if(!dialog.open)stop()}
 by('filmNext').onclick = () => show(current+1)
 by('filmPrev').onclick = () => show(current-1)
 by('filmBack').onclick = () => {
@@ -69,7 +71,15 @@ dialog.oncancel = event => {
     by('filmBack').click()
   }
 }
+// The public game plays these two films from Instagram, where their music is licensed.
+document.addEventListener('rolka', ({detail}) => {
+  const index = reels.findIndex(r => r[0]===detail)
+  if(index<0)return
+  if(!dialog.open)dialog.showModal()
+  show(index)
+})
 by('filmIntro').onclick = () => {
+  if('publiczna' in document.documentElement.dataset)return show(1)
   by('summer').addEventListener('close', () => by('filmIntro').focus(), {once:true})
   by('summerReplay').click()
 }

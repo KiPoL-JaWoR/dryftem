@@ -40,6 +40,77 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/otwarcie-testow, na podstawie gh-pages f4206f8
+WYKONANE ZMIANY:
+- Przygotowanie do otwartych testów. W głównej grze telefon Ziomka otwiera
+  oryginalny film na YouTube, a po powrocie Ziomek mówi swoją kwestię.
+  Kopia kreskówki nie trafia do wydania głównego. Beta bez zmian.
+- Wersja 0.5.5. W głównej grze „Intro gry" i „Jak powstawał tor
+  w Tomaszowie" otwierają się z Instagrama. Intro nie startuje tam samo.
+  Kopii tych filmów nie ma w wydaniu głównym. Linki podał KiPoL.
+- Scenka „Drukarka bokiem" i pismo „ZUZMAT" są tylko w becie, na życzenie
+  KiPoL. W wydaniu głównym nie ma ich tekstu, przycisków ani nagrania.
+  W index.html wyznaczają to znaczniki <!--tylko beta-->.
+- Zakładka KiPoL, „Jak to się stało": dopisany Claude, „Zmiany graficzne ·
+  Grafika 2.0". Tekst jest we wszystkich wydaniach budowanych z claude/.
+- „przerwa" ustawiona na false. Gra na dryftem.pl otworzy się dopiero po
+  osobnym PR do glowna, za zgodą KiPoL.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, workshop.js, gallery.js, tandem.js, fabula/story.js,
+  src/ui/Release.js oraz ?v w online-game.js i driver-profile.js
+- narzedzia/: podmiany.mjs, wersje.mjs, buduj.mjs, test.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 17/17, testy budowania 10/10, Chromium na lokalnym wydaniu
+  głównym. Stron YouTube i Instagrama nie dało się tu otworzyć.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/strzaly-wydechu, na podstawie gh-pages 86fb80a
+WYKONANE ZMIANY:
+- Wersja 0.5.4, zgłoszenie KiPoL: po próbie wydechu w garażu strzały grały
+  bez końca. Działo się tak, gdy próbę przerwano w trakcie odcinki.
+  Teraz pętle strzałów kończą się razem z silnikiem.
+ZMODYFIKOWANE PLIKI:
+- claude/: exhaust.js, duo-sound.js, src/ui/Release.js oraz numery ?v w
+  index.html, online-game.js, driver-profile.js, customs.js, arc-drive.js,
+  cabin.js. Nowy test claude/tests/exhaust-stop.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 17/17 i testy budowania 10/10.
+- Chromium, nagranie dźwięku przed poprawką i po niej.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/testerzy, na podstawie gh-pages 2375163
+WYKONANE ZMIANY:
+- Wersja 0.5.3: zapisy testerów, licznik godziny jazdy, ankieta i panel
+  właściciela (claude/src/ui/Testers.js). Działają tylko wtedy, gdy włączy je
+  serwer. Bez tego gra zachowuje się jak dotąd, z grą jako gość.
+- Polityka prywatności (claude/prywatnosc.html) i usuwanie konta w profilu.
+- Radio VIP nie zasłania już zegarów podczas jazdy.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, driver-profile.js, haslo.js, prywatnosc.html,
+  src/ui/Testers.js, src/ui/testers.css, src/ui/Release.js
+- narzedzia/: buduj.mjs, test.mjs, prace/index.html
+PRZEPROWADZONE TESTY:
+- claude/tests 16/16 i testy budowania 10/10.
+- Chromium z lokalnym serwerem i wymyślonymi kontami: zapis, godzina, ankieta,
+  brak miejsc, panel, plik CSV, usunięcie konta, wyłączone zapisy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Blokada jest po stronie gry. Osoba techniczna może ją obejść.
+- Nie sprawdzono Safari, iPhone'a, iPada ani żywego serwera.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/kontakt-dryftem, po połączeniu PR #65 i #66
 WYKONANE ZMIANY:
 - Wersja 0.5.2: w oknie twórcy gry jest kontakt@dryftem.pl zamiast
