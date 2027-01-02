@@ -403,7 +403,7 @@ function openCustoms(){
  if((mode!==0&&!inRoom)||$('#customs').open)return
  install($('#customs'),activeCar,models[activeCar].name,tunes[activeCar],(realistic?builds:tunes)[activeCar],()=>{
  carState.setup=settings(activeCar);refreshPower();record();soundCar(activeCar,carState.setup)
-},(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts))
+},(dialog,id)=>showroom(dialog,id,graphics),parts=>tryEngine(activeCar,parts),models[activeCar])
  const dialog=$('#customs'),pick=dialog.querySelector('#teamPick')
  for(const id of [9,10])if(earned(id))pick.add(new Option(models[id].name,id))
  pick.value=String(activeCar)

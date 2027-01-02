@@ -1,7 +1,6 @@
 import {condition,repair,summary} from './impact.js'
 import {climate} from './src/physics/Conditions.js'
 import {revs} from './exhaust.js?v=exh1'
-import {models} from './coupe.js'
 import {EXHAUSTS,exhaustOf} from './src/audio/Exhausts.js'
 import {STYLES,TEXTS,stockSticker,drawSticker,W as stickerW,H as stickerH} from './src/vehicles/Stickers.js'
 // Rear longitudinal and lateral limits, relative to the stock tyre.
@@ -106,7 +105,7 @@ export function dynamics(c,s,base,build){
   thrust:base.thrust*power*(s.v8?1.09:1),spin:base.spin*(1+(s.diffLock-40)*.0025)},
   {...build,hp:build.hp*power,lag:build.lag*(s.v8?1.28:1)}]
 }
-export function install(dialog,id,name,base,build,apply,preview,listen){
+export function install(dialog,id,name,base,build,apply,preview,listen,model={}){
  const s={...settings(id)}
  const items=(pairs)=>pairs.map(([k,title,detail])=>`<label><input type="checkbox" name="${k}"><span>${title}<small>${detail}</small></span></label>`).join('')
  const slider=(k,title,min,max,step,unit)=>`<label class="ccrange"><span>${title} <output id="out${k}"></output>&nbsp;${unit}</span><input name="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`
@@ -263,7 +262,7 @@ export function install(dialog,id,name,base,build,apply,preview,listen){
  const sheet=document.createElement('canvas');sheet.width=stickerW;sheet.height=stickerH
  let shownText
  function samples(){
-  const text=s.sticker||stockSticker(models[id])
+  const text=s.sticker||stockSticker(model)
   if(text===shownText)return
   shownText=text
   f.querySelectorAll('.ccStickers canvas').forEach((c,i)=>{
