@@ -4,7 +4,7 @@ import { RELEASES } from './Release.js'
 import { autoProfile } from '../visual/Hardware.js'
 
 const VERSION = RELEASES[0].number.split('.').slice(0, 2).join('.')
-const MIN_SURVEY = 600, BEAT = 30000
+const BEAT = 30000
 const by = (id) => document.getElementById(id)
 let ask, token, state = null, timer, overdue = 0
 
@@ -47,7 +47,7 @@ function join() {
   return new Promise((done, back) => {
     const { box, report, busy } = dialog('testJoin', 'Zostań testerem')
     const list = el('ul')
-    list.append(...['Masz godzinę jazdy. Liczy się tylko czas za kierownicą.', 'Potem wypełniasz ankietę. Zajmuje około minuty.', 'Po ankiecie jeździsz dalej bez limitu, aż do kolejnej dużej wersji.'].map((t) => el('li', t)))
+    list.append(...['Masz godzinę jazdy. Liczy się tylko czas za kierownicą.', 'Potem wypełniasz ankietę. Zajmuje około minuty.', 'Nie musisz czekać: opinię zostawisz w każdej chwili przyciskiem „Ankieta!” w menu.', 'Po ankiecie jeździsz dalej bez limitu, aż do kolejnej dużej wersji.'].map((t) => el('li', t)))
     const check = el('input', '', { type: 'checkbox', id: 'testConsent' }), label = el('label')
     const rules = el('a', 'politykę prywatności', { href: './prywatnosc.html', target: '_blank', rel: 'noopener' })
     label.append(check, el('span')); label.lastChild.append('Mam co najmniej 16 lat albo zgodę rodzica i znam ', rules, '.')
@@ -107,8 +107,24 @@ export function survey(required) {
   })
 }
 
+// Neon button in the menu: an opinion at any time, without waiting for the hour to pass.
+const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4z"/><path d="m8.5 10 2.4 2.4L15.5 8"/></svg>'
+function drawButton() {
+  let b = by('surveyBtn')
+  if (!state?.zapisy || !state.tester) { b?.remove(); return }
+  if (!b) {
+    const row = el('div', '', { id: 'testRow' }), badge = by('testBadge')
+    badge.before(row); b = el('button', '', { type: 'button', id: 'surveyBtn' }); row.append(badge, b)
+    b.setAttribute('aria-haspopup', 'dialog')
+    b.onclick = () => (state.wlasciciel ? panel() : survey(false))
+  }
+  b.innerHTML = ICON; b.append(el('span', state.ankieta && !state.wlasciciel ? 'Zmień opinię' : 'Ankieta!'))
+  b.classList.toggle('sent', state.ankieta && !state.wlasciciel)
+}
+
 // Time left and the survey button live in the window behind the version badge.
 function drawStatus() {
+  drawButton()
   const info = by('testInfo')
   if (!info || !state?.zapisy) return
   let row = by('testStatus')
@@ -117,7 +133,7 @@ function drawStatus() {
   if (state.wlasciciel) { row.append(el('button', 'Panel testów', { type: 'button', onclick: () => { info.close(); panel() } })); return }
   if (!state.tester) return
   row.append(el('p', state.ankieta ? 'Ankieta wysłana. Jeździsz bez limitu.' : `Zostało ${minutes(state.limit - state.sekundy)} min jazdy testowej.`))
-  if (!state.ankieta && state.sekundy >= MIN_SURVEY) row.append(el('button', 'Wypełnij ankietę teraz', { type: 'button', onclick: () => { info.close(); survey(false) } }))
+  if (!state.ankieta) row.append(el('button', 'Wypełnij ankietę teraz', { type: 'button', onclick: () => { info.close(); survey(false) } }))
 }
 
 // Driving reports itself every 30 seconds. A run is never cut: the survey waits for the menu or a pause.

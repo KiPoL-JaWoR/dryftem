@@ -40,6 +40,25 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/ankieta-w-menu, na podstawie gh-pages 670dafa
+WYKONANE ZMIANY:
+- Wersja 0.5.7. Zalogowany tester ma w menu neonowy przycisk „Ankieta!"
+  i może zostawić opinię od razu, a potem ją zmienić. U KiPoL ten sam
+  przycisk otwiera panel testów. Na życzenie KiPoL.
+- Serwer (dryftem-serwery, claude/ankieta-wczesniej) przyjmuje ankietę bez
+  minimum 10 minut jazdy.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, src/ui/Testers.js, testers.css, Release.js
+PRZEPROWADZONE TESTY:
+- claude/tests 18/18, budowanie 10/10, serwer 17/17, Chromium na PC
+  i telefonie z lokalnym serwerem.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari ani iPada.
+STATUS: ZAKOŃCZONE
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/tablice-i-naklejki, na podstawie gh-pages d6fcf0d
 WYKONANE ZMIANY:
 - Wersja 0.5.6. Wszystkie auta mają czarną tablicę #DRYFTEM.
