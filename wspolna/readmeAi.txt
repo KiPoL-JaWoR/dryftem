@@ -41,6 +41,26 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/otwarcie, po połączeniu PR #60
+WYKONANE ZMIANY:
+- Otwarcie dryftem.pl. Komunikat na GitHub Pages kieruje teraz do nowej gry
+  i do przenoszenia postępów gości.
+- KiPoL sprawdził prawdziwe konto i główną grę na Cloudflare.
+ZMODYFIKOWANE PLIKI:
+- _includes/przerwa-dryftem.html, przenosiny/adres.js i ten dziennik.
+PRZEPROWADZONE TESTY:
+- Wygląd strony na telefonie i komputerze. Przeniesienie postępów gościa
+  ze starej strony na nową w przeglądarce.
+INFORMACJE DLA DRUGIEGO AI:
+- Gra na dryftem.pl powstaje z gałęzi „glowna”. Nie wypychaj do niej zmian
+  bez zgody KiPoL.
+ZALECANE KOLEJNE ZADANIA:
+- Repozytorium prywatne dopiero, gdy goście zdążą przenieść postępy.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/beta-rowna, po połączeniu PR #59
 WYKONANE ZMIANY (tylko narzedzia/):
 - Decyzja KiPoL: beta ma być taka sama jak wersja Claude.
