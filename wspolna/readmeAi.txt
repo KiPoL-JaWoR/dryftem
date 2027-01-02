@@ -41,6 +41,27 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/zasady-wspolpracy, na podstawie gh-pages 2d7e1a0
+WYKONANE ZMIANY (tylko dokumentacja):
+- Nowe zasady współpracy według decyzji KiPoL: Claude jest liderem
+  technicznym, ChatGPT Plus i Business wspierają i oddają poprawki do oceny.
+- Grę rozwijamy w claude/. chatgpt/ i wspolna/ zostają jako archiwum.
+- Opisano obecną drogę zmian: gh-pages zmienia betę, glowna dryftem.pl.
+ZMODYFIKOWANE PLIKI:
+- AGENTS.md, CLAUDE.md, WSPOLPRACA.md i ten dziennik.
+PRZEPROWADZONE TESTY:
+- Kod gry bez zmian. Testy gry i budowania na gh-pages 2d7e1a0 przeszły.
+INFORMACJE DLA DRUGIEGO AI:
+- Nowe gałęzie: chatgpt-plus/<ID>-<opis> i chatgpt-business/<ID>-<opis>.
+  Gałąź dev/chatgpt jest zamrożona.
+- Treść wpisu do dziennika podawajcie w opisie PR, dodam ją przy integracji.
+ZALECANE KOLEJNE ZADANIA:
+- PR #1 można zamknąć bez scalania. Poprawka i test są już w claude/.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/otwarcie, po połączeniu PR #60
 WYKONANE ZMIANY:
 - Otwarcie dryftem.pl. Komunikat na GitHub Pages kieruje teraz do nowej gry
