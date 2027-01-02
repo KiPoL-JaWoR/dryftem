@@ -492,7 +492,6 @@ window.onkeydown=e=>{
  if($('#career').open||e.target.id==='careerOpen'&&['Enter','Space'].includes(e.code))return
  if(e.target.closest?.('#duelPit')&&['Space','Enter'].includes(e.code))return
  if($('#campaign').open||e.target.id==='rescue')return
- if($('#vipPanel').open)return
  if($('#pitStop').open||$('#tow').open)return
  if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
  if(e.target.closest?.('#cbPanel')||e.target.closest?.('#cbBar')&&['Space','Enter'].includes(e.code))return

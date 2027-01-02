@@ -57,7 +57,9 @@ link.onclick=()=>{
  if(radio.getAttribute('aria-pressed')==='true')radio.click()
  dialog.close()
 }
+// The mix plays on YouTube, so the game radio goes quiet first.
+by('vipLink').addEventListener('click',()=>{if(radio.getAttribute('aria-pressed')==='true')radio.click()})
 // Keep game hotkeys away from the native selectors.
-for(const el of [by('airOpen'),dialog])el.addEventListener('keydown',e=>{
+for(const el of [by('airOpen'),by('vipLink'),dialog])el.addEventListener('keydown',e=>{
  if(el===dialog||['Space','Enter'].includes(e.code))e.stopPropagation()
 })

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 262">
+<defs>
+<filter id="ink" x="-10%" y="-15%" width="120%" height="135%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".11 .45" numOctaves="3" seed="23" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="B" result="rough"/>
+<feTurbulence type="fractalNoise" baseFrequency=".032 .84" numOctaves="3" seed="15" result="scratch"/>
+<feColorMatrix in="scratch" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  6 0 0 0 -1.42" result="mask"/>
+<feComposite in="rough" in2="mask" operator="in"/>
+</filter>
+</defs>
+<g fill="#ff1932" filter="url(#ink)" fill-rule="evenodd" transform="translate(44,92) rotate(-4) skewX(-15)">
+<g transform="translate(0)"><path d="M33 2 57 -3 38 127 13 133Z"/><path d="M78 -3 101 -8 83 119 58 125Z"/><path d="M5 41Q60 27 116 26L110 49Q50 53 -1 65Z"/><path d="M-3 86Q50 72 106 70L100 93Q45 98 -9 110Z"/></g>
+<g transform="translate(127)"><path d="M0 17Q34 -3 72 -4C118 -4 117 42 101 82Q83 127 -2 131L6 112 16 34 3 36ZM45 25 31 103Q72 92 79 54 84 19 45 25Z"/></g>
+<g transform="translate(247)"><path d="M0 19Q28 1 76 -2C119 -5 112 42 75 64L108 119 77 130 44 75 35 78 29 124 -2 131 15 33 3 35ZM44 26 39 54Q94 17 44 26Z"/></g>
+<g transform="translate(362)"><path d="M2 6 35 -3 52 43 89 -2 124 -8 68 67 56 126 23 133 36 73Z"/></g>
+<g transform="translate(470)"><path d="M14 15 110 -6 101 20 57 31 50 55 93 45 84 70 42 81 29 126 -3 133 25 39 11 39Z"/></g>
+<g transform="translate(580)"><path d="M0 16 120 -7 112 20 76 28 54 126 21 133 44 35 -6 43Z"/></g>
+<g transform="translate(361)"><path d="M342 15 432 -6 424 20 382 31 375 52 416 43 408 67 367 79 361 103 415 89 405 115 324 133 350 39 337 39Z"/></g>
+<g transform="translate(391)"><path d="M448 6 481 0 482 67 532 -3 560 -7 546 126 515 132 523 58 472 128 461 121 457 62 435 122 404 130Z"/></g>
+<path d="M-14 163Q260 117 905 139C640 146 190 159 24 181L44 172 -30 183 60 163Z"/><path d="M20 147Q190 131 430 130L16 155ZM170 8 135 15 130 18ZM322 12 300 120 305 96ZM560 8 540 66 549 54ZM905 8 872 82 874 75ZM-12 104 0 44 2 50Z"/>
+</g></svg>

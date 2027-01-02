@@ -1,0 +1,16 @@
+/* Test version: badge in the menu, note in the start window and the list of changes. */
+#menu #testBadge{align-self:flex-start;justify-self:start;width:max-content;flex:none;margin:0 0 8px;padding:0 12px;border:1px solid var(--amber);border-radius:4px;background:var(--glass);color:var(--amber);font:700 14px var(--face);letter-spacing:.02em}
+/* A phone held sideways has no spare line: the badge goes next to the name of the game. */
+@media(max-height:500px) and (orientation:landscape){#menu #testBadge{position:absolute;top:10px;left:29vw;margin:0;min-height:38px;height:38px;font-size:13px}}
+body.duelPause #testBadge{display:none}
+#edition .testNote{margin:10px 0;font:500 15px/1.4 var(--face);color:var(--text)}
+#edition .testNote b{display:inline-block;margin-right:6px;padding:3px 9px;border-radius:4px;background:var(--amber);color:#14100a}
+#testInfo{box-sizing:border-box;width:min(520px,92vw);max-height:88dvh;padding:22px;overflow:auto;overscroll-behavior:contain;text-align:left;border:1px solid #ffffff2e;border-radius:6px;background:var(--ink);color:var(--text);font:400 16px/1.5 var(--face)}
+#testInfo *{touch-action:pan-y}
+#testInfo::backdrop{background:#061420d0}
+#testInfo h2{margin:0 0 8px;font:700 24px/1.15 var(--face);color:var(--amber)}
+#testInfo h3{margin:18px 0 4px;font:700 18px var(--face)}
+#testInfo h3 small{margin-left:6px;font:400 14px var(--face);color:var(--soft)}
+#testInfo p{margin:0}
+#testInfo ul{margin:0;padding-left:1.2em}
+#testInfo button{display:block;width:100%;min-height:46px;margin-top:20px;border:0;border-radius:4px;background:var(--amber);color:#14100a;font:700 16px var(--face)}

@@ -210,12 +210,12 @@
 #tow #towReplay{background:var(--glass);color:var(--text);border:1px solid var(--line)}
 #pitTitle{background:var(--glass);color:var(--text)}
 #pitStop #pitButton{background:var(--amber);color:#14100a;border:0;box-shadow:none}
-#runCard,#vipPanel{background:var(--ink);border:1px solid #ffffff2e;border-radius:6px;font-family:var(--face)}
+#runCard{background:var(--ink);border:1px solid #ffffff2e;border-radius:6px;font-family:var(--face)}
 #runCard header{background:var(--ink);border-color:#ffffff26}
 #runCard :is(small,h4){font-family:var(--face);color:var(--soft);letter-spacing:0;text-transform:none}
-#runCard :is(h2,h3),#vipPanel h2{font-family:var(--face);font-style:normal}
+#runCard :is(h2,h3){font-family:var(--face);font-style:normal}
 #runCard :is(strong,#runInfo){color:var(--mint)}
-#runCard button,#vipPanel button{border-radius:4px;font-family:var(--face)}
+#runCard button{border-radius:4px;font-family:var(--face)}
 @media(min-width:1500px) and (min-height:800px){
  #campaign article{width:min(640px,100%)}
  #campaign p{font-size:18px}
@@ -224,10 +224,6 @@
  #campaign nav button{min-height:42px;font-size:15px}
  #workshop button{font-size:15px}
 }
-#vipPanel header,#vipPanel #vipWarn,#vipPanel small,#vipPanel section small,#vipPanel :is(#vipStatus,#vipCaption){font-family:var(--face);font-style:normal;letter-spacing:0}
-#vipPanel #vipWarn{font-size:17px;font-weight:600;line-height:1.35;margin:10px 0;overflow-wrap:anywhere}
-#vipPanel #vipPlay{background:var(--amber);color:#14100a}
-#vipPanel footer{background:var(--ink)}
 #customs #ccRev{grid-column:1/-1;min-height:42px;border:1px solid var(--amber);color:var(--amber);background:transparent}
 #customs .ccExhaust{margin-bottom:10px}
 #customs .ccSwitch{position:absolute;z-index:5;top:72px;right:max(2vw,env(safe-area-inset-right));width:min(380px,92vw);display:grid;gap:8px;padding:16px;background:#0d141d;border:1px solid var(--amber);border-radius:6px;box-shadow:0 12px 40px #000a}

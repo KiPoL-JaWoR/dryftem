@@ -3,6 +3,7 @@ import {serwer} from './serwer.js?v=cf1'
 import {przygotuj} from './haslo.js?v=cf2'
 import {loading} from './src/ui/Loading.js'
 import {askGraphics} from './src/ui/GraphicsPick.js'
+import {showRelease} from './src/ui/Release.js'
 const by=id=>document.getElementById(id)
 const gate=by('driverGate'),form=by('driverForm'),fields=form.elements
 const report=by('driverReport'),status=by('driverStatus'),switcher=by('driverSwitch')
@@ -121,8 +122,8 @@ async function play(){
  await askGraphics().catch(e=>console.error('Wybór grafiki',e))
  loading.open()
  try{
-  await import('./online-game.js?v=riv1')
-  for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=6d6e5d9fa6','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
+  await import('./online-game.js?v=rel1')
+  for(const path of ['./gallery.js?v=2e93a86297','./stations.js?v=rel1','./fabula/story.js?v=r1'])import(path).catch(()=>console.warn('Nie wczytano modułu',path))
  }catch{
   loading.abort()
   if(!gate.open)gate.showModal()
@@ -188,4 +189,5 @@ by('discardDriver').onclick=()=>run(()=>exit(true))
 gate.addEventListener('cancel',e=>{e.preventDefault();if(working)return;if(page==='driverManage')gate.close();else if(page==='driverForm')by('backDriver').click()})
 gate.onkeydown=e=>e.stopPropagation()
 view('driverHome','Profil kierowcy')
+showRelease()
 gate.showModal()

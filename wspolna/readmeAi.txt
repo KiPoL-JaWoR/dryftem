@@ -38,6 +38,41 @@ STATUS: ZAKOŃCZONE / W TRAKCIE / DO WERYFIKACJI
 DZIENNIK (najnowsze na górze)
 ================================================
 
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/wersja-0.5.1, na podstawie gh-pages 561098f
+WYKONANE ZMIANY:
+- Wersja 0.5.1 na prośbę KiPoL: bez Radia VIP, utworu „Serce" i filmu
+  „Spontan". Przycisk RADIO VIP otwiera składankę na YouTube.
+- Film na starcie ma muzykę jak dotąd (decyzja KiPoL).
+- dryftem.pl: strona „Trwają prace" zamiast gry (narzedzia/prace/). Włącza ją
+  „przerwa" przy wersji glowna w narzedzia/wersje.mjs. Beta działa dalej.
+  Strona postępów gości (postepy.html) zostaje.
+- Napis „Wersja testowa 0.5.1" w menu i przy wyborze wersji. Po kliknięciu
+  w menu widać listę zmian. Numer i opis są w claude/src/ui/Release.js.
+  Nową wersję dopisujemy na górze listy.
+- Budowanie z kodu claude/ nie wydaje już wycofanych plików (wersje.mjs,
+  „wycofane"). Wcześniej kopiowało cały katalog beta/.
+ZMODYFIKOWANE PLIKI:
+- claude/: deck.js, index.html, online-game.js, workshop.js,
+  driver-profile.js, stations.js, src/ui/garage.css, src/ui/ui.css
+- nowe: src/ui/Release.js, src/ui/release.css, narzedzia/prace/
+- narzedzia/: wersje.mjs, buduj.mjs, podglad.mjs, README.md, test.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 16/16 i testy budowania 10/10.
+- Chromium, zbudowana główna gra bez połączenia z serwerem: menu, film na
+  starcie, radio i film KiPoL na PC oraz na telefonie. Początek jazdy na PC.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a, iPada, kont ani pokoi online.
+- Pliki Radia VIP, „Serca" i „Spontana" nadal są w publicznym repozytorium w beta/.
+  Ich usunięcie wymaga osobnej zgody KiPoL.
+- Przed otwarciem dryftem.pl: licencja na muzykę z filmu na starcie albo
+  inny utwór. Do sprawdzenia też dźwięk filmu KiPoL.
+INFORMACJE DLA DRUGIEGO AI:
+- Mediów z beta/ nie usunięto. Korzystają z nich wersje archiwalne.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: ChatGPT Plus (wpis dodał Claude przy integracji)
