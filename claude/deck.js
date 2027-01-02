@@ -21,7 +21,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  const blockers=['edition','summer','workshop','campaign','ziomekPhone','gallery','cinema'].map(by)
  const allowed=()=>ready&&enabled&&!document.hidden&&(mode===0||mode===1||by('airPanel').open)&&!blockers.some(p=>p.open)
  function gain(){
-  const v=Number(level.value)/100,amount=v*(duck?.12:source?.23:1)
+  const v=Number(level.value)/100,amount=v*(duck||(source?.23:1))
   by('fmPercent').textContent=level.value+'%'
   if(bed){
    bed.gain.setTargetAtTime(amount,ctx.currentTime,.045)
@@ -138,7 +138,7 @@ export function makeDeck(classics,shuffle,unlock,decode,output=ctx=>ctx.destinat
  gain();show()
  return {
   state(m){mode=m;sync()},
-  speech(on){duck=on;if(on)silence();else gain()}
+  speech(on,level=.12){duck=on?level:0;if(on)silence();else gain()}
  }
 }
 

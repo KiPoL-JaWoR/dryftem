@@ -308,3 +308,8 @@ html[data-screen=pc] body.play #drive #beacon{grid-column:1/-1;margin:0;height:3
 .lockNote button{width:100%;height:46px;border:0;border-radius:4px;background:var(--amber);color:#14100a;font:700 17px var(--face)}
 #menu #garage em i{font-style:normal;white-space:pre}
 @media(min-width:901px) and (max-width:1699px){#menu #garage em i{display:none}}
+/* Lightning over the picture, under the buttons */
+#glare{position:fixed;inset:0;pointer-events:none;background:#fff}
+#glare[hidden]{display:none}
+#glare canvas{position:absolute;inset:0;width:100%;height:100%;dynamic-range-limit:no-limit}
+.lockNote button.plain{margin-top:10px;border:1px solid var(--line);background:#161f2a;color:var(--text)}
