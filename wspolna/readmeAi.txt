@@ -41,6 +41,27 @@ DZIENNIK (najnowsze na górze)
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/link-postepy, po połączeniu PR #62 (GAME-04)
+WYKONANE ZMIANY:
+- Okno „Profil kierowcy" ma link do przenoszenia postępów ze starej strony.
+  Wcześniej dryftem.pl nie mówił o tym graczom.
+ZMODYFIKOWANE PLIKI:
+- claude/index.html, narzedzia/test.mjs (dopuszcza tylko ten jeden link
+  do starego adresu) i ten dziennik.
+PRZEPROWADZONE TESTY:
+- claude/tests i testy budowania.
+- Chromium, zbudowana główna gra i wymyślone dane: okno na telefonie
+  i komputerze, link, przeniesienie postępów do nowej strony.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+- Safari może usunąć stare zapisy po 7 dniach bez wejścia na starą stronę.
+- Link działa, dopóki GitHub Pages jest włączone. Nie zmieniać repozytorium
+  na prywatne, zanim goście przeniosą postępy.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/zasady-wspolpracy, na podstawie gh-pages 2d7e1a0
 WYKONANE ZMIANY (tylko dokumentacja):
 - Nowe zasady współpracy według decyzji KiPoL: Claude jest liderem
