@@ -56,8 +56,6 @@ PRZEPROWADZONE TESTY:
 - Chromium z lokalnym serwerem i wymyślonymi kontami: zapis, godzina, ankieta,
   brak miejsc, panel, plik CSV, usunięcie konta, wyłączone zapisy.
 ZNANE BŁĘDY I OGRANICZENIA:
-- Beta i główna nie zbudują się, dopóki w polityce prywatności brakuje
-  administratora danych. To celowe.
 - Blokada jest po stronie gry. Osoba techniczna może ją obejść.
 - Nie sprawdzono Safari, iPhone'a, iPada ani żywego serwera.
 STATUS: DO WERYFIKACJI
