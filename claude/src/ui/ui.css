@@ -38,6 +38,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 #menu #garage button:nth-child(n)[aria-pressed=true] em{color:#ffd69a}
 #menu #garage button:nth-child(8) em:before{background:#8e3fd6}
 #menu #garage button:nth-child(9) em:before{background:#16181c}
+#menu #garage button:nth-child(10) em:before{background:#f6b70f}
+#menu #garage button:nth-child(11) em:before{background:linear-gradient(90deg,#0b0d12 50%,#f1f3f5 50%)}
 #carSheet{display:none}
 
 /* HUD, every screen */
@@ -107,8 +109,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
  #menu #actions #igProfile{height:40px}
  #menu #actions #filmLinks{gap:8px}
  #menu #venue{margin-top:.8vh}
- body:not(.play):not(.paused) #menu #garage{left:4vw;right:4vw;width:auto;bottom:calc(2.4vh + 44px);display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
- #menu #garage button:nth-child(n){height:clamp(58px,7.6vh,76px);padding:8px 8px 6px 10px;font-size:clamp(13px,1vw,18px);white-space:nowrap;overflow:hidden}
+ body:not(.play):not(.paused) #menu #garage{left:4vw;right:4vw;width:auto;bottom:calc(2.4vh + 44px);display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+ #menu #garage button:nth-child(n){height:clamp(58px,7.6vh,76px);padding:8px 6px 6px 8px;font-size:clamp(12px,.94vw,18px);white-space:nowrap;overflow:hidden}
  #menu #garage button:nth-child(n) em{font-size:clamp(11px,.8vw,14px);margin-top:5px;gap:5px}
  #menu #garage button:nth-child(n) em:before{flex:none;width:9px;height:9px}
  #menu #help{left:4vw;bottom:2.4vh;height:36px;align-items:center;gap:1.3vw;font-size:13px;max-width:none;flex-wrap:nowrap;white-space:nowrap}
@@ -296,3 +298,13 @@ body:has(#finish:not([hidden])) :is(#menu,#drive,#screenOpen){visibility:hidden}
 #duelPit button{border-radius:4px!important}
 #duelPit #duelTune{background:#161f2a;color:var(--text);border-color:#ffffff40}
 #toggleHud{transform:translateX(-50%)}
+/* Lights and siren of the patrol car */
+#beacon{pointer-events:auto;width:100%;height:37px;margin-top:6px;padding:0 6px;background:var(--glass);color:var(--text);border:1px solid var(--line);border-radius:4px;font:600 12px var(--face);white-space:nowrap;touch-action:manipulation}
+#beacon[aria-pressed=true]{background:linear-gradient(90deg,#7a1020,#12357f);border-color:#8fb4ff;color:#fff}
+#beacon[hidden],body:not(.play) #beacon{display:none!important}
+html[data-screen=pc] body.play #drive #beacon{grid-column:1/-1;margin:0;height:36px}
+.lockNote{max-width:min(88vw,360px);padding:22px;border:1px solid var(--line);border-radius:8px;background:#0e141c;color:var(--text);font:400 16px/1.45 var(--face)}
+.lockNote::backdrop{background:#000a}.lockNote h2{margin:0 0 8px;font-size:24px}.lockNote p{margin:0 0 10px}
+.lockNote button{width:100%;height:46px;border:0;border-radius:4px;background:var(--amber);color:#14100a;font:700 17px var(--face)}
+#menu #garage em i{font-style:normal;white-space:pre}
+@media(min-width:901px) and (max-width:1699px){#menu #garage em i{display:none}}

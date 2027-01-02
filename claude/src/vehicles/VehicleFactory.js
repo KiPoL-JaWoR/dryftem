@@ -5,6 +5,7 @@ import { CarMaterials } from './CarMaterials.js'
 import { fitTips } from './Exhausts.js'
 import { glowDisc } from '../visual/CarSignals.js'
 import { chains } from './Chains.js'
+import { H, W, drawPlate, drawSticker, stockSticker } from './Stickers.js'
 import { hubHeight, rimScale, settle } from '../physics/Breakdown.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
@@ -404,25 +405,30 @@ export class VehicleFactory {
       map.colorSpace = T.SRGBColorSpace
       return mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true }), 0, y, z)
     }
-    decal(
+    const plate = decal(
       model.golf ? .59 : coupe ? .527 : 0.561,
       rear + 0.024,
-      model.turbo ? 0.81 : 0.645,
+      0.645,
       0.137,
       model.plate,
       '#e9edff',
       '#13151b',
     )
+    drawPlate(plate.material.map.image.getContext('2d'), 512, 112)
     const decalY = wagon ? 1.24 : coupe ? 1.157 : 1.218
     const sticker=decal(
       decalY,
       backAt(decalY) + 0.051,
-      wagon ? 0.96 : 0.835,
-      wagon ? 0.216 : 0.154,
-      model.turbo ? 'SZERSZEŃ' : model.golf ? 'GOLF IV' : model.police ? 'POLICJA' : wagon ? 'Zuzmat' : '#DRYFTEM',
+      1.08,
+      0.422,
+      '',
       'transparent',
       '#ffffff',
     )
+    const wear = sticker.material.map.image, pen = wear.getContext('2d')
+    wear.width = W; wear.height = H
+    drawSticker(pen, stockSticker(model))
+    sticker.material.map.anisotropy = 8
     sticker.rotation.x = Math.atan2(glassTop - glassBase, roof - 0.89)
     if(model.golf){
       decal(.805,rear+.006,.117,.092,'VW','#152134','#f0f3f6')
@@ -457,7 +463,7 @@ export class VehicleFactory {
     }
     let beacons
     if (model.police) {
-      const blue = lamp(0x0062d4),
+      const blue = lamp(0xe6eaee),
         r = lamp(0xff1226),
         b = lamp(0x009dff)
       box(0, 1.414, 0.2, 1.24, 0.062, 0.28, rubber)
@@ -466,12 +472,12 @@ export class VehicleFactory {
         box(0.412 * s, 1.49, 0.2, 0.38, 0.115, 0.24, s > 0 ? r : b)
         box(0.894 * s, 0.64, 0.03, 0.021, 0.22, 3.78, blue)
         box(0.896 * s, 0.778, 0.03, 0.021, 0.033, 3.78, lamp(0xdfff36))
-        const panel = decal(0.64, 0.02, 1.25, 0.211, 'POLICJA', '#0062d4', '#ffffff')
+        const panel = decal(0.64, 0.02, 1.25, 0.211, 'POLICE', '#f1f3f5', '#15171b')
         panel.position.x = 0.91 * s
         panel.rotation.y = (s * Math.PI) / 2
       }
       box(0, 0.39, -2.16, 1.64, 0.18, 0.04, blue)
-      decal(0.4, -2.19, 0.9, 0.16, 'POLICJA', '#0062d4', 'white').rotation.y = Math.PI
+      decal(0.4, -2.19, 0.9, 0.16, 'POLICE', '#0b0d12', 'white').rotation.y = Math.PI
       beacons = { r, b }
       car.userData.flash = (red, on) => {
         r.emissiveIntensity = red && on ? 3 : 0
@@ -486,8 +492,8 @@ export class VehicleFactory {
       white.emissiveIntensity = on ? 3 : 0
       white.color.set(on ? 0xfff6df : 0x3e4853)
     }
-    const decalMap=sticker.material.map, original=decalMap.image
-    const custom=original.cloneNode()
+    const decalMap=sticker.material.map
+    let worn='|'
     const rim=silver.clone(),blackRim=model.team?silver.clone():rim
     wheels.forEach(w=>w.traverse(o=>{if(o.material===silver)o.material=model.team && (w.position.z>0)===(model.team===1)?blackRim:rim}))
     const solid=car.children.filter(o=>!wheels.includes(o)&&o!==tips).map(o=>[o,o.position.y])
@@ -510,12 +516,12 @@ export class VehicleFactory {
       fitTips(tips,s.exhaust||'')
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100
-      if(s.sticker){
-        const ctx=custom.getContext('2d')
-        ctx.clearRect(0,0,512,112);ctx.fillStyle='#ffcf68';ctx.font='italic 900 88px Arial'
-        ctx.textAlign='center';ctx.fillText(s.sticker,256,89,480)
+      const next=(s.sticker||'')+'|'+(s.stickerStyle||'')
+      if(next!==worn){
+        worn=next
+        drawSticker(pen,s.sticker||stockSticker(model),s.stickerStyle||'')
+        decalMap.needsUpdate=true
       }
-      decalMap.image=s.sticker?custom:original;decalMap.needsUpdate=true
     }
     const laced=[]
     car.userData.update = (motion, brake, rough, enhanced=true, wet=0) => {

@@ -40,6 +40,33 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/tablice-i-naklejki, na podstawie gh-pages d6fcf0d
+WYKONANE ZMIANY:
+- Wersja 0.5.6. Wszystkie auta mają czarną tablicę #DRYFTEM.
+- Naklejki na tylnej szybie: src/vehicles/Stickers.js (napisy i rodzaje)
+  oraz Partners.js (MANDA i SIDEFORCE, za zgodą Ziomka, potwierdził KiPoL).
+  Nowe pole nastaw: stickerStyle. Online idą razem jako NAPIS|rodzaj.
+- Nowe auto Taxi, numer 11. Numery 0–10 się nie zmieniły.
+- Radiowóz czarno-biały z napisem POLICE. Oba auta mają czworo drzwi.
+- Radiowóz (numer 9) jest dostępny dla każdego, bez tuningu, z nastawami
+  auta nr 2 (420 KM). Światła i syrena: src/vehicles/Beacon.js, przycisk
+  lub K. Online stan idzie w pozycji 8 pakietu pozy: światła drogowe + 2×tryb.
+- „Graj jako gość" jest ukryte, dopóki serwer nie powie, czy trwają zapisy.
+ZMODYFIKOWANE PLIKI:
+- claude/: index.html, online-game.js, duo.js, customs.js, showroom.js,
+  records.js, driver-profile.js, duo-sound.js, src/ui/, src/vehicles/,
+  tests/stickers.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 18/18, testy budowania 10/10, Chromium na PC i telefonie,
+  dwóch graczy na lokalnym serwerze (P2P).
+ZNANE BŁĘDY I OGRANICZENIA:
+- Naklejki online wymagają zmiany w dryftem-serwery (claude/naklejki).
+- Nie sprawdzono Safari ani iPada.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/otwarcie-testow, na podstawie gh-pages f4206f8
 WYKONANE ZMIANY:
 - Przygotowanie do otwartych testów. W głównej grze telefon Ziomka otwiera

@@ -187,6 +187,14 @@ const coupe46 = {
   },
   extra: ({ S, B, mats }) => { const on = at(B); S.strip(mats.paint, 50, (t, off) => on(mix(-0.7, 0.7, t), 0.925, off), 0.06, { lift: 0.006, dome: 0.018 }) },
 }
+// Four doors on the same platform, for the patrol car and the taxi
+const saloon46 = {
+  ...coupe46, doors: [[-0.735, 0.02], [0.335, 0], [0.99, 0.13]], handles: [0.17, 0.83], strips: [[-0.785, 0.32], [0.35, 0.975]], top: true,
+  green: {
+    ...coupe46.green, b0: 1.78, b1: 1.06, y: curve([[-0.2, 1.31], [0.3, 1.34], [0.75, 1.342], [1.08, 1.318]]), sticker: 0.79,
+    panes: [[null, () => 0.295], [() => 0.375, (t) => mix(1.3, 0.79, t ** 1.15)]],
+  },
+}
 // The E46 Compact face: separate round units under one clear cover
 const roundFront = {
   holes: [[0.25, 0.88, 0.555, 0.88]],
@@ -319,6 +327,7 @@ export function specFor(model) {
   if (model.golf) return golf4
   if (model.wagon) return touring36
   if (model.turbo) return compact46
+  if (model.saloon) return saloon46
   if (model.coupe) return coupe46
   return model.chameleon ? { ...compact36, rim: 'cross', extra: spoiler('paint'), bumperTrim: 0, stripPaint: true } : compact36
 }
