@@ -295,7 +295,7 @@ export function remaster(ctx) {
     plate.position.set(0, q[1], q[2] + 0.009); plate.rotation.x = tilt
     S.block(trim, 0, q[1], q[2] - 0.003, 0.672, 0.158, 0.018, 0.008, [tilt, 0, 0])
     for (const s of [1, -1]) S.block(lamps ? lamps.reverse : ice, s * 0.13, q[1] + 0.094, q[2] + 0.004, 0.05, 0.012, 0.018, 0.004)
-    const w = sticker.geometry.parameters.width, h = sticker.geometry.parameters.height, t = G.sticker
+    const w = sticker.geometry.parameters.width, h = sticker.geometry.parameters.height, t = G.sticker - 0.13
     const y0 = plan(3, 0)[1], y1 = plan(3, 1)[1], z0 = plan(3, 0)[2], z1 = plan(3, 1)[2], len = hypot(y1 - y0, z1 - z0)
     const g = new T.PlaneGeometry(w, h, 24, 2), p = g.attributes.position
     for (let i = 0; i < p.count; i++) {

@@ -5,6 +5,7 @@ import { CarMaterials } from './CarMaterials.js'
 import { fitTips } from './Exhausts.js'
 import { glowDisc } from '../visual/CarSignals.js'
 import { chains } from './Chains.js'
+import { H, W, drawPlate, drawSticker, stockSticker } from './Stickers.js'
 import { hubHeight, rimScale, settle } from '../physics/Breakdown.js'
 
 // Batch only rigid, untextured parts. Keep the steering pivots and decals independent.
@@ -404,25 +405,30 @@ export class VehicleFactory {
       map.colorSpace = T.SRGBColorSpace
       return mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true }), 0, y, z)
     }
-    decal(
+    const plate = decal(
       model.golf ? .59 : coupe ? .527 : 0.561,
       rear + 0.024,
-      model.turbo ? 0.81 : 0.645,
+      0.645,
       0.137,
       model.plate,
       '#e9edff',
       '#13151b',
     )
+    drawPlate(plate.material.map.image.getContext('2d'), 512, 112)
     const decalY = wagon ? 1.24 : coupe ? 1.157 : 1.218
     const sticker=decal(
       decalY,
       backAt(decalY) + 0.051,
-      wagon ? 0.96 : 0.835,
-      wagon ? 0.216 : 0.154,
-      model.turbo ? 'SZERSZEŃ' : model.golf ? 'GOLF IV' : model.police ? 'POLICJA' : wagon ? 'Zuzmat' : '#DRYFTEM',
+      1.08,
+      0.304,
+      '',
       'transparent',
       '#ffffff',
     )
+    const wear = sticker.material.map.image, pen = wear.getContext('2d')
+    wear.width = W; wear.height = H
+    drawSticker(pen, stockSticker(model))
+    sticker.material.map.anisotropy = 8
     sticker.rotation.x = Math.atan2(glassTop - glassBase, roof - 0.89)
     if(model.golf){
       decal(.805,rear+.006,.117,.092,'VW','#152134','#f0f3f6')
@@ -486,8 +492,8 @@ export class VehicleFactory {
       white.emissiveIntensity = on ? 3 : 0
       white.color.set(on ? 0xfff6df : 0x3e4853)
     }
-    const decalMap=sticker.material.map, original=decalMap.image
-    const custom=original.cloneNode()
+    const decalMap=sticker.material.map
+    let worn='|'
     const rim=silver.clone(),blackRim=model.team?silver.clone():rim
     wheels.forEach(w=>w.traverse(o=>{if(o.material===silver)o.material=model.team && (w.position.z>0)===(model.team===1)?blackRim:rim}))
     const solid=car.children.filter(o=>!wheels.includes(o)&&o!==tips).map(o=>[o,o.position.y])
@@ -510,12 +516,12 @@ export class VehicleFactory {
       fitTips(tips,s.exhaust||'')
       tips.scale.y=s.pipe?1.55:1
       tips.position.y=.18*(1-tips.scale.y)+s.height/100
-      if(s.sticker){
-        const ctx=custom.getContext('2d')
-        ctx.clearRect(0,0,512,112);ctx.fillStyle='#ffcf68';ctx.font='italic 900 88px Arial'
-        ctx.textAlign='center';ctx.fillText(s.sticker,256,89,480)
+      const next=(s.sticker||'')+'|'+(s.stickerStyle||'')
+      if(next!==worn){
+        worn=next
+        drawSticker(pen,s.sticker||stockSticker(model),s.stickerStyle||'')
+        decalMap.needsUpdate=true
       }
-      decalMap.image=s.sticker?custom:original;decalMap.needsUpdate=true
     }
     const laced=[]
     car.userData.update = (motion, brake, rough, enhanced=true, wet=0) => {

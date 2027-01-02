@@ -229,7 +229,7 @@ function createStudio(){
   if(['turbo','v8'].includes(field)&&!cut)view('engine')
   if(field==='paint'&&cut)view('all')
   if(field==='exhaust'&&!cut&&focus!=='pipes')view('pipes')
-  if(['sticker','pipe'].includes(field)&&focus!=='back')view('back')
+  if(['sticker','stickerStyle','pipe'].includes(field)&&focus!=='back')view('back')
   if(['rim','height'].includes(field)&&focus!=='side')view('side')
   if(['spring'].includes(field)&&(!cut||focus==='engine'))view('cut')
   if(['pressure','frontBar'].includes(field))view(field==='pressure'?'back':'front')
