@@ -40,6 +40,21 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/kontakt-dryftem, po połączeniu PR #65 i #66
+WYKONANE ZMIANY:
+- Wersja 0.5.2: w oknie twórcy gry jest kontakt@dryftem.pl zamiast
+  prywatnego adresu. Ten sam adres na stronie „Trwają prace".
+ZMODYFIKOWANE PLIKI:
+- claude/index.html, claude/src/ui/Release.js, narzedzia/prace/index.html
+PRZEPROWADZONE TESTY:
+- claude/tests, testy budowania, wygląd w Chromium na PC i telefonie.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Dawna gra w głównym katalogu i historia Git nadal zawierają stary adres.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/wersja-0.5.1, na podstawie gh-pages 561098f
 WYKONANE ZMIANY:
 - Wersja 0.5.1 na prośbę KiPoL: bez Radia VIP, utworu „Serce" i filmu
