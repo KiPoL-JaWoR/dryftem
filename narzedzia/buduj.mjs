@@ -17,12 +17,17 @@ const media=/\.(mp3|mp4|webp|jpg|png)$/
 export const dozwolone=/^(?:index\.html|postepy\.html|licencje\.txt|_headers|(?:[\w.-]+\/)*[\w.-]+\.(?:js|css|mp3|mp4|webp|jpg|png))$/
 export const MAX=25*1024*1024
 
-export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={}){
+export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(tu,'wydanie',nazwa)}={}){
  const wersja=wersje[nazwa]??stop('Nie ma wersji „'+nazwa+'”. Do wyboru: '+Object.keys(wersje).join(', '))
- const strona=path.join(repo,wersja.kod??'','index.html')
- let html=fs.readFileSync(strona,'utf8')
+ const strona=path.join(repo,wersja.kod,'index.html'),doPodmiany=wersja.serwer?podmieniane(wersja.kod):[],podmienione=new Set()
+ const wczytaj=p=>{
+  const s=fs.readFileSync(p,'utf8'),n=path.basename(p)
+  if(path.dirname(p)!==path.dirname(strona)||!doPodmiany.includes(n))return s
+  podmienione.add(n);return podmien(wersja.kod,n,s,wersja.serwer)
+ }
+ let html=wczytaj(strona)
  const kod=path.resolve(path.dirname(strona),html.match(/<base href="([^"]+)">/)?.[1]??'.')
- const zBety=kod!==path.join(repo,'beta')&&wersja.izolacja
+ const zBety=wersja.kod!=='beta'
  fs.rmSync(cel,{recursive:true,force:true});fs.mkdirSync(cel,{recursive:true})
  const pisz=(nazwa,dane)=>{const p=path.join(cel,nazwa);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,dane)}
  // Adres pliku na nowej stronie. Katalog z kodem staje się jej początkiem.
@@ -36,7 +41,7 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
  const mapa=new Map(Object.entries(JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)?.[1]??'{"imports":{}}').imports).map(([a,b])=>[pelny(kod,a),pelny(kod,b)]))
  const adresy=new Map() // plik -> numery ?v=, pod którymi gra go wczytuje
 
- const worklety=new Set(),podmienione=new Set()
+ const worklety=new Set()
  const plugin={name:'dryftem',setup(b){
   b.onResolve({filter:/^\.\.?\//},a=>{
    if(a.kind==='entry-point')return
@@ -45,10 +50,7 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
    return {path:p}
   })
   b.onLoad({filter:/\.js$/},a=>{
-   let kodJs=fs.readFileSync(a.path,'utf8')
-   if(wersja.serwer&&path.dirname(a.path)===kod&&podmieniane.includes(path.basename(a.path))){
-    kodJs=podmien(path.basename(a.path),kodJs,wersja.serwer);podmienione.add(path.basename(a.path))
-   }
+   let kodJs=wczytaj(a.path)
    // esbuild nie widzi importów, których ścieżka jest w zmiennej.
    kodJs=kodJs.replace(/for\(const path of \[([^\]]+)\]\)import\(path\)\.catch\(([^\n]+)\)\n/,(_,lista,obsluga)=>
     lista.split(',').map(p=>'{const path='+p+';import('+p+').catch('+obsluga+')}').join('\n')+'\n')
@@ -63,7 +65,7 @@ export async function buduj(nazwa,{adres='',cel=path.join(tu,'wydanie',nazwa)}={
   bundle:true,splitting:true,format:'esm',minify:true,target:['es2022','safari16.4'],
   entryNames:'[name]-[hash]',chunkNames:'[name]-[hash]',legalComments:'none',sourcemap:false,metafile:true,logLevel:'warning',
  })
- if(wersja.serwer&&podmienione.size!==podmieniane.length)stop('Nie podmieniono serwera we wszystkich plikach')
+ if(podmienione.size!==doPodmiany.length)stop('Nie podmieniono serwera we wszystkich plikach')
  const wejscie=path.basename(Object.entries(wynik.metafile.outputs).find(([,o])=>o.entryPoint?.endsWith('driver-profile.js'))[0])
  const js=async(p,opcje={})=>(await transform(fs.readFileSync(p,'utf8'),{minify:true,legalComments:'none',target:'es2022',...opcje})).code
  for(const p of worklety)pisz(naStronie(p),await js(p,{format:'esm'}))
@@ -163,7 +165,7 @@ ${wersja.prywatna?'  X-Robots-Tag: noindex\n':''}`+Object.keys(wynik.metafile.ou
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const a=process.argv.slice(2),i=a.indexOf('--adres'),adres=i<0?'':a.splice(i,2)[1]
+ const a=process.argv.slice(2),i=a.indexOf('--adres'),adres=i<0?undefined:a.splice(i,2)[1]
  const MB=n=>(n/1e6).toFixed(1)+' MB'
  for(const n of a.length?a:['claude']){
   const r=await buduj(n,{adres})

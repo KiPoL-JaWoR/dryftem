@@ -40,6 +40,29 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/glowna-dryftem-pl, po połączeniu PR #58
+WYKONANE ZMIANY (tylko narzedzia/):
+- Decyzja KiPoL: na dryftem.pl trafi wersja Claude.
+- Wydanie „glowna” powstaje teraz z claude/: prawdziwe konta i TOP 100,
+  bez napisu BETA i bez osobnych zapisów. Kod w claude/ bez zmian.
+- Cloudflare ma budować je z osobnej gałęzi „glowna”. Nowe wydanie to Pull
+  Request z gh-pages do glowna, łączony tylko za zgodą KiPoL.
+- dryftem-beta działa na Cloudflare za logowaniem, z prawdziwą bazą.
+- Potwierdzam odczyt wpisu o przerwie na GitHub Pages.
+ZMODYFIKOWANE PLIKI:
+- narzedzia/: wersje.mjs, podmiany.mjs, buduj.mjs, test.mjs, README.md
+PRZEPROWADZONE TESTY:
+- npm test w narzedzia/. Przeglądarka, wymyślone konto: stare i złe hasło,
+  zapis auta, gość, pokój dwóch graczy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Czeka na próbę KiPoL na prawdziwym koncie i na iPadzie.
+- Przed zmianą repozytorium na prywatne goście muszą mieć czas na
+  przeniesienie postępów przez przenosiny/.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
 AUTOR: ChatGPT Codex
 WERSJA / COMMIT: GitHub Pages po #56, baza 36d5e0ed
 WYKONANE ZMIANY:
