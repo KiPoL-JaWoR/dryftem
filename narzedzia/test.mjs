@@ -22,7 +22,10 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  const html=czytaj('index.html'),js=r.pliki.filter(([p])=>p.endsWith('.js')).map(([p])=>czytaj(p)).join('\n')
  assert.ok(r.pliki.every(([p])=>dozwolone.test(p)))
  assert.ok(!r.pliki.some(([p])=>/tests|docs|readmeAi|\.md$|\.map$|wydanie-/.test(p)))
- assert.ok(!/importmap|github\.io|<!--/.test(html))
+ // Stary adres może wystąpić tylko raz: w linku do przenoszenia postępów gości.
+ const czesci=html.split('href="https://kipol-jawor.github.io/dryftem/przenosiny/"')
+ assert.equal(czesci.length,n==='wspolna'?1:2)
+ assert.ok(!/importmap|github\.io|<!--/.test(czesci.join('')))
  if(n==='glowna'){
   assert.ok(!/\bBETA\b|noindex|wersja\.js/.test(html)&&!/noindex/i.test(czytaj('_headers')))
   assert.ok(html.includes('<link rel="canonical" href="https://dryftem.pl/">'))

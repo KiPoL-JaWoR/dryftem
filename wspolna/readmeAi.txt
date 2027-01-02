@@ -40,6 +40,44 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-02
+AUTOR: ChatGPT Plus (wpis dodał Claude przy integracji)
+WERSJA / COMMIT: PR #63, ea2dee0, na podstawie gh-pages 62c9d60 (GAME-03)
+WYKONANE ZMIANY:
+- Dwa nowe testy klienta bez sieci: pokój i pojedynek. Kod gry bez zmian.
+ZMODYFIKOWANE PLIKI:
+- claude/tests/room-lifecycle.mjs, claude/tests/dual-lifecycle.mjs
+PRZEPROWADZONE TESTY:
+- Plus: zestaw klienta 16/16. Claude: 16/16 trzy razy oraz próba z celowo
+  zepsutym kodem, testy wykrywają błędy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez próby online i na dwóch sieciach. Atrapy nie zastępują prawdziwej sieci.
+- GAME-08: po wyjściu gospodarza gość czeka bez końca, a nowy gracz nie może
+  dołączyć. Poprawka będzie osobnym zadaniem.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/link-postepy, po połączeniu PR #62 (GAME-04)
+WYKONANE ZMIANY:
+- Okno „Profil kierowcy" ma link do przenoszenia postępów ze starej strony.
+  Wcześniej dryftem.pl nie mówił o tym graczom.
+ZMODYFIKOWANE PLIKI:
+- claude/index.html, narzedzia/test.mjs (dopuszcza tylko ten jeden link
+  do starego adresu) i ten dziennik.
+PRZEPROWADZONE TESTY:
+- claude/tests i testy budowania.
+- Chromium, zbudowana główna gra i wymyślone dane: okno na telefonie
+  i komputerze, link, przeniesienie postępów do nowej strony.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+- Safari może usunąć stare zapisy po 7 dniach bez wejścia na starą stronę.
+- Link działa, dopóki GitHub Pages jest włączone. Nie zmieniać repozytorium
+  na prywatne, zanim goście przeniosą postępy.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/zasady-wspolpracy, na podstawie gh-pages 2d7e1a0
 WYKONANE ZMIANY (tylko dokumentacja):
