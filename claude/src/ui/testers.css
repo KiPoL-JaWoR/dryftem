@@ -1,7 +1,7 @@
 /* Test sign-up, survey and the owner's panel. */
 .testBox{box-sizing:border-box;width:min(520px,94vw);max-height:92dvh;padding:clamp(18px,4vw,28px);overflow:auto;overscroll-behavior:contain;text-align:left;border:1px solid #ffffff2e;border-radius:6px;background:var(--ink);color:var(--text);font:400 16px/1.5 var(--face)}
 .testBox::backdrop{background:#061420e8}
-.testBox *{touch-action:pan-y}.testBox form{float:none;display:block;margin:0}
+.testBox,.testBox *{touch-action:pan-y}.testBox form{float:none;display:block;margin:0}
 .testBox h2{margin:0 0 12px;font:700 26px/1.15 var(--face);letter-spacing:0;text-transform:none;color:var(--text)}
 .testBox p{margin:10px 0}.testBox ul{margin:0 0 16px;padding-left:1.2em}.testBox li{margin:6px 0}
 .testBox a{color:var(--mint);text-underline-offset:3px}

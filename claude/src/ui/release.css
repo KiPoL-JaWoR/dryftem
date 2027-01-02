@@ -6,7 +6,9 @@ body.duelPause #testBadge{display:none}
 #edition .testNote{margin:10px 0;font:500 15px/1.4 var(--face);color:var(--text)}
 #edition .testNote b{display:inline-block;margin-right:6px;padding:3px 9px;border-radius:4px;background:var(--amber);color:#14100a}
 #testInfo{box-sizing:border-box;width:min(520px,92vw);max-height:88dvh;padding:22px;overflow:auto;overscroll-behavior:contain;text-align:left;border:1px solid #ffffff2e;border-radius:6px;background:var(--ink);color:var(--text);font:400 16px/1.5 var(--face)}
-#testInfo *{touch-action:pan-y}
+#testInfo,#testInfo *{touch-action:pan-y}
+#testInfo button.cross,.testBox button.cross{position:sticky;top:0;z-index:2;float:right;width:44px;min-height:44px;height:44px;margin:-8px -8px 0 8px;padding:0;border:1px solid #ffffff40;border-radius:50%;background:#161f2a;color:var(--text);font:700 18px var(--face)}
+#testInfo summary{margin-top:18px;min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--amber)}
 #testInfo::backdrop{background:#061420d0}
 #testInfo h2{margin:0 0 8px;font:700 24px/1.15 var(--face);color:var(--amber)}
 #testInfo h3{margin:18px 0 4px;font:700 18px var(--face)}
