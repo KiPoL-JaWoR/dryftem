@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {buduj,dozwolone} from './buduj.mjs'
 import {podmien} from './podmiany.mjs'
-import {serwerGraczy} from './wersje.mjs'
+import {serwerGraczy,wycofane} from './wersje.mjs'
 import {zbierz,sprawdz,zapisz,paczka,znany,FORMAT} from './postepy/zapisy.js'
 
 class Magazyn{
@@ -21,6 +21,7 @@ for(const n of ['claude','wspolna','beta','glowna'])test('wydanie '+n,async()=>{
  const r=await buduj(n,{cel:path.join(tmp,n)}),czytaj=p=>fs.readFileSync(path.join(r.cel,p),'utf8')
  const html=czytaj('index.html'),js=r.pliki.filter(([p])=>p.endsWith('.js')).map(([p])=>czytaj(p)).join('\n')
  assert.ok(r.pliki.every(([p])=>dozwolone.test(p)))
+ if(n!=='wspolna')assert.ok(!r.pliki.some(([p])=>wycofane.test(p))&&r.pliki.some(([p])=>p==='tandem.mp4'))
  assert.ok(!r.pliki.some(([p])=>/tests|docs|readmeAi|\.md$|\.map$|wydanie-/.test(p)))
  // Stary adres może wystąpić tylko raz: w linku do przenoszenia postępów gości.
  const czesci=html.split('href="https://kipol-jawor.github.io/dryftem/przenosiny/"')

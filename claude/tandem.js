@@ -1,7 +1,9 @@
 const by=id=>document.getElementById(id)
 export function tandemIntro(){
  const modal=by('summer'),video=by('tandem'),mirror=by('ocean'),ctx=mirror.getContext('2d')
- const enabled=by('summerOn'),mute=by('summerMute'),skip=by('summerSkip')
+ const enabled=by('summerOn'),again=by('summerMute'),skip=by('summerSkip')
+ // Silent on purpose: the music in the original film may not be used in the game.
+ video.muted=true
  let first=true,frame=-1,session=0
  try{enabled.checked=localStorage.beta_summer!=='off'}catch{}
  enabled.onchange=()=>{try{localStorage.beta_summer=enabled.checked?'on':'off'}catch{}}
@@ -28,42 +30,33 @@ export function tandemIntro(){
   video.pause()
   if(modal.open)modal.close()
  }
- function label(){
-  mute.textContent=video.muted?'WŁĄCZ DŹWIĘK':'WYCISZ'
- }
  async function start(){
   const current=++session
-  label()
+  again.hidden=true
   try{await video.play()}catch(e){
    if(current!==session||document.hidden)return
-   if(e.name==='NotAllowedError'&&!video.muted){
-    video.muted=true;return start()
-   }
-   mute.textContent='▶ ODTWÓRZ'
+   again.textContent='▶ ODTWÓRZ';again.hidden=false
   }
  }
  function play(){
   if(modal.open)return
   frame=-1
-  video.muted=by('music').getAttribute('aria-pressed')==='false'
-  video.volume=.8
   if(video.error)video.load()
   video.currentTime=0
   modal.showModal()
   start()
  }
  video.onended=stop
- video.onerror=()=>{mute.textContent='▶ SPRÓBUJ PONOWNIE'}
- mute.onclick=()=>{
+ video.onerror=()=>{again.textContent='▶ SPRÓBUJ PONOWNIE';again.hidden=false}
+ again.onclick=()=>{
   if(video.error)video.load()
-  if(video.paused){video.muted=false;start()}
-  else{video.muted=!video.muted;label()}
+  start()
  }
  skip.onclick=stop
  modal.oncancel=e=>{e.preventDefault();stop()}
  modal.onkeydown=e=>{
   e.stopPropagation()
-  if(e.code==='Space'&&e.target!==mute){e.preventDefault();stop()}
+  if(e.code==='Space'&&e.target!==again){e.preventDefault();stop()}
  }
  document.addEventListener('visibilitychange',()=>{
   if(!modal.open)return

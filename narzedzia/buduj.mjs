@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
-import {wersje,staryAdres,serwery} from './wersje.mjs'
+import {wersje,wycofane,staryAdres,serwery} from './wersje.mjs'
 import {podmien,podmieniane} from './podmiany.mjs'
 
 const tu=path.dirname(fileURLToPath(import.meta.url)),repo=path.dirname(tu)
@@ -109,7 +109,7 @@ export async function buduj(nazwa,{adres=wersje[nazwa]?.adres??'',cel=path.join(
  const kopiuj=(zrodlo,do_)=>{
   for(const e of fs.readdirSync(zrodlo,{withFileTypes:true})){
    if(e.isDirectory()){if(!['tests','docs'].includes(e.name))kopiuj(path.join(zrodlo,e.name),path.posix.join(do_,e.name))}
-   else if(media.test(e.name))pisz(path.posix.join(do_,e.name),fs.readFileSync(path.join(zrodlo,e.name)))
+   else if(media.test(e.name)&&!(wersja.kod==='claude'&&wycofane.test(path.posix.join(do_,e.name))))pisz(path.posix.join(do_,e.name),fs.readFileSync(path.join(zrodlo,e.name)))
   }
  }
  kopiuj(kod,'')

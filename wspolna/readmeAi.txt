@@ -38,6 +38,36 @@ STATUS: ZAKOŃCZONE / W TRAKCIE / DO WERYFIKACJI
 DZIENNIK (najnowsze na górze)
 ================================================
 
+DATA: 2027-01-02
+AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/wersja-0.5.1, na podstawie gh-pages 561098f
+WYKONANE ZMIANY:
+- Wersja 0.5.1 na prośbę KiPoL: bez Radia VIP, bez filmu „Spontan"
+  i z niemym filmem na starcie.
+- Napis „Wersja testowa 0.5.1" w menu i przy wyborze wersji. Po kliknięciu
+  w menu widać listę zmian. Numer i opis są w claude/src/ui/Release.js.
+  Nową wersję dopisujemy na górze listy.
+- Budowanie z kodu claude/ nie wydaje już wycofanych plików (wersje.mjs,
+  „wycofane"). Wcześniej kopiowało cały katalog beta/.
+ZMODYFIKOWANE PLIKI:
+- claude/: deck.js, index.html, online-game.js, tandem.js, workshop.js,
+  driver-profile.js, src/ui/garage.css, src/ui/ui.css
+- nowe: claude/tandem.mp4 (bez dźwięku), src/ui/Release.js, src/ui/release.css
+- narzedzia/: wersje.mjs, buduj.mjs, test.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 16/16 i testy budowania 9/9.
+- Chromium, zbudowana główna gra bez połączenia z serwerem: menu, film na
+  starcie, radio i film KiPoL na PC oraz na telefonie. Początek jazdy na PC.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a, iPada, kont ani pokoi online.
+- Pliki Radia VIP i „Spontan" nadal są w publicznym repozytorium w beta/.
+  Ich usunięcie wymaga osobnej zgody KiPoL.
+- Do decyzji KiPoL: utwór „Serce" (LSO / prod. CMAZ) i dźwięk filmu KiPoL.
+INFORMACJE DLA DRUGIEGO AI:
+- Mediów z beta/ nie usunięto. Korzystają z nich wersje archiwalne.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
 ------------------------------------------------
 DATA: 2027-01-02
 AUTOR: ChatGPT Plus (wpis dodał Claude przy integracji)

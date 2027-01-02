@@ -29,7 +29,7 @@ import {createCabin,seatOffset,turnHead,wheelTurn} from './cabin.js'
 import {starterId,settings,setWear,install,spec,modified} from './customs.js'
 import {beginRun,endRun} from './records.js?v=cf1'
 import {updateLoads,drawLoads} from './src/physics/Loads.js'
-import {tandemIntro} from './tandem.js?v=f039733901'
+import {tandemIntro} from './tandem.js?v=rel1'
 import {VisualSettings,flags} from './src/visual/VisualSettings.js'
 import {Upscaler} from './src/visual/Upscaler.js'
 import {hardware,autoProfile,measured,remember,findProfile,ceiling,learned,frameCost,afterDrive} from './src/visual/Hardware.js'
@@ -492,7 +492,6 @@ window.onkeydown=e=>{
  if($('#career').open||e.target.id==='careerOpen'&&['Enter','Space'].includes(e.code))return
  if(e.target.closest?.('#duelPit')&&['Space','Enter'].includes(e.code))return
  if($('#campaign').open||e.target.id==='rescue')return
- if($('#vipPanel').open)return
  if($('#pitStop').open||$('#tow').open)return
  if($('#cupPod').open||$('#cupList').open||e.target.closest?.('#cupBar')&&['Space','Enter'].includes(e.code))return
  if(e.target.closest?.('#cbPanel')||e.target.closest?.('#cbBar')&&['Space','Enter'].includes(e.code))return

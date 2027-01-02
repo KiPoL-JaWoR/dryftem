@@ -12,8 +12,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 #top button,#drive #assist,#screenOpen,#menu #creator,#menu #actions :is(#careerOpen,#duoOpen,#records,#films,#igProfile,#hang,#rescue,#rpOpen),#toggleHud{
  background:var(--glass);color:var(--text);border:1px solid var(--line);border-radius:4px;font-family:var(--face);font-weight:600;font-style:normal;letter-spacing:.02em;transform:none;box-shadow:none}
 :is(#top button,#drive #assist,#screenOpen,#menu #creator,#toggleHud,#menu #actions :is(#careerOpen,#duoOpen,#records,#films,#igProfile,#hang,#rescue,#rpOpen)):hover{background:#1d2834;color:#fff;border-color:#ffffff70}
-#top #music[aria-pressed=true],#top #vipOpen[aria-pressed=true]{color:var(--mint);border-color:#7fe9c866;background:var(--glass)}
-#top [aria-pressed=false]:not(#vipOpen){color:#8d99a6}
+#top #music[aria-pressed=true]{color:var(--mint);border-color:#7fe9c866;background:var(--glass)}
+#top [aria-pressed=false]:not(#airOpen){color:#8d99a6}
 #drive #assist[aria-pressed=true]{color:var(--mint);border-color:#7fe9c866}
 #drive #assist[aria-pressed=false]{color:var(--amber);border-color:#ffb74977}
 #screenOpen svg,#toggleHud svg{color:var(--soft)}
@@ -176,11 +176,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
  #menu #actions :is(#careerOpen,#duoOpen,#records,#films){padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){#garageBadge span,#garageBadge span:after{animation:none}}
-#top :is(#vipOpen,#airOpen){transform:none;border:1px solid var(--line);background:var(--glass);color:var(--text);font:600 13px var(--face);letter-spacing:.02em;border-radius:4px;box-shadow:none}
+#top #airOpen{transform:none;border:1px solid var(--line);background:var(--glass);color:var(--text);font:600 13px var(--face);letter-spacing:.02em;border-radius:4px;box-shadow:none}
 #top #airOpen{right:0}
 @media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
- #top :is(#vipOpen,#airOpen){height:36px;padding:0 13px;top:calc(100% + 8px)}
- #top #vipOpen{right:126px}
+ #top #airOpen{height:36px;padding:0 13px;top:calc(100% + 8px)}
  #top #airOpen{min-width:118px}
  #menu #garageBadge{top:calc(3vh + 100px)}
  html[data-screen=pc] #hud #km{display:inline-block;margin-top:8px}
@@ -230,7 +229,7 @@ body:has(#finish:not([hidden])) :is(#menu,#drive,#screenOpen){visibility:hidden}
  #carSheet span{font-size:17px}#carSheet b{font-size:30px}#carSheet p{font-size:20px}
  #top button,#drive #assist,#screenOpen{height:54px!important;font-size:18px!important;padding:0 18px}
  #top #fmSkip{height:44px!important}
- #top #vipOpen{right:178px}#top #airOpen{min-width:168px}
+ #top #airOpen{min-width:168px}
  body:not(.play) #drive{width:172px!important}#screenOpen{left:calc(4vw + 184px)}
  #menu #garageBadge{top:calc(3vh + 136px);--size:200px}
  html[data-screen=pc] #hud #lap,html[data-screen=pc] #hud #pursuit{top:calc(3vh + 66px);width:380px;font-size:20px}

@@ -1,0 +1,44 @@
+// Which version this is and what has changed. Add a new release at the top of the list:
+// the badge in the menu and the start window take the number from the first entry.
+// 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
+export const STAGE = 'Wersja testowa'
+export const RELEASES = [
+  { number: '0.5.1', date: '2 stycznia 2027', changes: [
+    'Numer wersji i lista zmian w menu',
+    'Wyłączone Radio VIP',
+    'Film na starcie bez muzyki',
+    'W profilu kierowcy link do przenoszenia postępów ze starej strony',
+  ] },
+  { number: '0.5', date: '2 stycznia 2027', changes: [
+    'Gra pod adresem dryftem.pl',
+    'Konto kierowcy i postępy na nowym serwerze',
+    'W pokoju online widać rywala w nowym modelu auta',
+  ] },
+]
+
+const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props)
+
+export function showRelease() {
+  const name = STAGE + ' ' + RELEASES[0].number
+  const note = el('p', '', { className: 'testNote' })
+  note.append(el('b', name), ' To nie jest finalna gra.')
+  document.querySelector('#editionTitle').before(note)
+
+  const info = el('dialog', '', { id: 'testInfo' })
+  info.setAttribute('aria-labelledby', 'testTitle')
+  const close = el('button', 'Zamknij', { type: 'button', onclick: () => info.close() })
+  info.append(el('h2', name, { id: 'testTitle' }), el('p', 'To nie jest finalna gra. Trafisz na błędy, a jazda i wyniki mogą się jeszcze zmienić.'))
+  for (const { number, date, changes } of RELEASES) {
+    const head = el('h3', number + ' '), list = el('ul')
+    head.append(el('small', date)); list.append(...changes.map((text) => el('li', text)))
+    info.append(head, list)
+  }
+  info.append(close)
+  // Keys pressed here must not reach the game underneath.
+  info.addEventListener('keydown', (e) => e.stopPropagation())
+  document.body.append(info)
+
+  const badge = el('button', name, { type: 'button', id: 'testBadge', title: 'Co się zmieniło?', onclick: () => { info.showModal(); info.scrollTop = 0 } })
+  badge.setAttribute('aria-haspopup', 'dialog')
+  document.querySelector('#menu h1').after(badge)
+}
