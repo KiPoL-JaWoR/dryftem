@@ -3,6 +3,9 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.7', date: '2 stycznia 2027', changes: [
+    'Neonowy przycisk „Ankieta!” w menu: opinię zostawisz w każdej chwili, bez czekania godziny',
+  ] },
   { number: '0.5.6', date: '2 stycznia 2027', changes: [
     'Nowe auto: Taxi',
     'Radiowóz Police do jazdy, także online: światła i syrena pod przyciskiem lub klawiszem K',
