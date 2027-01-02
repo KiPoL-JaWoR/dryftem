@@ -308,7 +308,7 @@ export function online(scene,g,camera,profile,start,exit,cpu,duck,nearby=()=>{},
   vehicle.userData.sample=motion
   vehicle.userData.beacon=age<2?Math.min(2,Math.max(0,Math.trunc(high/2)))||0:0
   vehicle.userData.gap=Math.hypot(p.x-local[0],p.z-local[1])
-  vehicle.userData.lights(/night$/.test(document.getElementById('weather').value))
+  vehicle.userData.lights(/night$|^thunder$/.test(document.getElementById('weather').value))
   vehicle.userData.update(motion,brake,true)
   smoke??=effects(scene,g,camera,false)
   smoke.update(dt,pose,motion,quality,false,false)
