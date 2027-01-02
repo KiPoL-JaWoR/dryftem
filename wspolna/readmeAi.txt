@@ -40,6 +40,23 @@ DZIENNIK (najnowsze na górze)
 
 ------------------------------------------------
 DATA: 2027-01-02
+AUTOR: ChatGPT Plus (wpis dodał Claude przy integracji)
+WERSJA / COMMIT: PR #63, ea2dee0, na podstawie gh-pages 62c9d60 (GAME-03)
+WYKONANE ZMIANY:
+- Dwa nowe testy klienta bez sieci: pokój i pojedynek. Kod gry bez zmian.
+ZMODYFIKOWANE PLIKI:
+- claude/tests/room-lifecycle.mjs, claude/tests/dual-lifecycle.mjs
+PRZEPROWADZONE TESTY:
+- Plus: zestaw klienta 16/16. Claude: 16/16 trzy razy oraz próba z celowo
+  zepsutym kodem, testy wykrywają błędy.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Bez próby online i na dwóch sieciach. Atrapy nie zastępują prawdziwej sieci.
+- GAME-08: po wyjściu gospodarza gość czeka bez końca, a nowy gracz nie może
+  dołączyć. Poprawka będzie osobnym zadaniem.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
 AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/link-postepy, po połączeniu PR #62 (GAME-04)
 WYKONANE ZMIANY:
