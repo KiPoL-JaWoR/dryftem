@@ -6,7 +6,7 @@ const serwer=s=>({'serwer.js':[["export const serwer='"+proba+"'","export const 
 const listy={beta:serwer,glowna:s=>({
  ...serwer(s),
  'driver-profile.js':[['garaż i postępy w becie.','garaż i postępy.']],
- 'index.html':[['<html lang="pl">','<html lang="pl" data-publiczna>'],['src="../beta/ziomek-film.mp4" aria-label="Patyk i reakcja Ziomka"','aria-label="Film"'],['<title>BETA · ','<title>'],['#DRYFTEM / BETA · OPCJE','#DRYFTEM · OPCJE'],
+ 'index.html':[['<html lang="pl">','<html lang="pl" data-publiczna>'],['src="../beta/ziomek-film.mp4" aria-label="Patyk i reakcja Ziomka"','aria-label="Film"'],[' src="../beta/tandem.mp4"',''],['<strong>Drift w tandemie</strong><small>INTRO GRY</small>','<strong>Drift w tandemie</strong><small>INTRO GRY · INSTAGRAM</small>'],['<title>BETA · ','<title>'],['#DRYFTEM / BETA · OPCJE','#DRYFTEM · OPCJE'],
   ['</b>DRYFTEM <small>BETA</small>','</b>DRYFTEM'],['#DRYFTEM &nbsp; / &nbsp; BETA · FIZYKA','#DRYFTEM &nbsp; / &nbsp; FIZYKA'],
   ['#DRYFTEM / BETA · TOP 100','#DRYFTEM · TOP 100'],['<small class="lime">#DRYFTEM / BETA</small>','<small class="lime">#DRYFTEM</small>']],
 })}

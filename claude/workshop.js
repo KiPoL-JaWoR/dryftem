@@ -288,7 +288,6 @@ export function workshop(drawCar){
  // The public game has no right to carry the cartoon itself, so there the phone opens the official
  // video and Ziomek says his line when the player comes back. The build marks the public game.
  const official='https://www.youtube.com/watch?v=K05N2jqFHc8',linkOnly='publiczna' in document.documentElement.dataset
- if(linkOnly)clip.src='../beta/kipol-2.mp4'
  let away=false
  async function comeBack(){
   if(!away||document.hidden)return
@@ -311,7 +310,7 @@ export function workshop(drawCar){
   away=true
   window.open(official,'_blank','noopener,noreferrer')
  }
- second.onclick=()=>openPhone(true)
+ second.onclick=()=>linkOnly?document.dispatchEvent(new CustomEvent('rolka',{detail:'DYEsFAyo_lM'})):openPhone(true)
  $('#phoneClose').onclick=closePhone
  phone.oncancel=e=>{e.preventDefault();e.stopPropagation();closePhone()}
  $('#smash').onclick=()=>{

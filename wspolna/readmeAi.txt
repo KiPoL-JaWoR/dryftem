@@ -45,15 +45,20 @@ WYKONANE ZMIANY:
 - Przygotowanie do otwartych testów. W głównej grze telefon Ziomka otwiera
   oryginalny film na YouTube, a po powrocie Ziomek mówi swoją kwestię.
   Kopia kreskówki nie trafia do wydania głównego. Beta bez zmian.
-- dryftem.pl nadal pokazuje „Trwają prace".
+- Wersja 0.5.5. W głównej grze „Intro gry" i „Jak powstawał tor
+  w Tomaszowie" otwierają się z Instagrama. Intro nie startuje tam samo.
+  Kopii tych filmów nie ma w wydaniu głównym. Linki podał KiPoL.
+- „przerwa" ustawiona na false. Gra na dryftem.pl otworzy się dopiero po
+  osobnym PR do glowna, za zgodą KiPoL.
 ZMODYFIKOWANE PLIKI:
-- claude/workshop.js, claude/index.html (?v)
+- claude/: workshop.js, gallery.js, tandem.js, src/ui/Release.js oraz ?v w
+  index.html, online-game.js i driver-profile.js
 - narzedzia/: podmiany.mjs, wersje.mjs, buduj.mjs, test.mjs
 PRZEPROWADZONE TESTY:
 - claude/tests 17/17, testy budowania 10/10, Chromium na lokalnym wydaniu
-  głównym. Samej strony YouTube nie dało się tu otworzyć.
+  głównym. Stron YouTube i Instagrama nie dało się tu otworzyć.
 ZNANE BŁĘDY I OGRANICZENIA:
-- Muzyka w filmie na starcie i w filmie KiPoL: decyzja przed otwarciem.
+- Nie sprawdzono Safari, iPhone'a ani iPada.
 STATUS: DO WERYFIKACJI
 
 ------------------------------------------------

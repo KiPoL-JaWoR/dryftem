@@ -2,6 +2,9 @@ const by=id=>document.getElementById(id)
 export function tandemIntro(){
  const modal=by('summer'),video=by('tandem'),mirror=by('ocean'),ctx=mirror.getContext('2d')
  const enabled=by('summerOn'),mute=by('summerMute'),skip=by('summerSkip')
+ // The public game has no right to the music in this file: it opens the reel instead, and only on request.
+ const reel='publiczna' in document.documentElement.dataset
+ if(reel)enabled.parentElement.hidden=true
  let first=true,frame=-1,session=0
  try{enabled.checked=localStorage.beta_summer!=='off'}catch{}
  enabled.onchange=()=>{try{localStorage.beta_summer=enabled.checked?'on':'off'}catch{}}
@@ -44,6 +47,7 @@ export function tandemIntro(){
  }
  function play(){
   if(modal.open)return
+  if(reel){document.dispatchEvent(new CustomEvent('rolka',{detail:'DhVWMpYoDck'}));return}
   frame=-1
   video.muted=by('music').getAttribute('aria-pressed')==='false'
   video.volume=.8
@@ -76,7 +80,7 @@ export function tandemIntro(){
  for(const id of ['adult','junior'])by(id).addEventListener('click',()=>{
   if(!first)return
   first=false
-  if(enabled.checked)play()
+  if(enabled.checked&&!reel)play()
  })
  return reflect
 }
