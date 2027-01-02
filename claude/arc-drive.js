@@ -1,6 +1,6 @@
 import {arcSteer,transfer,donut} from './arc-assist.js?v=a1bd0c17df'
 import {settings,dynamics,thermal} from './customs.js'
-import {freeRevs} from './exhaust.js?v=brk1'
+import {freeRevs} from './exhaust.js?v=exh1'
 import {simulate,frontLateralGrip} from './arc-pro.js?v=sud2'
 // Planar single-track RWD model. Positive angles turn right.
 // Speed in m/s, yaw rate in rad/s, slip = body heading minus velocity heading.

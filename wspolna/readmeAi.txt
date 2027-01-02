@@ -40,6 +40,25 @@ DZIENNIK (najnowsze na górze)
 
 DATA: 2027-01-02
 AUTOR: Claude
+WERSJA / COMMIT: gałąź claude/strzaly-wydechu, na podstawie gh-pages 86fb80a
+WYKONANE ZMIANY:
+- Wersja 0.5.4, zgłoszenie KiPoL: po próbie wydechu w garażu strzały grały
+  bez końca. Działo się tak, gdy próbę przerwano w trakcie odcinki.
+  Teraz pętle strzałów kończą się razem z silnikiem.
+ZMODYFIKOWANE PLIKI:
+- claude/: exhaust.js, duo-sound.js, src/ui/Release.js oraz numery ?v w
+  index.html, online-game.js, driver-profile.js, customs.js, arc-drive.js,
+  cabin.js. Nowy test claude/tests/exhaust-stop.mjs
+PRZEPROWADZONE TESTY:
+- claude/tests 17/17 i testy budowania 10/10.
+- Chromium, nagranie dźwięku przed poprawką i po niej.
+ZNANE BŁĘDY I OGRANICZENIA:
+- Nie sprawdzono Safari, iPhone'a ani iPada.
+STATUS: DO WERYFIKACJI
+
+------------------------------------------------
+DATA: 2027-01-02
+AUTOR: Claude
 WERSJA / COMMIT: gałąź claude/testerzy, na podstawie gh-pages 2375163
 WYKONANE ZMIANY:
 - Wersja 0.5.3: zapisy testerów, licznik godziny jazdy, ankieta i panel

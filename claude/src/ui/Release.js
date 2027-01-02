@@ -3,6 +3,9 @@
 // 0.x is a test version, 0.x.1 a small fix, 1.0 the full game.
 export const STAGE = 'Wersja testowa'
 export const RELEASES = [
+  { number: '0.5.4', date: '2 stycznia 2027', changes: [
+    'Po próbie wydechu w garażu strzały już się nie zapętlają',
+  ] },
   { number: '0.5.3', date: '2 stycznia 2027', changes: [
     'Polityka prywatności',
     'Konto możesz usunąć sam, w profilu kierowcy',

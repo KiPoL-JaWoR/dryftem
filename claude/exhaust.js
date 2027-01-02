@@ -73,6 +73,13 @@ export function makeCut(ctx,osc,output){
   pipe.playbackRate.value=loop.playbackRate.value=eight?.88:1
   volume.gain.setTargetAtTime(on?.135:0,ctx.currentTime,.009)
   depth.gain.setTargetAtTime(on?1:0,ctx.currentTime,.007)
+ },
+ // Both loops run for ever, so an engine that is switched off has to end them.
+ stop(){
+  this.set(false)
+  const end=ctx.currentTime+.3
+  loop.stop(end);pipe.stop(end)
+  pipe.onended=()=>{gate.disconnect();volume.disconnect();pitch.disconnect()}
  }}
 }
 
